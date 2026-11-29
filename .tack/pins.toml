@@ -237,7 +237,7 @@ url = "github:aksiksi/compose2nix"
 nixpkgs = "nixpkgs"
 
 [inputs.crystal-forge]
-url = "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=TASK-542.1-mcp-list-system-scans"
+url = "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=dev"
 group = "campground"
 
 [inputs.crystal-forge.follows]

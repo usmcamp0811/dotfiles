@@ -9,7 +9,7 @@
     "catppuccin": "github:catppuccin/nix/release-25.11",
     "comma": "github:nix-community/comma",
     "compose2nix": "github:aksiksi/compose2nix",
-    "crystal-forge": "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=TASK-542.1-mcp-list-system-scans",
+    "crystal-forge": "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=dev",
     "darwin": "github:lnl7/nix-darwin",
     "deploy-rs": "github:serokell/deploy-rs",
     "devshell": "github:numtide/devshell",
@@ -223,10 +223,10 @@
   "crystal-forge": {
     "type": "git",
     "url": "https://gitlab.com/crystal-forge/crystal-forge.git",
-    "ref": "refs/heads/TASK-542.1-mcp-list-system-scans",
-    "rev": "87383d571efa24faa91d3d85a9dd09e97e452dd6",
+    "ref": "refs/heads/dev",
+    "rev": "6e536fe7d37e36660c34f2534a12c24135d753bc",
     "narHash": "sha256-Gm1J4nF80ZRl3fkikYhTaGppbHApPkYXtvsbXGXySy4=",
-    "lastModified": 1795834211
+    "lastModified": 1795889071
   },
   "darwin": {
     "type": "github",
