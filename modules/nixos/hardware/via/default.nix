@@ -10,6 +10,12 @@ with lib; let
 in {
   options.fmf.hardware.via = with types; {
     enable = mkEnableOption "Keychron Keyboards & Mice";
+    users = mkOption {
+      type = listOf str;
+      default = [config.fmf.user.name];
+      defaultText = literalExpression "[ config.fmf.user.name ]";
+      description = "Users added to the plugdev and input groups for VIA/WebHID device access.";
+    };
   };
   config = mkIf cfg.enable {
     environment.systemPackages = [
@@ -35,11 +41,9 @@ in {
     '';
     # Ensure user groups for device access
     users.groups.plugdev = {};
-    users.users = {
-      mcamp = {
-        extraGroups = ["plugdev" "input"];
-      };
-    };
+    users.users = genAttrs cfg.users (_: {
+      extraGroups = ["plugdev" "input"];
+    });
     # Chromium for usevia.app + fix the portal error
     programs.chromium = {
       enable = true;
