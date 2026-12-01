@@ -5,6 +5,7 @@
 * [crystal-forge-mcp-client](crystal-forge-mcp-client/README.md) - Adds a Crystal Forge MCP server to a user's OpenCode, with its access token rendered from Vault as a runtime credential.
 * [dnscrypt-proxy](dnscrypt-proxy/README.md) - This NixOS module provides privacy-preserving DNS resolution using dnscrypt-proxy with Oblivious DNS over HTTPS (ODoH).
 * [firefly-plaid-connector](firefly-plaid-connector/README.md) - This guide will walk you through setting up the Plaid Connector 2 for Firefly III, allowing you to link your financial accounts to Firefly III for easy transaction tracking.
+* [frigate](frigate/README.md) - Runs the NixOS Frigate NVR service with RTSP cameras declared in Nix, camera passwords from Vault through a Vault Agent sidecar, and optional storage outside /var/lib/frigate.
 * [glusterfs](glusterfs/README.md) - This module configures a GlusterFS server using a declarative interface under campground.services.glusterfs.
 * [hister](hister/README.md) - A NixOS module for Hister - Your own personal search engine for indexing and searching your browsing history and local files.
 * [home-assistant](home-assistant/README.md) - Runs the NixOS Home Assistant Core service, using fmf's usual enable/options wrapper and optional Vault Agent AppRole sidecar.
