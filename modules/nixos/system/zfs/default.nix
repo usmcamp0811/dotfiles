@@ -60,7 +60,7 @@ in
     ];
 
     boot.initrd.systemd = {
-      enable = true;
+      # (No `enable = true`: the systemd initrd is the only one since NixOS 26.11.)
 
       # As of NixOS 26.05, stage-1 initrd uses systemd by default. NixOS
       # generates a `zfs-import-<pool>.service` for each pool needed at boot,

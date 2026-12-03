@@ -42,8 +42,8 @@ with lib.fmf; let
       hash = "sha256-JcdkZBcf059Pk5lqwGIlcTHmfIM54no98adeHe+TNBs=";
     };
     depsHash = "sha256-n1VIwehFBeIAceCsn15wJSi3AX2IHw5GMP9RsW8AhWc=";
-    # pnpm_10 (10.34.0) is marked insecure in nixpkgs; use the maintained 10.x
-    pnpm = pkgs.pnpm_10_latest;
+    # Latest pnpm 10.x (nixpkgs 26.11 folded pnpm_10_latest into pnpm_10)
+    pnpm = pkgs.pnpm_10;
   };
   mokkapps-theme = buildPnpmTheme {
     inherit pkgs;

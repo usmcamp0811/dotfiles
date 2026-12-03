@@ -50,9 +50,23 @@ in
           user = "authentik";
         }
       ];
-      package = pkgs.postgresql_14; # Ensure compatibility with Authentik
-      extraPlugins = [ pkgs.postgresql14Packages.timescaledb ];
+      # PostgreSQL 16: nixpkgs 26.11 removed PostgreSQL 14 (EOL). timescaledb stays because
+      # fmf.services.postgresql preloads it by default (and pg_upgrade wants the same extensions).
+      # An existing 14 cluster must be upgraded by hand first: see docs/AUTHENTIK-UPGRADE.md in Campground.
+      package = pkgs.postgresql_16;
+      extraPlugins = [ pkgs.postgresql16Packages.timescaledb ];
     };
+
+    # The data directory follows the major version (/var/lib/postgresql/16), so without this a
+    # deploy would start an EMPTY cluster next to the old one and Authentik would set itself up from
+    # scratch. Refuse to start until the old cluster has been upgraded (or moved aside on purpose).
+    systemd.services.postgresql.preStart = mkBefore ''
+      if [ -e /var/lib/postgresql/14/PG_VERSION ] && [ ! -e ${config.services.postgresql.dataDir}/PG_VERSION ]; then
+        echo "authentik: found a PostgreSQL 14 cluster in /var/lib/postgresql/14 but no cluster in ${config.services.postgresql.dataDir}." >&2
+        echo "Run the 14 -> 16 pg_upgrade first (Campground docs/AUTHENTIK-UPGRADE.md). Refusing to start an empty database." >&2
+        exit 1
+      fi
+    '';
     services.authentik = {
       enable = true;
       environmentFile = "${authentikDir}/environmentFile";

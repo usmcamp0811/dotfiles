@@ -4,7 +4,7 @@
 # hardened systemd unit from nixpkgs or from packages/circuit-breaker-server:
 #
 #   circuit-breaker-env         stages secrets (generate / external file / Vault)
-#   circuit-breaker-postgres    PostgreSQL 15 + TimescaleDB, loopback, own port
+#   circuit-breaker-postgres    PostgreSQL 16 + TimescaleDB, loopback, own port
 #   circuit-breaker-redis       Redis (cache, pub/sub, rate limits), loopback, password
 #   circuit-breaker-nats        NATS + JetStream (internal bus), loopback, token
 #   circuit-breaker-migrate     database + alembic migrations (oneshot)
@@ -55,7 +55,10 @@ with lib.fmf; let
   redisPort = srv.internalPorts.redis;
   natsPort = srv.internalPorts.nats;
 
-  postgres = pkgs.postgresql_15.withPackages (ps: [ps.timescaledb]);
+  # PostgreSQL 16: nixpkgs 26.11's timescaledb (2.32) is marked broken below PG 16. A data directory
+  # initialised by the old PG 15 build must be upgraded once (pg_upgrade, see pgPrepare's message).
+  postgres = pkgs.postgresql_16.withPackages (ps: [ps.timescaledb]);
+  pgMajor = lib.versions.major postgres.version;
   pgData = "${data}/pgdata";
 
   # Programs the application shells out to.
@@ -227,6 +230,13 @@ with lib.fmf; let
     set -euo pipefail
     umask 077
     if [ -f ${pgData}/PG_VERSION ]; then
+      have="$(cat ${pgData}/PG_VERSION)"
+      if [ "$have" != "${pgMajor}" ]; then
+        echo "circuit-breaker: ${pgData} is PostgreSQL $have but this build runs PostgreSQL ${pgMajor}." >&2
+        echo "Upgrade it once with pg_upgrade (old and new binaries, both with timescaledb) before starting;" >&2
+        echo "see fmf modules/nixos/services/circuit-breaker (PostgreSQL 16 note). Refusing to start." >&2
+        exit 1
+      fi
       exit 0
     fi
     install -d -m 0700 ${pgData}

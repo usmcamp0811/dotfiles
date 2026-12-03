@@ -86,7 +86,7 @@ fmf.services.circuit-breaker.hints = {
 | Unit | Purpose |
 | --- | --- |
 | `circuit-breaker-env.service` | Stages the secrets at `/run/circuit-breaker-secrets/server.env` (0400) and derives the database and Redis URLs. Generates the secrets once, takes an external file, or is rendered by vault-agent. |
-| `circuit-breaker-postgres.service` | PostgreSQL 15 + TimescaleDB, loopback only, its own port, SCRAM. Initialised on first start. |
+| `circuit-breaker-postgres.service` | PostgreSQL 16 + TimescaleDB (was 15 before NixOS 26.11; an old data directory needs one `pg_upgrade`), loopback only, its own port, SCRAM. Initialised on first start. |
 | `circuit-breaker-redis.service`, `circuit-breaker-nats.service` | Redis (cache, pub/sub, rate limits) and NATS with JetStream (internal bus), loopback only. |
 | `circuit-breaker-migrate.service` | Creates the database and runs the migrations before the API and workers start (re-runs when the package changes). |
 | `circuit-breaker-api.service` | uvicorn: the API, WebSockets and the web UI. The only service that can listen beyond loopback. |

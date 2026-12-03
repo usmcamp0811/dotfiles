@@ -21,14 +21,14 @@ in {
       enable = true;
       package = pkgs.rofi;
 
-      font = mkDefault "MonaspiceNe Nerd Font 14";
-      location = "center";
+      # font/location moved under settings (home-manager 26.11); location is rofi's number, 0 = center.
+      settings = {
+        font = mkDefault "MonaspiceNe Nerd Font 14";
+        location = 0;
+      };
       theme = mkDefault "catppuccin";
 
-      pass = {
-        enable = true;
-        package = pkgs.rofi-pass-wayland;
-      };
+      # rofi-pass was removed (nixpkgs 26.11 dropped the unmaintained package, and home-manager its module).
 
       plugins = with pkgs; [
         rofi-calc

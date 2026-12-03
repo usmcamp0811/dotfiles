@@ -18,8 +18,7 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Enable systemd in initrd for better USB device handling
-  boot.initrd.systemd.enable = true;
+  # The initrd is systemd-based (the only kind since NixOS 26.11), for better USB device handling.
 
   # LUKS configuration for full disk encryption with USB keyfile
   boot.initrd.luks.devices."crypted" = {

@@ -69,6 +69,6 @@ in {
       "vt.global_cursor_default=0"
     ];
     boot.consoleLogLevel = mkIf cfg.silentBoot 0;
-    boot.initrd.verbose = mkIf cfg.silentBoot false;
+    # (boot.initrd.verbose was for the scripted initrd, removed in 26.11; the systemd initrd follows consoleLogLevel.)
   };
 }

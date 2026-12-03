@@ -178,9 +178,11 @@ in {
   config = mkIf cfg.enable {
     services.adguardhome = {
       enable = true;
-      inherit (cfg) package mutableSettings openFirewall extraArgs host port;
+      inherit (cfg) package mutableSettings openFirewall extraArgs;
 
       settings = mkMerge [
+        # services.adguardhome.{host,port} are deprecated since 26.11; same value, new option.
+        { http.address = "${cfg.host}:${toString cfg.port}"; }
         {
           dns =
             {

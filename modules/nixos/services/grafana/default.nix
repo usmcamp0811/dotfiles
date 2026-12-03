@@ -11,7 +11,11 @@ with lib.fmf; let
   sankey-panel-plugin = pkgs.grafanaPlugins.grafanaPlugin {
     pname = "netsage-sankey-panel";
     version = "1.1.4";
-    zipHash = "sha256-z5Np45xdv3zXww+uvmMlN/brRgwT9yCjl+pNpWH7Ky4=";
+    # 26.11 grafanaPlugin takes per-platform `packages` instead of zipHash (same URL and hash).
+    packages.any = {
+      hash = "sha256-z5Np45xdv3zXww+uvmMlN/brRgwT9yCjl+pNpWH7Ky4=";
+      url = "https://grafana.com/api/plugins/netsage-sankey-panel/versions/1.1.4/download";
+    };
   };
   dashboardProviders = [
     {

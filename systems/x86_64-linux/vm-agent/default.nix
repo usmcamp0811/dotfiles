@@ -215,11 +215,11 @@ in {
 
   environment.systemPackages = with pkgs; [git curl jq ripgrep fd];
 
-  services.journald.extraConfig = ''
-    SystemMaxUse=100M
-    RuntimeMaxUse=100M
-    MaxRetentionSec=1week
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "100M";
+    RuntimeMaxUse = "100M";
+    MaxRetentionSec = "1week";
+  };
 
   system.stateVersion = "26.05";
 }

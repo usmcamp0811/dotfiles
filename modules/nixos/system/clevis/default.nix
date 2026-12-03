@@ -9,8 +9,9 @@ with lib;
 with lib.fmf; let
   cfg = config.fmf.system.clevis;
 
-  # Detect which initrd system is active
-  isSystemdStage1 = config.boot.initrd.systemd.enable or false;
+  # The systemd initrd is the only one since NixOS 26.11, and reading the removed
+  # boot.initrd.systemd.enable option now throws. (The scripted-initrd branches below are dead.)
+  isSystemdStage1 = true;
 
   defaultInitrdAuthorizedKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINLbrIDbLSEpfOc4onBP8y6aKCNEN5rEe0J3h7klfKzG mcamp@butler";
 

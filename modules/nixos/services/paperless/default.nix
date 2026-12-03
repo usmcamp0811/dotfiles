@@ -27,8 +27,8 @@ with lib.fmf; let
       echo "PAPERLESS_SECRET_KEY is empty, refusing to start."
       exit 1
     fi
-    exec ${package.python.pkgs.gunicorn}/bin/gunicorn \
-      -c ${package}/lib/paperless-ngx/gunicorn.conf.py paperless.asgi:application
+    # Same server and arguments as the upstream unit (granian since nixpkgs 26.11; it was gunicorn).
+    exec ${lib.getExe package.python.pkgs.granian} --interface asginl --ws paperless.asgi:application
   '';
 in {
   options.fmf.services.paperless = with types; {
@@ -134,8 +134,9 @@ in {
       wantedBy = ["multi-user.target"];
       before = ["paperless-web.service"];
     };
-    systemd.services.paperless-web.script =
-      mkIf cfg.oidc-auth hacked-web-script;
+    # Upstream sets ExecStart directly since 26.11, so `script` (which also sets ExecStart) conflicts.
+    systemd.services.paperless-web.serviceConfig.ExecStart =
+      mkIf cfg.oidc-auth (mkForce "${pkgs.writeShellScript "paperless-web-oidc" hacked-web-script}");
     virtualisation.oci-containers.containers.gotenberg = {
       user = "gotenberg:gotenberg";
       image = "gotenberg/gotenberg:7.8.1";

@@ -25,24 +25,28 @@ in
     };
   };
 
-  config = mkIf cfg.enable (mkMerge [
-    {
+  config = mkMerge [
+    (mkIf cfg.enable {
       boot.loader.systemd-boot.enable = true;
       boot.loader.systemd-boot.configurationLimit = 5;
       boot.loader.efi.canTouchEfiVariables = true;
 
       # https://github.com/NixOS/nixpkgs/blob/c32c39d6f3b1fe6514598fa40ad2cf9ce22c3fb7/nixos/modules/system/boot/loader/systemd-boot/systemd-boot.nix#L66
       boot.loader.systemd-boot.editor = false;
-    }
+    })
 
+    # Boot counting is the default on EVERY host that boots with systemd-boot, not only those using
+    # fmf.system.boot: a host that enables systemd-boot itself gets it too. Opt out per host with
+    # `fmf.system.boot.boot-counting.enable = false` (or the upstream option, which is only mkDefault here).
+    #
     # Note: with counting on, the builder stops writing `default <entry>` to loader.conf and writes
     # `preferred <entry-id>` + `default nixos-*`, and entry files carry a counter
     # (nixos-<hash>+3.conf). Anything that parses loader.conf or the entry names must allow for that.
     (optionalAttrs hasBootCounting {
       boot.loader.systemd-boot.bootCounting = mkIf (cfg.boot-counting.enable && config.boot.loader.systemd-boot.enable) {
-        enable = true;
-        tries = cfg.boot-counting.tries;
+        enable = mkDefault true;
+        tries = mkDefault cfg.boot-counting.tries;
       };
     })
-  ]);
+  ];
 }

@@ -178,8 +178,8 @@ in {
     services.netbox = {
       enable = true;
       package = cfg.package;
-      listenAddress = effectiveListen;
-      port = cfg.port;
+      # 26.11: listenAddress/port were folded into gunicorn's bind (default is now a unix socket).
+      bind = "${effectiveListen}:${toString cfg.port}";
 
       secretKeyFile =
         if cfg.secretKeyFile != null

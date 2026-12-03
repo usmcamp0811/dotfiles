@@ -159,7 +159,7 @@ in {
       settings =
         recursiveUpdate {
           server = {
-            DOMAIN = cfg.domain;
+            # (DOMAIN was removed upstream in 26.11; ROOT_URL below carries the host)
             HTTP_PORT = cfg.port;
             ROOT_URL = "https://${cfg.domain}";
             SSH_DOMAIN = cfg.domain;

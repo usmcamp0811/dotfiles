@@ -37,10 +37,16 @@ in {
       }
     ];
 
+    # services.home-assistant.openFirewall was removed in 26.11 (HA 2026.8 moved the HTTP settings from YAML
+    # into the frontend, so the port is no longer known at eval time). We still know ours: cfg.port.
+    # Per the 26.11 release notes HA migrates the http.* YAML below into its frontend settings on upgrade; check
+    # Settings > System > Network (trusted proxies) after the first start.
+    networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];
+
     services.home-assistant = {
       enable = true;
       configDir = cfg.dataDir;
-      inherit (cfg) extraComponents openFirewall openFirewallForComponents;
+      inherit (cfg) extraComponents openFirewallForComponents;
       config = mkMerge [
         cfg.config
         {

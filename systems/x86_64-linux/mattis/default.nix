@@ -18,7 +18,7 @@ in {
 
   boot.initrd.availableKernelModules = ["thunderbolt" "xhci_hcd"];
 
-  services.logind.lidSwitch = "ignore";
+  services.logind.settings.Login.HandleLidSwitch = "ignore";
   fmf = {
     user = {
       name = "mcamp";

@@ -120,7 +120,7 @@
     version,
     src,
     depsHash,
-    pnpm ? pkgs.pnpm_10_latest,
+    pnpm ? pkgs.pnpm_10,
     meta ? {},
   }:
     pkgs.stdenv.mkDerivation {

@@ -139,7 +139,7 @@ in {
 
       # Restrict ptrace
       allowUserNamespaces = true;
-      unprivilegedUsernsClone = false;
+      # (unprivilegedUsernsClone = false was a no-op: it only set a sysctl when true. Removed in 26.11.)
     };
 
     # Additional kernel hardening
@@ -179,10 +179,10 @@ in {
     systemd.coredump.enable = false;
 
     # Logging configuration for routers
-    services.journald.extraConfig = ''
-      SystemMaxUse=500M
-      MaxRetentionSec=7day
-    '';
+    services.journald.settings.Journal = {
+      SystemMaxUse = "500M";
+      MaxRetentionSec = "7day";
+    };
 
     # NTP for accurate time sync (important for security logging)
     services.timesyncd.enable = true;

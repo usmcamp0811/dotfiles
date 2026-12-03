@@ -15,7 +15,8 @@ with lib.fmf; let
   };
 in {
   imports = [./hardware.nix];
-  programs.adb.enable = true;
+  # programs.adb is gone in 26.11: systemd 258 grants device access (uaccess) itself; only the tool is needed.
+  environment.systemPackages = [pkgs.android-tools];
   boot.kernelPackages = pkgs.linuxPackages;
 
   services.tlp = {enable = mkForce false;};

@@ -137,17 +137,27 @@ in {
         {assertion = cfg.apiKeyFile == null || (!lib.hasPrefix "/nix/store/" cfg.apiKeyFile && lib.hasPrefix "/" cfg.apiKeyFile); message = "llama.cpp API keys must be runtime absolute paths outside /nix/store.";}
         {assertion = !cfg.vault.enable || cfg.apiKeyFile == null; message = "Select either llama.cpp vault.enable or apiKeyFile, not both.";}
       ];
+      # nixpkgs 26.11 replaced the service's model/modelsPreset/extraFlags options with a freeform
+      # `settings` attrset rendered by lib.cli. Our flags are a list (repeatable, order-sensitive), so the
+      # upstream module only provides the unit (hardening, state dirs) and we write ExecStart ourselves,
+      # with the same arguments the 26.05 module produced.
       services.llama-cpp = {
         enable = true;
-        inherit (cfg) package host port openFirewall;
-        model = if cfg.router.enable then null else cfg.model;
-        modelsPreset = if cfg.router.enable then presetOf (modelsOf null) else null;
-        extraFlags = cfg.extraFlags
-          ++ lib.optionals cfg.router.enable ["--models-max" "1" "--parallel" "1" "--offline"]
-          ++ lib.optionals cfg.vault.enable ["--api-key-file" vaultKey]
-          ++ lib.optionals (cfg.apiKeyFile != null) ["--api-key-file" "/run/credentials/llama-cpp.service/api-key"];
+        inherit (cfg) package openFirewall;
+        settings = {inherit (cfg) host port;};
       };
       systemd.services.llama-cpp.serviceConfig = lib.mkMerge [
+        {ExecStart = lib.mkForce (
+        "${cfg.package}/bin/llama-server " + utils.escapeSystemdExecArgs (
+          ["--host" cfg.host "--port" (toString cfg.port)]
+          ++ lib.optionals (!cfg.router.enable && cfg.model != null) ["-m" cfg.model]
+          ++ lib.optionals cfg.router.enable
+            ["--models-preset" (pkgs.writeText "llama-models.ini" (lib.generators.toINI {} (presetOf (modelsOf null))))]
+          ++ cfg.extraFlags
+          ++ lib.optionals cfg.router.enable ["--models-max" "1" "--parallel" "1" "--offline"]
+          ++ lib.optionals cfg.vault.enable ["--api-key-file" vaultKey]
+          ++ lib.optionals (cfg.apiKeyFile != null) ["--api-key-file" "/run/credentials/llama-cpp.service/api-key"]
+        ));}
         (mkIf (cfg.apiKeyFile != null) {LoadCredential = ["api-key:${cfg.apiKeyFile}"];})
         (mkIf cfg.cudaSupport {
           # CUDA JIT and driver discovery need executable mappings and /proc.
