@@ -46,7 +46,6 @@
     "nix-ld": "github:nix-community/nix-ld/",
     "nix-ld-rs": "github:nix-community/nix-ld-rs/8af5fc9add315c251edea8f659b56fc7836a163f",
     "nix-output-monitor": "github:maralorn/nix-output-monitor",
-    "nix-patched": "github:NixOS/nix/2.34.5",
     "nix-snapshotter": "github:yu-re-ka/nix-snapshotter",
     "nix-topology": "github:oddlama/nix-topology",
     "nix2container": "github:nlewo/nix2container",
@@ -752,15 +751,6 @@
     "rev": "432a33fc9ec3b2b4a295e0f7b3a5fddbc061c0c7",
     "narHash": "sha256-WoO2+15zPEGGnz8ZfDgW3qZzDS62UiUVMufvz9R2IKQ=",
     "lastModified": 1794934972,
-    "public": true
-  },
-  "nix-patched": {
-    "type": "github",
-    "owner": "NixOS",
-    "repo": "nix",
-    "rev": "23c7a6490a829a978af1acd56d76cc2dee7f4ad6",
-    "narHash": "sha256-/S2bnz+TbRFGmNyR31Hfa70uFvJoMM9wYDjpyEw8I+U=",
-    "lastModified": 1775500044,
     "public": true
   },
   "nix-snapshotter": {

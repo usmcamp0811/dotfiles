@@ -13,8 +13,11 @@ let
 in {
   options.fmf.nix = with types; {
     enable = mkBoolOpt true "Whether or not to manage nix configuration.";
-    package = mkOpt package inputs.nix-patched.packages.${system}.default
-      "Which nix package to use (defaults to patched 2.34.5 for CVE-2026-39860).";
+    # nixpkgs 26.11's Nix (2.35.6) contains all three CVE-2026-39860 fixes from 2.34.5 and is in
+    # cache.nixos.org. The old `nix-patched` pin (Nix's own 2.34.5 flake, following our nixpkgs) no
+    # longer builds against 26.11's meson and had no cache, so every host built Nix from source.
+    package = mkOpt package pkgs.nix
+      "Which nix package to use (nixpkgs' Nix; 2.35.6 on 26.11, patched for CVE-2026-39860).";
     additional-authorized-users =
       mkOpt (listOf str) [ ] "List of authorized users";
 

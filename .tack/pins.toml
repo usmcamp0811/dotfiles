@@ -475,14 +475,6 @@ group = "nix-tools"
 [inputs.nix-output-monitor.follows]
 nixpkgs = "nixpkgs"
 
-# Patched Nix for CVE-2026-39860
-[inputs.nix-patched]
-url = "github:NixOS/nix/2.34.5"
-group = "nix-tools"
-
-[inputs.nix-patched.follows]
-nixpkgs = "nixpkgs"
-
 [inputs.nix-snapshotter]
 url = "github:yu-re-ka/nix-snapshotter"
 
