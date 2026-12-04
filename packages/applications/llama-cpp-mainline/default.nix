@@ -36,12 +36,24 @@
   # and does not list the header package.
   buildInputs = old.buildInputs ++ lib.optional cudaSupport pkgs.cudaPackages.cuda_nvml_dev;
   npmDeps = null;
+  # Skip nixpkgs' preConfigure: it runs the npm web UI build, which is not built here.
+  preConfigure = "";
   # nixpkgs derives COMMIT from .git (and runs the UI build); the tarball has no .git.
-  preConfigure = ''
-    prependToVar cmakeFlags "-DLLAMA_BUILD_COMMIT:STRING=f5e6915"
-  '';
-  # Later -D wins in CMake: replaces the architecture list nixpkgs adds when cudaSupport is on (harmless otherwise).
-  cmakeFlags = (old.cmakeFlags or []) ++ ["-DCMAKE_CUDA_ARCHITECTURES=${cudaArchitectures}"];
+  # Built as under nixpkgs 26.05 (the 26.11 recipe would build and run the test suite, untested with CUDA in a
+  # GPU-less sandbox, and load ggml's backends as dlopen()ed modules). 26.11 also passes its own
+  # LLAMA_BUILD_COMMIT, later in the list, which would override ours.
+  doCheck = false;
+  cmakeFlags =
+    lib.filter (f: !(lib.any (p: lib.hasPrefix p f) [
+      "-DLLAMA_BUILD_TESTS" "-DLLAMA_TESTS_INSTALL" "-DLLAMA_BUILD_COMMIT"
+      "-DGGML_BACKEND_DL" "-DGGML_CPU_ALL_VARIANTS" "-DGGML_BACKEND_DIR"
+    ])) (old.cmakeFlags or [])
+    ++ [
+      "-DLLAMA_BUILD_TESTS:BOOL=FALSE"
+      "-DLLAMA_BUILD_COMMIT:STRING=f5e6915"
+      # Later -D wins in CMake: replaces the architecture list nixpkgs adds when cudaSupport is on.
+      "-DCMAKE_CUDA_ARCHITECTURES=${cudaArchitectures}"
+    ];
   meta = old.meta // {
     description = "llama.cpp b12651 (second upstream runtime for Inkling 2 and Bonsai Q2_0)";
     homepage = "https://github.com/ggml-org/llama.cpp/releases/tag/b12651";

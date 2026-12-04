@@ -38,11 +38,25 @@ in
     };
     nativeBuildInputs = lib.filter (p: !(lib.hasPrefix "npm-config-hook" (p.name or ""))) old.nativeBuildInputs;
     npmDeps = null;
-    preConfigure = ''
-      prependToVar cmakeFlags "-DLLAMA_BUILD_COMMIT:STRING=${builtins.substring 0 7 rev}"
-    '';
-    # Later -D wins in CMake: replaces the architecture list nixpkgs adds when cudaSupport is on (harmless otherwise).
-    cmakeFlags = (old.cmakeFlags or []) ++ ["-DCMAKE_CUDA_ARCHITECTURES=${cudaArchitectures}"];
+    # Skip nixpkgs' preConfigure: it runs the npm web UI build, which is not built here.
+    preConfigure = "";
+    # nixpkgs 26.11's recipe (llama.cpp 1.0.0) builds and runs the tests and builds ggml's CPU backend as
+    # dlopen()ed modules (GGML_BACKEND_DL + GGML_CPU_ALL_VARIANTS). The fork's own tests link
+    # ggml_graph_compute directly, which then lives in a module, so the build fails at link time. Build it as
+    # under 26.05 instead: no tests, ggml linked in. 26.11 also passes its own LLAMA_BUILD_COMMIT, which
+    # would override ours, so it is dropped too.
+    doCheck = false;
+    cmakeFlags =
+      lib.filter (f: !(lib.any (p: lib.hasPrefix p f) [
+        "-DLLAMA_BUILD_TESTS" "-DLLAMA_TESTS_INSTALL" "-DLLAMA_BUILD_COMMIT"
+        "-DGGML_BACKEND_DL" "-DGGML_CPU_ALL_VARIANTS" "-DGGML_BACKEND_DIR"
+      ])) (old.cmakeFlags or [])
+      ++ [
+        "-DLLAMA_BUILD_TESTS:BOOL=FALSE"
+        "-DLLAMA_BUILD_COMMIT:STRING=${builtins.substring 0 7 rev}"
+        # Later -D wins in CMake: replaces the architecture list nixpkgs adds when cudaSupport is on.
+        "-DCMAKE_CUDA_ARCHITECTURES=${cudaArchitectures}"
+      ];
     meta = old.meta // {
       description = "PrismML llama.cpp fork (prism-b12128-d7b2896): ternary PTQ1_0/PQ2_0 kernels for Bonsai";
       homepage = "https://github.com/PrismML-Eng/llama.cpp";
