@@ -20,7 +20,9 @@ in
       lt = "${pkgs.lsd}/bin/lsd --tree --depth 3 $@";
       cat = "${pkgs.bat}/bin/bat $@";
       pcat = "${pkgs.bat}/bin/bat -p $@";
-      grep = "${pkgs.gnugrep}/bin/grep --color=auto $@";
+      # A plain alias (no $@): with $ in it, convertAlias emits a `grep() {}` function, which zsh fails to
+      # parse ("defining function based on alias") once anything else has aliased grep first.
+      grep = "${pkgs.gnugrep}/bin/grep --color=auto";
 
     } // optionalAttrs config.fmf.archetypes.desktop.enable {
       zathura = "${pkgs.devour}/bin/devour ${pkgs.zathura}/bin/zathura $@";

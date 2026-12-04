@@ -48,37 +48,22 @@ in {
     #   };
     # };
 
-    wayland.windowManager.hyprland = {
-      settings = {
-        exec-once = [
-          # ░█▀█░█▀█░█▀█░░░█▀▀░▀█▀░█▀█░█▀▄░▀█▀░█░█░█▀█
-          # ░█▀█░█▀▀░█▀▀░░░▀▀█░░█░░█▀█░█▀▄░░█░░█░█░█▀▀
-          # ░▀░▀░▀░░░▀░░░░░▀▀▀░░▀░░▀░▀░▀░▀░░▀░░▀▀▀░▀░░
-
-          # Startup background apps
-          # Use the GNOME polkit agent instead of the KDE one: the KDE agent
-          # pulls in KDE6 frameworks -> pyside6, which fails to build on
-          # nixpkgs 26.05. polkit_gnome has no pyside6 dependency.
-          "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 &"
-          # "${getExe pkgs.openrgb} --startminimized --profile default"
-          # "${getExe pkgs._1password-gui} --silent"
-          "command -v ${getExe pkgs.cliphist} && ${
-            getExe' pkgs.wl-clipboard "wl-paste"
-          } --type text --watch cliphist store" # Stores only text data
-          "command -v ${getExe pkgs.cliphist} && ${
-            getExe' pkgs.wl-clipboard "wl-paste"
-          } --type image --watch cliphist store" # Stores only image data
-
-          "${dbus-hyprland-environment}"
-          "${configure-gtk}"
-          # Startup apps that have rules for organizing them
-          # "${getExe pkgs.firefox}"
-          # "${getExe pkgs.steam}"
-          # "${getExe pkgs.discord}"
-          # "${getExe pkgs.thunderbird}"
-          # "${getExe pkgs.virt-manager}"
-        ];
-      };
-    };
+    # ░█▀█░█▀█░█▀█░░░█▀▀░▀█▀░█▀█░█▀▄░▀█▀░█░█░█▀█
+    # ░█▀█░█▀▀░█▀▀░░░▀▀█░░█░░█▀█░█▀▄░░█░░█░█░█▀▀
+    # ░▀░▀░▀░░░▀░░░░░▀▀▀░░▀░░▀░▀░▀░▀░░▀░░▀▀▀░▀░░
+    # Startup background apps (was exec-once; rendered into the hyprland.start hook by ./default.nix).
+    fmf.desktop.hyprland.startup = [
+      # Use the GNOME polkit agent instead of the KDE one: the KDE agent pulls in KDE6 frameworks ->
+      # pyside6, which fails to build on nixpkgs 26.05. polkit_gnome has no pyside6 dependency.
+      "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 &"
+      "command -v ${getExe pkgs.cliphist} && ${
+        getExe' pkgs.wl-clipboard "wl-paste"
+      } --type text --watch cliphist store" # Stores only text data
+      "command -v ${getExe pkgs.cliphist} && ${
+        getExe' pkgs.wl-clipboard "wl-paste"
+      } --type image --watch cliphist store" # Stores only image data
+      "${dbus-hyprland-environment}"
+      "${configure-gtk}"
+    ];
   };
 }

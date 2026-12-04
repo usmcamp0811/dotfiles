@@ -10,7 +10,7 @@ in {
     "tooltip" = false;
     "on-click" = "${
       getExe' config.wayland.windowManager.hyprland.package "hyprctl"
-    } dispatch exit";
+    } dispatch 'hl.dsp.exit()'";
   };
 
   "hyprland/submap" = {
@@ -29,10 +29,10 @@ in {
     "active-only" = "false";
     "on-scroll-up" = "${
       getExe' config.wayland.windowManager.hyprland.package "hyprctl"
-    } dispatch workspace e+1";
+    } dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'";
     "on-scroll-down" = "${
       getExe' config.wayland.windowManager.hyprland.package "hyprctl"
-    } dispatch workspace e-1";
+    } dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'";
     "format" = "{icon} {windows}";
     "format-icons" = {
       "1" = "󰎤";

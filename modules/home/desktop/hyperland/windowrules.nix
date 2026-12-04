@@ -7,158 +7,134 @@
 with lib;
 with lib.fmf; let
   cfg = config.fmf.desktop.hyprland;
+
+  # hl.window_rule({ match = {...}, <effect> = <value>, ... }). One rule per match, effects merged.
+  rule = match: effects: effects // {inherit match;};
+  class = c: {class = c;};
+  title = t: {title = t;};
+  classTitle = c: t: {class = c; title = t;};
+
+  media = "^(.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$";
+  emulators = ".*(cemu|yuzu|ryujinx|emulationstation|retroarch).*";
+  onWs = ws: matches: map (m: rule m {workspace = toString ws;}) matches;
+  floating = map (c: rule (class c) {float = true;});
 in {
   config = mkIf cfg.enable {
-    wayland.windowManager.hyprland = {
-      extraConfig = ''
-        # ░█░█░▀█▀░█▀█░█▀▄░█▀█░█░█░░░█▀▄░█░█░█░░░█▀▀░█▀▀
-        # ░█▄█░░█░░█░█░█░█░█░█░█▄█░░░█▀▄░█░█░█░░░█▀▀░▀▀█
-        # ░▀░▀░▀▀▀░▀░▀░▀▀░░▀▀▀░▀░▀░░░▀░▀░▀▀▀░▀▀▀░▀▀▀░▀▀▀
-        # See https://wiki.hyprland.org/Configuring/Window-Rules/ for more
-
-        ##
-        # ░█▀▀░█░░░█▀█░█▀█░▀█▀░▀█▀░█▀█░█▀▀
-        # ░█▀▀░█░░░█░█░█▀█░░█░░░█░░█░█░█░█
-        # ░▀░░░▀▀▀░▀▀▀░▀░▀░░▀░░▀▀▀░▀░▀░▀▀▀
-        ##
-        windowrule = float 1,match:class ^(Rofi)$
-        windowrule = float 1,match:class ^(viewnior)$
-        windowrule = float 1,match:class ^(feh)$
-        windowrule = float 1,match:class ^(wlogout)$
-        windowrule = float 1,match:class ^(file_progress)$
-        windowrule = float 1,match:class ^(confirm)$
-        windowrule = float 1,match:class ^(dialog)$
-        windowrule = float 1,match:class ^(download)$
-        windowrule = float 1,match:class ^(notification)$
-        windowrule = float 1,match:class ^(error)$
-        windowrule = float 1,match:class ^(splash)$
-        windowrule = float 1,match:class ^(confirmreset)$
-        windowrule = float 1,match:class ^(polkit-gnome-authentication-agent-1)$
-        windowrule = float 1,match:class ^(wdisplays)$
-        windowrule = size 1100 600,match:class ^(wdisplays)$
-        windowrule = float 1,match:class ^(blueman-manager)$
-        windowrule = float 1,match:class ^(nm-connection-editor)$
+    # Positions that were percentages ("78% 6%") are expressions now: monitor_w/monitor_h are the monitor size.
+    wayland.windowManager.hyprland.settings.window_rule =
+      # ░█▀▀░█░░░█▀█░█▀█░▀█▀░▀█▀░█▀█░█▀▀
+      # ░█▀▀░█░░░█░█░█▀█░░█░░░█░░█░█░█░█
+      # ░▀░░░▀▀▀░▀▀▀░▀░▀░░▀░░▀▀▀░▀░▀░▀▀▀
+      floating [
+        "^(viewnior)$"
+        "^(feh)$"
+        "^(wlogout)$"
+        "^(file_progress)$"
+        "^(confirm)$"
+        "^(dialog)$"
+        "^(download)$"
+        "^(notification)$"
+        "^(error)$"
+        "^(splash)$"
+        "^(confirmreset)$"
+        "^(blueman-manager)$"
+        "^(nm-connection-editor)$"
+        "^(qemu)$"
+      ]
+      ++ [
+        (rule (class "^(Rofi)$") {float = true; stay_focused = true;})
+        (rule (class "^(wdisplays)$") {float = true; size = "1100 600";})
 
         # floating terminal
-        windowrule = float 1,match:title ^(floating_kitty)$
-        windowrule = size 1100 600,match:title ^(floating_kitty)$
-        windowrule = center 1,match:title ^(floating_kitty)$
-        windowrule = animation slide,match:title ^(floating_kitty)$
+        (rule (title "^(floating_kitty)$") {float = true; size = "1100 600"; center = true; animation = "slide";})
 
         # calendar reminders
-        windowrule = float 1,match:class ^(thunderbird)$,match:title .*(Reminders)$
-        windowrule = size 1100 600,match:class ^(thunderbird)$,match:title .*(Reminders)$
-        windowrule = move 78% 6%,match:class ^(thunderbird)$,match:title .*(Reminders)$
-        windowrule = pin 1,match:class ^(thunderbird)$,match:title .*(Reminders)$
+        (rule (classTitle "^(thunderbird)$" ".*(Reminders)$") {float = true; size = "1100 600"; move = "monitor_w*0.78 monitor_h*0.06"; pin = true;})
 
         # thunar file operation progress
-        windowrule = float 1,match:class ^(thunar)$,match:title ^(File Operation Progress)$
-        windowrule = size 800 600,match:class ^(thunar)$,match:title ^(File Operation Progress)$
-        windowrule = move 78% 6%,match:class ^(thunar)$,match:title ^(File Operation Progress)$
-        windowrule = pin 1,match:class ^(thunar)$,match:title ^(File Operation Progress)$
+        (rule (classTitle "^(thunar)$" "^(File Operation Progress)$") {float = true; size = "800 600"; move = "monitor_w*0.78 monitor_h*0.06"; pin = true;})
 
         # Workspace 8 (VM) layout
-        windowrule = size 1000 1330,match:class ^(virt-manager)$,match:title ^(Virtual Machine Manager)$
-        windowrule = float 1,match:class ^(virt-manager)$,match:title ^(Virtual Machine Manager)$
-        windowrule = move 80% 6%,match:class ^(virt-manager)$,match:title ^(Virtual Machine Manager)$
-        windowrule = float 1,match:class ^(looking-glass-client)$
-        windowrule = size 2360 1330,match:class ^(looking-glass-client)$
-        windowrule = move 25% 6%,match:class ^(looking-glass-client)$
-        windowrule = float 1,match:class ^(virt-manager)$,match:title ^.*(on QEMU/KVM)$
-        windowrule = size 2360 1330,match:class ^(virt-manager)$,match:title ^.*(on QEMU/KVM)$
-        windowrule = move 25% 6%,match:class ^(virt-manager)$,match:title ^.*(on QEMU/KVM)$
-        windowrule = float 1,match:class ^(qemu)$
-        windowrule = size 2360 1330,match:class ^(qemu)$
-        windowrule = move 25% 6%,match:class ^(qemu)$
+        (rule (classTitle "^(virt-manager)$" "^(Virtual Machine Manager)$") {float = true; size = "1000 1330"; move = "monitor_w*0.8 monitor_h*0.06";})
+        (rule (class "^(looking-glass-client)$") {float = true; size = "2360 1330"; move = "monitor_w*0.25 monitor_h*0.06"; opaque = true;})
+        (rule (classTitle "^(virt-manager)$" "^.*(on QEMU/KVM)$") {float = true; size = "2360 1330"; move = "monitor_w*0.25 monitor_h*0.06";})
+        (rule (class "^(qemu)$") {size = "2360 1330"; move = "monitor_w*0.25 monitor_h*0.06";})
 
         # make Firefox PiP window floating and sticky
-        windowrule = float 1,match:title ^(Picture-in-Picture)$
-        windowrule = pin 1,match:title ^(Picture-in-Picture)$
+        (rule (title "^(Picture-in-Picture)$") {float = true; pin = true;})
 
         # fix xwayland apps
-        windowrule = rounding 0,match:xwayland 1,match:float 1
-        windowrule = center 1,match:class ^(.*jetbrains.*)$,match:title ^(Confirm Exit|Open Project|win424|win201|splash)$
-        windowrule = size 640 400,match:class ^(.*jetbrains.*)$,match:title ^(splash)$
+        (rule {xwayland = true; float = true;} {rounding = 0;})
+        (rule (classTitle "^(.*jetbrains.*)$" "^(Confirm Exit|Open Project|win424|win201|splash)$") {center = true;})
+        (rule (classTitle "^(.*jetbrains.*)$" "^(splash)$") {size = "640 400";})
 
-        ##
         # ░█▀█░█▀█░█▀█░█▀▀░▀█▀░▀█▀░█░█
         # ░█░█░█▀▀░█▀█░█░░░░█░░░█░░░█░
         # ░▀▀▀░▀░░░▀░▀░▀▀▀░▀▀▀░░▀░░░▀░
-        ##
-        windowrule = opaque 1,match:class ^(virt-manager)$,match:title .*(on QEMU).*
-        windowrule = opaque 1,match:class ^(looking-glass-client)$
-        windowrule = opaque 1,match:title ^(.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$
-        windowrule = dim_around 1,match:class ^(gcr-prompter)$
+        (rule (classTitle "^(virt-manager)$" ".*(on QEMU).*") {opaque = true;})
+        (rule (title media) {opaque = true; idle_inhibit = "focus"; workspace = "1";})
+        (rule (class "^(gcr-prompter)$") {dim_around = true;})
 
         # Require input
-        windowrule = border_color rgba(ed8796FF),match:class ^(polkit-gnome-authentication-agent-1)$
-        windowrule = dim_around 1,match:class ^(polkit-gnome-authentication-agent-1)$
-        windowrule = stay_focused 1,match:class ^(polkit-gnome-authentication-agent-1)$
-        windowrule = stay_focused 1,match:class ^(Rofi)$
-        windowrule = no_focus 1,match:class ^(steam)$,match:title ^()$
+        (rule (class "^(polkit-gnome-authentication-agent-1)$") {float = true; border_color = "rgba(ed8796FF)"; dim_around = true; stay_focused = true;})
+        (rule (classTitle "^(steam)$" "^()$") {no_focus = true;})
 
-        ##
         # ░▀█▀░█▀▄░█░░░█▀▀░▀█▀░█▀█░█░█░▀█▀░█▀▄░▀█▀░▀█▀
         # ░░█░░█░█░█░░░█▀▀░░█░░█░█░█▀█░░█░░█▀▄░░█░░░█░
         # ░▀▀▀░▀▀░░▀▀▀░▀▀▀░▀▀▀░▀░▀░▀░▀░▀▀▀░▀▀░░▀▀▀░░▀░
-        ##
-        windowrule = idle_inhibit focus,match:class ^(steam_app).*
-        windowrule = idle_inhibit focus,match:class ^(gamescope).*
-        windowrule = idle_inhibit focus,match:class .*(cemu|yuzu|ryujinx|emulationstation|retroarch).*
-        windowrule = idle_inhibit fullscreen,match:title .*(cemu|yuzu|ryujinx|emulationstation|retroarch).*
-        windowrule = idle_inhibit fullscreen,match:title ^(.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$
-        windowrule = idle_inhibit focus,match:title ^(.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$
-        windowrule = idle_inhibit focus,match:class ^(mpv|.+exe)$
+        (rule (class "^(steam_app).*") {idle_inhibit = "focus";})
+        (rule (class "^(gamescope).*") {idle_inhibit = "focus";})
+        (rule (class emulators) {idle_inhibit = "focus"; workspace = "4";})
+        (rule (title emulators) {idle_inhibit = "fullscreen"; workspace = "4";})
+        (rule (class "^(mpv|.+exe)$") {idle_inhibit = "focus";})
 
-        ##
-        # ░█░█░█▀█░█▀▄░█░█░█▀▀░█▀█░█▀█░█▀▀░█▀▀░░░█▀▀░█▀█░█▀█░█▀▀░▀█▀░█▀▀
-        # ░█▄█░█░█░█▀▄░█▀▄░▀▀█░█▀▀░█▀█░█░░░█▀▀░░░█░░░█░█░█░█░█▀▀░░█░░█░█
-        # ░▀░▀░▀▀▀░▀░▀░▀░▀░▀▀▀░▀░░░▀░▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀░▀░▀░░░▀▀▀░▀▀▀
-        ##
-
-        # Secondary Monitor Media
-        windowrule = workspace 1,match:title ^(.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$
-        #Browsers
-        # windowrule = workspace 2,title:^(?!.*(Twitch|TNTdrama|YouTube|Bally Sports|Video Entertainment|Plex)).*(Firefox).*$
-        # windowrule = workspace special:inactive,title:^(.*(hidden tabs - Workona)).*(Firefox).*$
-        # Code
-        windowrule = workspace 3,match:class ^(Code)$
-        windowrule = workspace 3,match:class ^(neovide)$
-        windowrule = workspace 3,match:class ^(GitHub Desktop)$
-        windowrule = workspace 3,match:class ^(GitKraken)$
-        windowrule = workspace 3,match:class ^(kitty)$,match:title ^(nvim).*
-        # Gaming
-        windowrule = workspace 4,match:class ^(Steam|steam)$
-        windowrule = workspace 4,match:class ^(Steam|steam).,match:title ^(Steam|steam)$
-        windowrule = workspace 4,match:class ^(gamescope|steam_app).*
-        windowrule = workspace 4,match:class ^(heroic)$
-        windowrule = workspace 4,match:class ^(lutris)$
-        windowrule = workspace 4,match:class .*(cemu|yuzu|ryujinx|emulationstation|retroarch).*
-        windowrule = workspace 4,match:title .*(cemu|yuzu|ryujinx|emulationstation|retroarch).*
-        # Mail
-        windowrule = workspace 5,match:class ^(thunderbird)$
-        windowrule = workspace 5,match:class ^(Mailspring)$
-        # Messaging
-        windowrule = workspace 6,match:title ^(Slack)$
-        windowrule = workspace 6,match:title ^(Mattermost)$
-        windowrule = workspace 6,match:class ^(Caprine)$
-        windowrule = workspace 6,match:class ^(org.telegram.desktop)$
-        windowrule = workspace 6,match:class ^(discord)$
-        windowrule = workspace 6,match:class ^(zoom)$
-        windowrule = workspace 6,match:class ^(Element)$
-        # Media
-        windowrule = workspace 7,match:class ^(mpv|vlc|mpdevil)$
-        windowrule = workspace 7,match:class ^(Spotify)$
-        windowrule = workspace 7,match:title ^(Spotify)$
-        windowrule = workspace 7,match:title ^(Spotify Free)$
-        windowrule = tile 1,match:class ^(Spotify)$
-        windowrule = tile 1,match:class ^(Spotify Free)$
-        windowrule = workspace 7,match:class ^(elisa)$
-        #Remote
-        windowrule = workspace 8,match:class ^(virt-manager|qemu)$
-        windowrule = workspace 8,match:class ^(gnome-connections)$
-        windowrule = workspace 8,match:class ^(looking-glass-client)$
-      '';
-    };
+        # Spotify tiles
+        (rule (class "^(Spotify)$") {tile = true; workspace = "7";})
+        (rule (class "^(Spotify Free)$") {tile = true;})
+      ]
+      # ░█░█░█▀█░█▀▄░█░█░█▀▀░█▀█░█▀█░█▀▀░█▀▀░░░█▀▀░█▀█░█▀█░█▀▀░▀█▀░█▀▀
+      # ░█▄█░█░█░█▀▄░█▀▄░▀▀█░█▀▀░█▀█░█░░░█▀▀░░░█░░░█░█░█░█░█▀▀░░█░░█░█
+      # ░▀░▀░▀▀▀░▀░▀░▀░▀░▀▀▀░▀░░░▀░▀░▀▀▀░▀▀▀░░░▀▀▀░▀▀▀░▀░▀░▀░░░▀▀▀░▀▀▀
+      # Code
+      ++ onWs 3 [
+        (class "^(Code)$")
+        (class "^(neovide)$")
+        (class "^(GitHub Desktop)$")
+        (class "^(GitKraken)$")
+        (classTitle "^(kitty)$" "^(nvim).*")
+      ]
+      # Gaming
+      ++ onWs 4 [
+        (class "^(Steam|steam)$")
+        (classTitle "^(Steam|steam)." "^(Steam|steam)$")
+        (class "^(gamescope|steam_app).*")
+        (class "^(heroic)$")
+        (class "^(lutris)$")
+      ]
+      # Mail
+      ++ onWs 5 [(class "^(thunderbird)$") (class "^(Mailspring)$")]
+      # Messaging
+      ++ onWs 6 [
+        (title "^(Slack)$")
+        (title "^(Mattermost)$")
+        (class "^(Caprine)$")
+        (class "^(org.telegram.desktop)$")
+        (class "^(discord)$")
+        (class "^(zoom)$")
+        (class "^(Element)$")
+      ]
+      # Media
+      ++ onWs 7 [
+        (class "^(mpv|vlc|mpdevil)$")
+        (title "^(Spotify)$")
+        (title "^(Spotify Free)$")
+        (class "^(elisa)$")
+      ]
+      # Remote
+      ++ onWs 8 [
+        (class "^(virt-manager|qemu)$")
+        (class "^(gnome-connections)$")
+        (class "^(looking-glass-client)$")
+      ];
   };
 }

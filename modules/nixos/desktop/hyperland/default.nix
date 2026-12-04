@@ -62,7 +62,7 @@ in
             export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1 /tmp/hypr | tail -1)
             ${
               getExe' pkgs.hyprland "hyprctl"
-            } --batch 'keyword decoration:blur 0 ; keyword animations:enabled 0 ; keyword misc:no_vfr 1'
+            } eval 'hl.config({ decoration = { blur = { enabled = false } }, animations = { enabled = false }, debug = { vfr = false } })'
           '';
 
         endscript =
@@ -73,7 +73,7 @@ in
             export HYPRLAND_INSTANCE_SIGNATURE=$(ls -1 /tmp/hypr | tail -1)
             ${
               getExe' pkgs.hyprland "hyprctl"
-            } --batch 'keyword decoration:blur 1 ; keyword animations:enabled 1 ; keyword misc:no_vfr 0'
+            } eval 'hl.config({ decoration = { blur = { enabled = true } }, animations = { enabled = true }, debug = { vfr = true } })'
           '';
       };
     };

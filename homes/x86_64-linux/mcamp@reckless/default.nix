@@ -24,7 +24,7 @@ with lib.fmf; {
     desktop = {
       addons.kitty.themeFile = "Seti";
       hyprland.startup = [
-        ''${pkgs.hyprland}/bin/hyprctl --instance 0 keyword monitor "DP-2, disable"''
+        ''${pkgs.hyprland}/bin/hyprctl --instance 0 eval 'hl.monitor({ output = "DP-2", disabled = true })' ''
       ];
     };
     services.protonmail-bridge = enabled;

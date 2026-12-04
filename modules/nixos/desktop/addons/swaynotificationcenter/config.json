@@ -75,7 +75,7 @@
           },
           {
             "label": " Logout",
-            "command": "hyprctl exit"
+            "command": "hyprctl dispatch 'hl.dsp.exit()'"
           },
           {
             "label": " Shut down",

@@ -28,7 +28,7 @@ in
         before-sleep = lockCommand;
         after-resume = "${
           getExe' config.wayland.windowManager.hyprland.package "hyprctl"
-        } dispatch dpms on";
+        } dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         lock = lockCommand;
       };
       timeouts = [
@@ -40,7 +40,7 @@ in
           timeout = 1200;
           command = "${
             getExe' config.wayland.windowManager.hyprland.package "hyprctl"
-          } dispatch dpms off";
+          } dispatch 'hl.dsp.dpms({ action = \"off\" })'";
         }
       ];
     };

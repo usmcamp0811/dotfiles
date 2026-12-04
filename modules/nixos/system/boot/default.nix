@@ -47,6 +47,18 @@ in
         enable = mkDefault true;
         tries = mkDefault cfg.boot-counting.tries;
       };
+
+      # systemd-bless-boot runs early (After=local-fs.target only) and on sledge's first 26.11 boot it failed
+      # with "Couldn't find $BOOT partition", so the boot was never marked good and the entry kept counting
+      # down toward an automatic rollback. Run on the ESP explicitly and only once it is mounted.
+      # (`good` exits non-zero when the boot is already blessed; NixOS already sets restartIfChanged = false.)
+      systemd.services.systemd-bless-boot = mkIf config.boot.loader.systemd-boot.bootCounting.enable {
+        unitConfig.RequiresMountsFor = [ config.boot.loader.efi.efiSysMountPoint ];
+        serviceConfig.ExecStart = [
+          ""
+          "${config.systemd.package}/lib/systemd/systemd-bless-boot --path=${config.boot.loader.efi.efiSysMountPoint} good"
+        ];
+      };
     })
   ];
 }

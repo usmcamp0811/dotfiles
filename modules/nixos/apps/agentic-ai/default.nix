@@ -86,7 +86,7 @@ let
     if command -v hyprctl >/dev/null 2>&1; then
       for _ in $(seq 1 60); do
         if hyprctl clients 2>/dev/null | grep -q "class: antigravity"; then
-          hyprctl dispatch focuswindow "class:^antigravity$" >/dev/null 2>&1 || true
+          hyprctl dispatch 'hl.dsp.focus({ window = "class:^antigravity$" })' >/dev/null 2>&1 || true
           break
         fi
         sleep 0.1

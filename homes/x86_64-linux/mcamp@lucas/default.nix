@@ -62,7 +62,7 @@ with lib.fmf; {
       hyprland = {
         enable = true;
         startup = [
-          ''${pkgs.hyprland}/bin/hyprctl --instance 0 keyword monitor "HDMI-A-5,preferred,0x0,1,mirror,DP-3"''
+          ''${pkgs.hyprland}/bin/hyprctl --instance 0 eval 'hl.monitor({ output = "HDMI-A-5", mode = "preferred", position = "0x0", scale = "1", mirror = "DP-3" })' ''
         ];
       };
     };

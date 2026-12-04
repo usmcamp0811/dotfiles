@@ -7,35 +7,19 @@
 with lib;
 with lib.fmf; let
   cfg = config.fmf.desktop.hyprland;
+  curve = name: points: {_args = [name {type = "bezier"; inherit points;}];};
 in {
   config = mkIf cfg.enable {
-    wayland.windowManager.hyprland = {
-      settings = {
-        animations = {
-          enabled = true;
+    wayland.windowManager.hyprland.settings = {
+      # One hl.config({...}) table. Nested attrsets are joined with "." by Hyprland, so
+      # general."col.active_border" and general.col.active_border are the same key (stylix uses the former).
+      config = {
+        animations.enabled = true;
 
-          # Some default animations, see https://wiki.hyprland.org/Configuring/Animations/ for more
-          bezier = [
-            "easein, 0.47, 0, 0.745, 0.715"
-            "myBezier, 0.05, 0.9, 0.1, 1.05"
-            "overshot, 0.13, 0.99, 0.29, 1.1"
-            "scurve, 0.98, 0.01, 0.02, 0.98"
-          ];
-
-          animation = [
-            "border, 1, 10, default"
-            "fade, 1, 10, default"
-            "windows, 1, 5, overshot, popin 10%"
-            "windowsOut, 1, 7, default, popin 10%"
-            "workspaces, 1, 6, overshot, slide"
-          ];
-        };
-
-        debug = {disable_logs = false;};
+        debug.disable_logs = false;
 
         decoration = {
           rounding = 10;
-
           blur = {
             enabled = true;
             passes = 4;
@@ -44,9 +28,8 @@ in {
         };
 
         dwindle = {
-          # See https://wiki.hyprland.org/Configuring/Dwindle-Layout/ for more
           force_split = 0;
-          preserve_split = true; # you probably want this
+          preserve_split = true;
         };
 
         general = {
@@ -57,44 +40,31 @@ in {
           gaps_in = 5;
           gaps_out = 20;
           layout = "master";
-          # no_cursor_warps = true;
         };
 
-        xwayland = {force_zero_scaling = true;};
+        xwayland.force_zero_scaling = true;
 
-        cursor = {
-          no_hardware_cursors = true;
-        };
-        
-        gestures = {
-          # workspace_swipe = true;
-          # workspace_swipe_fingers = 3;
-          workspace_swipe_invert = false;
-        };
+        cursor.no_hardware_cursors = true;
+
+        gestures.workspace_swipe_invert = false;
 
         input = {
           follow_mouse = 1;
           kb_layout = "us";
           numlock_by_default = true;
           kb_options = "caps:swapescape";
-
           touchpad = {
             natural_scroll = false;
             disable_while_typing = true;
-            tap-to-click = true;
+            "tap-to-click" = true;
           };
-
           sensitivity = 0; # -1.0 - 1.0, 0 means no modification.
         };
 
         master = {
-          # See https://wiki.hyprland.org/Configuring/Master-Layout/ for more
-          # new_is_master = true;
           mfact = 0.55;
           new_on_top = false;
-          # no_gaps_when_only = false;
           orientation = "left";
-          # always_center_master = true;
         };
 
         misc = {
@@ -104,25 +74,23 @@ in {
           mouse_move_enables_dpms = true;
           vrr = 2;
         };
-
-        "$mainMod" = "ALT";
-        "$LHYPER" = "SUPER_LALT_LCTRL"; # TODO: fix
-        "$RHYPER" = "SUPER_RALT_RCTRL"; # TODO: fix
-
-        # default applications
-        "$term" = "${getExe pkgs.kitty}";
-        "$browser" = "${getExe pkgs.brave}";
-        "$editor" = "${getExe pkgs.neovim}";
-        "$explorer" = "${getExe pkgs.thunar}";
-        "$music" = "${getExe pkgs.spotify}";
-        "$launcher" = "${getExe config.programs.rofi.package} -show drun -n";
-        "$launcher_alt" = "${getExe config.programs.rofi.package} -show calc";
-        "$launcher_shift" = "${getExe config.programs.rofi.package} -show run -n";
-        "$launchpad" = "${
-          getExe config.programs.rofi.package
-        } -show drun -config '~/.config/rofi/appmenu/rofi.rasi'";
-        "$looking-glass" = "${getExe pkgs.looking-glass-client}";
       };
+
+      # Same curves and animations as the hyprlang `bezier =` / `animation =` lines they replace.
+      curve = [
+        (curve "easein" [[0.47 0] [0.745 0.715]])
+        (curve "myBezier" [[0.05 0.9] [0.1 1.05]])
+        (curve "overshot" [[0.13 0.99] [0.29 1.1]])
+        (curve "scurve" [[0.98 0.01] [0.02 0.98]])
+      ];
+
+      animation = [
+        {leaf = "border"; enabled = true; speed = 10; bezier = "default";}
+        {leaf = "fade"; enabled = true; speed = 10; bezier = "default";}
+        {leaf = "windows"; enabled = true; speed = 5; bezier = "overshot"; style = "popin 10%";}
+        {leaf = "windowsOut"; enabled = true; speed = 7; bezier = "default"; style = "popin 10%";}
+        {leaf = "workspaces"; enabled = true; speed = 6; bezier = "overshot"; style = "slide";}
+      ];
     };
   };
 }

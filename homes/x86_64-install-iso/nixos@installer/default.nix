@@ -65,12 +65,8 @@ with lib.fmf; {
     BROWSER = "brave";
   };
 
-  # The Hyprland module defines `$music` (Spotify, 370 MB) and `$editor` (my full Neovim, with rustc and a
-  # JDK behind it). Nothing binds either, so point them at something that is already on the image.
-  wayland.windowManager.hyprland.settings = {
-    "$music" = mkForce "${getExe pkgs.kitty}";
-    "$editor" = mkForce "${getExe pkgs.vim}";
-  };
+  # (The `$music`/`$editor` overrides are gone: the Lua Hyprland module no longer defines those unused
+  # variables, so Spotify and the full Neovim are not pulled into the image by it either.)
 
   home.stateVersion = "23.05";
 }
