@@ -43,14 +43,9 @@ in {
     '';
   });
 
-  # Taglib pkg-config includes --define-prefix that Go rejects
-  taglib = prev.taglib.overrideAttrs (oldAttrs: {
-    postFixup = (oldAttrs.postFixup or "") + ''
-      if [ -f "$out/lib/pkgconfig/taglib.pc" ]; then
-        substituteInPlace "$out/lib/pkgconfig/taglib.pc" --replace " --define-prefix" ""
-      fi
-    '';
-  });
+  # (The taglib override that stripped " --define-prefix" from taglib.pc for Go is gone: 26.11's taglib.pc
+  # does not contain it, so the override changed nothing but the hash, and every taglib user (gstreamer
+  # plugins, libreoffice, ...) missed cache.nixos.org and was built locally.)
 
   # Patch ALL yazi plugins: ya.truncate() -> ui.truncate()
   yaziPlugins = let
