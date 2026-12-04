@@ -18,7 +18,8 @@ let
     chmod -R 777 $tmp_dir
     cd $tmp_dir
     echo $tmp_dir
-    ${pkgs.hugo}/bin/hugo server
+    # Hugo >= 0.170 (nixpkgs 26.11) compiles SCSS only with Dart Sass, found as `sass` on PATH.
+    PATH=${pkgs.dart-sass}/bin:$PATH ${pkgs.hugo}/bin/hugo server
   '';
 
   blog = pkgs.stdenv.mkDerivation rec {
@@ -26,6 +27,8 @@ let
     version = "0.1.0";
     src = campground-blog;
     buildInputs = [ pkgs.hugo ];
+    # Hugo >= 0.170 (nixpkgs 26.11) dropped LibSass; the theme's SCSS needs Dart Sass (`sass` on PATH).
+    nativeBuildInputs = [ pkgs.dart-sass ];
     buildPhase = ''
       mkdir -p $out
       mkdir -p $out/public
