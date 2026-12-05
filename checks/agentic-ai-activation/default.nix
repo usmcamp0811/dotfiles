@@ -17,14 +17,14 @@
     touch "$MARKER"
   '';
   sources = ["@owner/repo/missing" "@owner/repo/available"];
-  aliases = (import ../../lib/module {inherit lib;}).convertAlias {
+  aliases = lib.fmf.convertAlias {
     dkill = ''printf '%s\n' "$1"'';
     with-hyphen = ''printf '%s\n' "$1"'';
     simple = "printf '%s' 'an apostrophe'";
   };
   aliasFile = pkgs.writeText "aliases.shrc" aliases;
   invalid = builtins.tryEval (builtins.deepSeq
-    ((import ../../lib/module {inherit lib;}).convertAlias {"bad;name" = "$1";}) true);
+    (lib.fmf.convertAlias {"bad;name" = "$1";}) true);
 in assert !invalid.success;
 pkgs.runCommand "agentic-ai-activation-regression" {nativeBuildInputs = [pkgs.bash pkgs.zsh pkgs.gnugrep];} ''
   export CALLS="$TMPDIR/calls" MARKER="$TMPDIR/continued"

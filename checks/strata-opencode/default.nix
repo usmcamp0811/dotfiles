@@ -26,6 +26,8 @@
         });
       };
       modules = [
+        # Snowfall's exported wrapper replaces pkgs with the flake's package set.
+        # Import the source here so the throwing noWeights fixture is actually used.
         ../../modules/home/tools/agentic-ai
         {
           home = {

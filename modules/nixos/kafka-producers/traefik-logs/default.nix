@@ -24,7 +24,7 @@ in {
       environment = {
         KT_BROKERS = cfg.kafkaBroker;
         KT_TOPIC = cfg.kafkaTopic;
-        TRAEFIK_LOG = config.fmf.services.traefik.log-path;
+        TRAEFIK_LOG = config.fmf.services.networking.traefik.log-path;
       };
       script = ''
         while true; do

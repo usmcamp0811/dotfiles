@@ -75,7 +75,7 @@ in {
       };
     };
     services = {
-      openssh = {
+      networking.openssh = {
         enable = true;
         # REPLACE with your own public key (`cat ~/.ssh/id_ed25519.pub`). lib.mkForce replaces
         # fmf's default list, which holds my keys and would otherwise be accepted for
@@ -94,7 +94,7 @@ in {
   users.users.admin = {
     uid = 1001;
     shell = pkgs.zsh;
-    openssh.authorizedKeys.keys = config.fmf.services.openssh.authorizedKeys;
+    openssh.authorizedKeys.keys = config.fmf.services.networking.openssh.authorizedKeys;
   };
 
   system.stateVersion = "23.05";

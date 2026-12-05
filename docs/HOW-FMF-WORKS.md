@@ -43,7 +43,7 @@ produces the flake outputs from it. You never write `nixosConfigurations.myhost 
 | `checks/` | Tests | `checks.<system>.<name>` |
 
 Two names matter. The **namespace** is `fmf`: it is the prefix of every option
-(`fmf.services.openssh`) and of the helper library (`lib.fmf`). It stands for the Fleet Marine Force, a
+(`fmf.services.networking.openssh`) and of the helper library (`lib.fmf`). It stands for the Fleet Marine Force, a
 nod to my Marine Corps background: this manages a fleet of computers, and I name the machines for Marines
 (`krulak`, for one, is named for General Victor "Brute" Krulak). A downstream flake picks its own
 namespace for its own modules and still uses fmf's. The **architecture directory** decides the system
@@ -84,7 +84,7 @@ generated **options** section of this site; do not guess an option name.
 
 ## Modules, suites and archetypes
 
-* A **module** is one feature: `fmf.services.openssh`, `fmf.tools.git`, `fmf.system.zfs`.
+* A **module** is one feature: `fmf.services.networking.openssh`, `fmf.tools.git`, `fmf.system.zfs`.
 * A **suite** switches on a group of modules: `fmf.suites.common`, `desktop`, `development`,
   `observability`, `microvm-host` and others (`modules/nixos/suites`).
 * An **archetype** is a machine role that switches on suites and some services: `barebones`,
@@ -118,7 +118,7 @@ homes/x86_64-linux/
 ```
 
 * **`default.nix`** enables fmf modules and sets NixOS options side by side. `fmf.user` describes the
-  **main user** (name, groups, UID); `fmf.services.openssh`, `fmf.nix` and so on configure the services.
+  **main user** (name, groups, UID); `fmf.services.networking.openssh`, `fmf.nix` and so on configure the services.
   Plain NixOS options such as `networking.hostName` and `system.stateVersion` work as usual.
 * **`hardware.nix`** is produced by `nixos-generate-config`. Never write it by hand.
 * **`homes/<user>@<host>`** is a Home Manager configuration, and is how you add users: one folder per user

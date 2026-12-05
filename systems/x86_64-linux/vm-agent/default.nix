@@ -86,22 +86,22 @@ in {
   };
 
   # Build-farm client: a Vault-issued certificate (CN ci-vm-agent), used only by the Nix daemon (root).
-  fmf.services.nix-grpc-store.client.useFarm = true;
+  fmf.services.nix.nix-grpc-store.client.useFarm = true;
 
   # The netrc for private caches is not part of this VM's Vault scope.
-  fmf.services.vault-agent.services.copyNETRC.enable = mkForce false;
+  fmf.services.identity.vault-agent.services.copyNETRC.enable = mkForce false;
   systemd.services.copyNETRC.enable = mkForce false;
 
   ############################################################
   # Model providers (self-hosted llama.cpp and Strata behind the LAN reverse proxy).
   # API keys are rendered by Vault into files only the agent user can read.
   ############################################################
-  fmf.services.llama-cpp-client = {
+  fmf.services.ai.llama-cpp-client = {
     enable = true;
     baseURL = "https://llama.lan.aicampground.com/v1";
     vault.path = "secret/campground/data/llama-cpp";
   };
-  fmf.services.strata-client = {
+  fmf.services.ai.strata-client = {
     enable = true;
     baseURL = "https://strata.lan.aicampground.com/v1";
     models = genAttrs ["qwen3.6-35b-a3b-ud-q4_k_xl"] (_: {});
@@ -112,14 +112,14 @@ in {
   # Shared opencode server: clients run `opencode attach` (fmf.apps.opencode-remote).
   # HTTP basic auth with a Vault-rendered password.
   ############################################################
-  fmf.services.opencode-server = {
+  fmf.services.ai.opencode-server = {
     enable = true;
     openFirewall = true;
 
     # The server talks to the model providers, so it needs both keys at start.
     environmentFiles = {
-      LLAMA_CPP_API_KEY = config.fmf.services.llama-cpp-client.apiKeyFile;
-      STRATA_API_KEY = config.fmf.services.strata-client.apiKeyFile;
+      LLAMA_CPP_API_KEY = config.fmf.services.ai.llama-cpp-client.apiKeyFile;
+      STRATA_API_KEY = config.fmf.services.ai.strata-client.apiKeyFile;
     };
 
     # A busy VM must not look like a dead one: restart only after ~15 min of no answer.
@@ -158,8 +158,8 @@ in {
       extraGroups = []; # not wheel, not docker
     };
     services = {
-      crystal-forge.enable = mkForce false;
-      vault-agent = {
+      nix.crystal-forge.enable = mkForce false;
+      identity.vault-agent = {
         enable = true;
         settings.vault = {
           address = "https://vault.lan.aicampground.com";
@@ -167,7 +167,7 @@ in {
           secret-id = "/var/lib/vault/vm-agent/secret-id";
         };
       };
-      openssh = {
+      networking.openssh = {
         enable = true;
         authorizedKeys = mkForce authorizedKeys;
       };

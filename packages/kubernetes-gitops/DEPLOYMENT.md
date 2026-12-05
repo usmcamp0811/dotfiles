@@ -21,7 +21,7 @@ For a k3s control plane node, enable GitOps bootstrap:
 
 ```nix
 {
-  fmf.services.k3s = {
+  fmf.services.virtualization.k3s = {
     enable = true;
     role = "server";
     clusterInit = true;  # For first control plane node
@@ -47,7 +47,7 @@ Or for k8s-control-plane module:
 
 ```nix
 {
-  fmf.services.k8s-control-plane = {
+  fmf.services.virtualization.k8s-control-plane = {
     enable = true;
     nodeId = 0;  # 0, 1, or 2
     vip = "10.8.40.49";
@@ -55,7 +55,7 @@ Or for k8s-control-plane module:
   };
 
   # Enable GitOps on the k3s service
-  fmf.services.k3s.gitops = {
+  fmf.services.virtualization.k3s.gitops = {
     enable = true;
     repoURL = "https://github.com/usmcamp0811/dotfiles.git";
     targetRevision = "nixos";
@@ -307,7 +307,7 @@ Edit `packages/gitops/apps/argocd/values.yaml` or the chart version in `clusters
 Edit NixOS configuration:
 
 ```nix
-fmf.services.k3s.gitops.argocdVersion = "7.8.0";
+fmf.services.virtualization.k3s.gitops.argocdVersion = "7.8.0";
 ```
 
 Run `nixos-rebuild switch`. The ArgoCD HelmChart manifest will be updated and k3s will reconcile.

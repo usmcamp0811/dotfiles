@@ -7,7 +7,7 @@
 }:
 with lib;
 with lib.fmf; let
-  cfg = config.fmf.services.k3s.modules.traefik;
+  cfg = config.fmf.services.virtualization.k3s.modules.traefik;
 
   # Helper: build manifests for one Traefik "instance"
   mkInstanceManifests = name: inst: let
@@ -249,8 +249,8 @@ with lib.fmf; let
       };
     };
   };
-in {
-  options.fmf.services.k3s.modules.traefik = {
+in (import ../../../../lib/module/service-renames.nix {inherit lib;}) {
+  options.fmf.services.virtualization.k3s.modules.traefik = {
     enable = mkEnableOption "Enable Traefik and supporting manifests.";
 
     cloudflare = {
@@ -337,8 +337,8 @@ in {
 
   config = mkIf cfg.enable {
     # Enable external-secrets to provide the vault-backend ClusterSecretStore
-    fmf.services.k3s.modules.external-secrets.enable = true;
-    fmf.services.k3s.modules.certificates.enable = true;
+    fmf.services.virtualization.k3s.modules.external-secrets.enable = true;
+    fmf.services.virtualization.k3s.modules.certificates.enable = true;
 
     services.k3s = {
       charts.traefik =

@@ -211,7 +211,7 @@ kubectl delete clustersecretstore vault-backend
 
 ## Automated Setup with K3s GitOps
 
-**If you're using `fmf.services.k3s.gitops.enable = true`**, the entire Vault Kubernetes auth setup is **fully automated**!
+**If you're using `fmf.services.virtualization.k3s.gitops.enable = true`**, the entire Vault Kubernetes auth setup is **fully automated**!
 
 The k3s module's preStart script automatically:
 1. Waits for the K3s API to be ready
@@ -223,7 +223,7 @@ The k3s module's preStart script automatically:
 
 **No manual intervention required!** Just deploy your cluster and everything is configured automatically.
 
-See `/config/modules/nixos/services/k3s/default.nix` lines 368-452 for the implementation.
+See the [k3s module](../../../modules/nixos/services/virtualization/k3s/default.nix#L560-L662) for the `configure-vault-k8s-auth` unit.
 
 ## Architecture
 

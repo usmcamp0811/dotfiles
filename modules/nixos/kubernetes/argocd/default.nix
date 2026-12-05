@@ -3,10 +3,10 @@
 , pkgs
 , ...
 }:
-with lib; {
-  options.fmf.services.k3s.modules.argocd.enable = mkEnableOption "Deploy ArgoCD via Helm";
+with lib; (import ../../../../lib/module/service-renames.nix {inherit lib;}) {
+  options.fmf.services.virtualization.k3s.modules.argocd.enable = mkEnableOption "Deploy ArgoCD via Helm";
 
-  config = mkIf config.fmf.services.k3s.modules.argocd.enable {
+  config = mkIf config.fmf.services.virtualization.k3s.modules.argocd.enable {
     services.k3s.charts.argocd =
       pkgs.runCommand "argocd.tgz"
         {

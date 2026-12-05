@@ -17,13 +17,13 @@ the downstream Campground flake, and the addresses here are this flake's example
 
 Coding agents run in a throwaway VM that can do real work without reaching the rest of the network:
 
-- **opencode** runs as a shared server inside the VM (`fmf.services.opencode-server`). From a
+- **opencode** runs as a shared server inside the VM (`fmf.services.ai.opencode-server`). From a
   workstation you run `opencode-remote` (`fmf.apps.opencode-remote`), which runs `opencode attach`
   against it. Sessions live in the VM, so they survive when the client disconnects.
-- **Models are self-hosted**: llama.cpp and Strata (`fmf.services.llama-cpp-client`,
-  `fmf.services.strata-client`) behind the LAN reverse proxy. Their API keys come from Vault.
+- **Models are self-hosted**: llama.cpp and Strata (`fmf.services.ai.llama-cpp-client`,
+  `fmf.services.ai.strata-client`) behind the LAN reverse proxy. Their API keys come from Vault.
 - **Nix never builds in the VM**: `max-jobs = 0`, it substitutes from the niks3 cache, and
-  everything else goes to the build farm (`fmf.services.nix-grpc-store.client.useFarm`).
+  everything else goes to the build farm (`fmf.services.nix.nix-grpc-store.client.useFarm`).
 - **The same `~/code`**: the hypervisor user's `~/code` is shared read-write at the same path,
   so the agent edits the real repos rather than a separate clone.
 - **The agent's shell** is the same headless home profile as every other machine

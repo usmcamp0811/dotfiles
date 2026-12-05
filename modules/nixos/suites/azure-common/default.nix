@@ -28,7 +28,7 @@ in {
       };
 
       services = {
-        openssh = {
+        networking.openssh = {
           enable = true;
           authorizedKeys = [
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGw+o+9F4kz+dYyI2I4WudgKjyFOK+L0QW4LhxkG4sMt gitlab-runner@aicampground.com"

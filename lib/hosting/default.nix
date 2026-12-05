@@ -1,13 +1,18 @@
 { lib, ... }:
-with lib; rec {
+let serviceView = import ../module/service-view.nix { inherit lib; };
+in with lib; rec {
 
   lookupServiceEndpoint = { nixosConfigurations, serviceName }:
 
     let
       # Helper function to construct the URL for a service
       getServiceUrl = host: cfg:
-        if cfg.config.fmf.services.${serviceName}.enable or false then
-          let port = cfg.config.fmf.services.${serviceName}.port or null;
+        let
+          path = serviceView.lookupPath (cfg.config.fmf.services or {}) serviceName;
+          service = attrByPath path {} cfg.config;
+        in
+        if service.enable or false then
+          let port = service.port or null;
           in if port != null then {
             url = "http://${host}:${toString port}";
           } else

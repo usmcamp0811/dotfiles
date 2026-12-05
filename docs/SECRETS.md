@@ -58,7 +58,7 @@ You can use the secrets in systemd services with the help of [nixos-vault-servic
 
 ## Creating a Service
 
-For this example, we'll create a service to use our secrets. In the context of how my dotfiles are configured (using [Snowfall-lib](https://github.com/snowfallorg/lib)), we need to create a folder for our service in `./modules/services/<service-name>`. The service is then defined with the following file:
+For this example, we'll create a service to use our secrets. In the context of how my dotfiles are configured (using [Snowfall-lib](https://github.com/snowfallorg/lib)), we need to create a folder for our service in `./modules/nixos/services/<category>/<service-name>`. The service is then defined with the following file:
 
 *default.nix*
 
@@ -106,7 +106,7 @@ To enable the service, you need to modify your system configuration file (`./sys
 
 ## Patching Services with Vault Secrets
 
-To patch services with Vault secrets, you need to have the `vault-agent` service found at `./modules/services/vault-agent/default.nix`. Here's how to do it:
+To patch services with Vault secrets, you need to have the `vault-agent` service found at `./modules/nixos/services/identity/vault-agent/default.nix`. Here's how to do it:
 
 ```nix
 # ... more code ...

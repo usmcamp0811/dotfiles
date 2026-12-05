@@ -32,10 +32,10 @@ in
   config = mkIf cfg.enable {
     fmf = {
       services = {
-        loki = {
+        observability.loki = {
           enable = cfg.loki;
         };
-        prometheus = {
+        observability.prometheus = {
           enable = cfg.prometheus;
           exporter-enable = true;
           hostnames = cfg.hostnames;
@@ -65,7 +65,7 @@ in
           ];
         };
         # NOTE: no log shipper is enabled here. NixOS removed services.promtail (Promtail EOL), so the
-        # fmf.services.promtail shim did nothing but warn. `loki-uri` is kept for the Alloy/fluent-bit
+        # fmf.services.observability.promtail shim did nothing but warn. `loki-uri` is kept for the Alloy/fluent-bit
         # replacement; the old borgbackup journal scrape (job borgbackup-jobs, units
         # borgbackup-job-{webb_rsync,daly_rsync,fmf}, "Deactivated successfully") is in git history.
       };

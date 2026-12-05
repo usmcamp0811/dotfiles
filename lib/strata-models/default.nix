@@ -4,7 +4,7 @@
   #
   # ONE Strata instance serves ONE model and answers every request with it whatever the request's "model" says
   # (serve/server.py model_for: "Other names are still served"). So an instance advertises exactly one model, the
-  # one `fmf.services.strata.model` selects. The attribute name below is the id Strata itself reports in /v1/models
+  # one `fmf.services.ai.strata.model` selects. The attribute name below is the id Strata itself reports in /v1/models
   # (the run config's model_name; upstream's convention is "<family name>-<size lowercased>").
   #
   # Only families Strata documents are listed: DeepSeek V4.1-Flash, Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. The

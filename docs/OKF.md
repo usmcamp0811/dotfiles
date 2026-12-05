@@ -34,7 +34,7 @@ frontmatter key is `type`; the rest is what fmf uses by convention:
 ```markdown
 ---
 type: NixOS Module
-title: Nostalgex web tuner (fmf.services.nostalgex)
+title: Nostalgex web tuner (fmf.services.media.nostalgex)
 description: Serves the Nostalgex web tuner, a retro cable-TV channel guide, with Nginx.
 resource: ./default.nix
 tags: [services, nostalgex]
@@ -102,8 +102,10 @@ something from outside the site.
 
 The **options** bundle is generated during `nix build .#campground` using
 `pkgs.nixosOptionsDoc` and a documentation-only NixOS evaluation. It lists public
-`fmf.*` option names, types, descriptions and defining modules, grouped by namespace,
-with links to authored module guides where available. Search with `bundle:options`.
+`fmf.*` option names, types, descriptions and defining modules, grouped by namespace.
+NixOS services get one page per `fmf.services.<category>.<directory>`, for example
+`options/fmf/services/media/immich.html`. Pages link to authored module guides
+where available. Search with `bundle:options`.
 Generated pages are not committed and are rebuilt automatically by Pages CI.
 
 This is a schema reference, not a real host evaluation: defaults and examples are
@@ -126,7 +128,7 @@ nix run .#campground                                  # open it in the first bro
 nix run .#campground -- --browser qutebrowser         # or pick one (arguments are allowed)
 nix run .#campground -- --search 'vault tag:services' # open the search page for a query
 nix run .#campground -- --theme navy-mk2-light             # use a theme for this visit
-nix run .#campground -- modules/nixos/services/niks3/README.html
+nix run .#campground -- modules/nixos/services/nix/niks3/README.html
 nix run .#campground -- --print                       # print the file:// URL, open nothing
 nix run .#campground -- --serve --bind 0.0.0.0 --port 8080   # serve it to the network
 ```

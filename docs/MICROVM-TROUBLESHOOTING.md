@@ -125,7 +125,7 @@ whose AppRole policy does not grant `secret/campground/netrc` cannot render it.
 **Fix** in guests that do not need a private cache:
 
 ```nix
-fmf.services.vault-agent.services.copyNETRC.enable = lib.mkForce false;
+fmf.services.identity.vault-agent.services.copyNETRC.enable = lib.mkForce false;
 systemd.services.copyNETRC.enable = lib.mkForce false;
 ```
 

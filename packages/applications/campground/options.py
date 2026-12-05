@@ -15,7 +15,8 @@ def generate(source, output, repository=None):
     groups = {}
     for name, option in sorted(options.items()):
         parts = option.get("loc", name.split("."))
-        group = ".".join(parts[:3])
+        depth = 4 if parts[:2] == ["fmf", "services"] else 3
+        group = ".".join(parts[:depth])
         groups.setdefault(group, []).append((name, option))
     for group, members in groups.items():
         path = root.joinpath(*group.split(".")).with_suffix(".md")

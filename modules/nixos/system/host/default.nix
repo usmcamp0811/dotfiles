@@ -224,7 +224,7 @@ in {
 
     standardShares = {
       rootPassword = mkOpt types.bool true "Share the hypervisor's /persist/system/secrets as /run/secrets (the root password hash).";
-      vaultAgent = mkOpt (types.nullOr types.bool) null "Share the Vault credentials directory. null = when the guest enables fmf.services.vault-agent.";
+      vaultAgent = mkOpt (types.nullOr types.bool) null "Share the Vault credentials directory. null = when the guest enables fmf.services.identity.vault-agent.";
     };
 
     storage = mkOpt (types.attrsOf storageType) {} "Data directories shared into a MicroVM: one entry yields the guest share and the host directory.";

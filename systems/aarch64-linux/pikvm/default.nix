@@ -6,7 +6,7 @@
   imports = [./hardware.nix];
 
   # PiKVM (kvmd) with its web UI behind nginx. Not a deployment: a Raspberry Pi 4 reference that evaluates.
-  fmf.services.pikvm = {
+  fmf.services.virtualization.pikvm = {
     enable = true;
     hardwareVersion = "v2-hdmi-rpi4";
     user = "admin";

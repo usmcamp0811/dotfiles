@@ -54,15 +54,15 @@ in {
     hardware = {bluetooth = enabled;};
 
     services = {
-      ldap-client = {enable = mkForce false;};
-      netbird.client = enabled;
-      user-secrets = {
+      identity.ldap-client = {enable = mkForce false;};
+      networking.netbird.client = enabled;
+      identity.user-secrets = {
         enable = true;
         users = {
           mcamp = {files = ["id_ed25519" "passwords" "kubeconfig"];};
         };
       };
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

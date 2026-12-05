@@ -54,13 +54,13 @@ in {
   config = {
     fmf = {
       services = {
-        prometheus.additionalScrapeConfigs = [
+        observability.prometheus.additionalScrapeConfigs = [
           {
             job_name = "lan-traefik-monitor";
             static_configs = [{targets = ["${cfg.lan-ip}:58082"];}];
           }
         ];
-        traefik = mkIf cfg.enable {
+        networking.traefik = mkIf cfg.enable {
           enable = true;
           insecure = true;
           entrypoints =
@@ -515,7 +515,7 @@ in {
           };
         };
 
-        keepalived = mkIf cfg.enable {
+        networking.keepalived = mkIf cfg.enable {
           enable = true;
           instances = {
             "lan-campground" = {

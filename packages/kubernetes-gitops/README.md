@@ -143,7 +143,7 @@ Files in this directory are automatically applied at boot in lexical order.
 
 ### NixOS Module Integration
 
-The `fmf.services.k3s` module is extended to:
+The `fmf.services.virtualization.k3s` module is extended to:
 - Copy the root-app.yaml from the Nix package output into the manifests directory
 - Ensure ArgoCD install manifests are present
 - Configure Vault Agent to render bootstrap secrets

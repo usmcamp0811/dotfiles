@@ -1,5 +1,5 @@
 # The opencode-server watchdog under real systemd. The unit is built from the same helper the module
-# uses (modules/nixos/services/opencode-server/watchdog.nix), and runs unprivileged like the real one,
+# uses (modules/nixos/services/ai/opencode-server/watchdog.nix), and runs unprivileged like the real one,
 # but the server is a tiny stand-in that answers like `opencode serve` (401 without credentials, 200 on
 # /global/health with them), so it can be frozen and killed on demand.
 {
@@ -7,7 +7,7 @@
   lib,
   ...
 }: let
-  watchdog = import ../../modules/nixos/services/opencode-server/watchdog.nix {inherit pkgs lib;};
+  watchdog = import ../../modules/nixos/services/ai/opencode-server/watchdog.nix {inherit pkgs lib;};
 
   password = "watchdog-test-password-0123456789";
 

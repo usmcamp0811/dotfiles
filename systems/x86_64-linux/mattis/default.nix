@@ -55,21 +55,21 @@ in {
     # };
 
     services = {
-      crystal-forge-website = enabled;
-      nix-slide-website = enabled;
-      k3s = {
+      web.crystal-forge-website = enabled;
+      web.nix-slide-website = enabled;
+      virtualization.k3s = {
         enable = true;
         role = "agent";
         serverAddr = "10.8.0.197";
       };
-      # ldap-client = enabled;
-      label-studio = {
+      # identity.ldap-client = enabled;
+      ai.label-studio = {
         enable = true;
         port = 19823;
       };
 
-      matt-camp-website = enabled;
-      postgresql = {
+      web.matt-camp-website = enabled;
+      databases.postgresql = {
         enable = true;
         enableTCPIP = true;
         backupEnable = true;
@@ -88,9 +88,9 @@ in {
           }
         ];
       };
-      syncthing = enabled;
-      tang = enabled;
-      # zfs-key-server = {
+      storage.syncthing = enabled;
+      identity.tang = enabled;
+      # identity.zfs-key-server = {
       #   enable = true;
       #   port = 8123;
       #   interface = "enp0s20f0u1";
@@ -102,12 +102,12 @@ in {
       #     "http://lucas:1234"
       #   ];
       # };
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users = {mcamp = {files = ["id_ed25519" "passwords"];};};
       };
 
-      vault = {
+      identity.vault = {
         enable = true;
         ui = true;
         auto-unseal = true;
@@ -151,7 +151,7 @@ in {
                 }")
               (snowfall.fs.get-files ../daly/vault/policies)));
       };
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

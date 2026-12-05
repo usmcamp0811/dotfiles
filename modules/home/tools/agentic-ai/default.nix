@@ -230,7 +230,7 @@ in {
       contextSize = mkOption {
         type = types.nullOr types.ints.positive;
         default = null;
-        description = "Context window to advertise for `model`; null uses the catalog value. Keep it equal to the server's `fmf.services.strata.contextSize`.";
+        description = "Context window to advertise for `model`; null uses the catalog value. Keep it equal to the server's `fmf.services.ai.strata.contextSize`.";
       };
       models = mkOption {
         type = types.attrsOf (types.submodule {
@@ -244,7 +244,7 @@ in {
         defaultText = lib.literalExpression "{ \${model} = { contextSize = contextSize; }; }";
         description = ''
           The models to advertise, by id (names in `lib.fmf.strataModels`), for a server that switches between them
-          (`fmf.services.strata.router`): `opencode --model strata/<id>`, or `/models` in a session. A plain
+          (`fmf.services.ai.strata.router`): `opencode --model strata/<id>`, or `/models` in a session. A plain
           instance serves one model whatever the client names, so against one list only that model here.
         '';
       };
@@ -282,7 +282,7 @@ in {
       description = ''
         Environment variable -> runtime file (outside the Nix store) whose content the `opencode`
         command exports when it starts, if the variable is not already set. A missing file is
-        skipped. For `opencode serve` run by fmf.services.opencode-server, list the same pairs in
+        skipped. For `opencode serve` run by fmf.services.ai.opencode-server, list the same pairs in
         its `environmentFiles`.
       '';
     };

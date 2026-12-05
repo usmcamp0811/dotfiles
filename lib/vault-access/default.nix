@@ -74,7 +74,8 @@
     (filter (i: (i.mac or null) != null) (lib.attrByPath ["microvm" "interfaces"] [] config));
 
   extractHost = config: let
-    cfg = lib.attrByPath ["fmf" "services" "vault-agent"] {enable = false;} config;
+    services = config.fmf.services or {};
+    cfg = services.identity.vault-agent or services.vault-agent or {};
   in
     if !(cfg.enable or false)
     then {

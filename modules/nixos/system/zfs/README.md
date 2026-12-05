@@ -47,7 +47,7 @@ Uses [Clevis](https://github.com/latchset/clevis) and SSS for secure automated u
 
 ### Hosting the Keyfile
 
-Use the `zfs-key-server` module located at `../services/zfs-key-server` to host the encrypted keyfile via an Nginx proxy.
+Use the `zfs-key-server` module located at `../../services/identity/zfs-key-server` to host the encrypted keyfile via an Nginx proxy.
 
 ## Example
 
@@ -82,4 +82,3 @@ Per dataset you want to snapshot:
 ```
  sudo zfs set com.sun:auto-snapshot=true <dataset name>
 ```
-

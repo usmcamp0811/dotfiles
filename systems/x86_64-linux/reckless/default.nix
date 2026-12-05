@@ -96,9 +96,9 @@ in {
     };
 
     services = {
-      # minio = enabled;
-      crystal-forge-website = enabled;
-      crystal-forge = {
+      # storage.minio = enabled;
+      web.crystal-forge-website = enabled;
+      nix.crystal-forge = {
         enable = true;
         # log_level = "debug";
         deployment = {
@@ -389,7 +389,7 @@ in {
           poll_interval = "5m";
         };
       };
-      glusterfs = {
+      storage.glusterfs = {
         enable = true;
         # peers = ["webb"];
         peers = ["reckless" "lucas"];
@@ -403,26 +403,26 @@ in {
         ];
       };
 
-      searx = {
+      web.searx = {
         enable = true;
         port = 3249;
       };
-      k3s = {
+      virtualization.k3s = {
         enable = true;
         role = "agent";
         serverAddr = "10.8.0.197";
       };
-      macos-vm = {
+      virtualization.macos-vm = {
         enable = true;
         diskSizeBytes = 161061273600;
       };
-      navidrome = enabled;
-      matt-camp-website = enabled;
-      cac = enabled;
-      netbird.client = enabled;
-      mealie = enabled;
+      media.navidrome = enabled;
+      web.matt-camp-website = enabled;
+      identity.cac = enabled;
+      networking.netbird.client = enabled;
+      productivity.mealie = enabled;
 
-      # grafana = {
+      # observability.grafana = {
       # enable = true;
       #   datasources = [
       #     {
@@ -448,7 +448,7 @@ in {
       #     }
       #   ];
       # };
-      spark = {
+      data.spark = {
         enable = true;
         port = 8081;
         master = {
@@ -472,22 +472,22 @@ in {
         };
         logDir = "/var/log/spark";
       };
-      campground-blog = enabled;
-      qdrant = {
+      web.campground-blog = enabled;
+      ai.qdrant = {
         enable = true;
         settings.service.host = "0.0.0.0";
       };
-      open-webui = enabled;
-      ollama = {
+      ai.open-webui = enabled;
+      ai.ollama = {
         enable = true;
         package = pkgs.ollama-cuda;
         # host = "0.0.0.0";
       };
-      file-share = enabled;
-      ldap-client = {enable = mkForce false;};
-      attic-watch-store = enabled;
-      gitlab-runner = enabled;
-      # hadoop = {
+      storage.file-share = enabled;
+      identity.ldap-client = {enable = mkForce false;};
+      nix.attic-watch-store = enabled;
+      development.gitlab-runner = enabled;
+      # data.hadoop = {
       #   enable = true;
       #   yarnSite = { "yarn.nodemanager.hostname" = "reckless"; };
       #   # hdfs = {
@@ -521,7 +521,7 @@ in {
       #     nodemanager.addBinBash = true;
       #   };
       # };
-      attic = {
+      nix.attic = {
         enable = true;
         settings = {
           listen = "[::]:8082";
@@ -553,7 +553,7 @@ in {
         };
       };
 
-      postgresql = {
+      databases.postgresql = {
         enable = true;
         package = pkgs.postgresql_16;
         extraPlugins = [pkgs.postgresql16Packages.timescaledb pkgs.postgresql16Packages.pg_cron];
@@ -586,9 +586,9 @@ in {
           "host  all  all  ::0/0  reject"
         ];
       };
-      nix-snapshotter = enabled;
-      flakeforge = enabled;
-      zfs-key-server = {
+      virtualization.nix-snapshotter = enabled;
+      nix.flakeforge = enabled;
+      identity.zfs-key-server = {
         enable = true;
         interface = "eno1";
         tang-servers = [
@@ -601,14 +601,14 @@ in {
         ];
       };
 
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users = {
           mcamp = {files = ["id_ed25519" "passwords" "kubeconfig"];};
         };
       };
 
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

@@ -254,7 +254,7 @@ in
 ### Why Inspect Services Instead of Manual Lists?
 
 **Automatic Port Discovery:**
-- Ports are extracted from `fmf.services.*.port` configuration
+- Ports are extracted from `fmf.services.<category>.<directory>.port` configuration
 - When you change a service's port, firewall rules update automatically
 - No manual synchronization needed
 
@@ -333,7 +333,7 @@ in
 
 ### Adding Custom Port Detection
 
-If you have services that don't use `fmf.services.*.port`, extend `extractServicePorts`:
+If you have services that don't use `fmf.services.<category>.<directory>.port`, extend `extractServicePorts`:
 
 ```nix
 extractServicePorts = serviceName: serviceConfig:

@@ -61,7 +61,7 @@ below was read from the Campground and fmf repositories while this was written.
 | Where a VM runs | The hypervisor's `microvm.vms.<vm>` stanza, which the VM itself does not know about |
 | A VM's data directories | `tmpfiles` lines on the hypervisor (about four per VM) **and** matching `microvm.shares` in the VM |
 | Start-up order | Hand-written `after`/`wants` on `microvm@<vm>` units, per hypervisor |
-| Topology | `fmf.services.circuit-breaker.hints`, separately |
+| Topology | `fmf.services.observability.circuit-breaker.hints`, separately |
 
 Drift that already happened:
 
@@ -213,7 +213,7 @@ measured on the real fleet (see [Phase 3 ground truth](#phase-3-ground-truth)), 
 |---|---|
 | Writable store: a share and overlay (9 VMs), an overlay with no share (5), none (6) | `nixStore = "persistent" \| "volatile" \| "none"` |
 | No `root-password` share (7 VMs) | `standardShares.rootPassword = false` |
-| `vault-agent` share without the agent enabled (1 VM) | `standardShares.vaultAgent = true` (default: follows `fmf.services.vault-agent.enable`) |
+| `vault-agent` share without the agent enabled (1 VM) | `standardShares.vaultAgent = true` (default: follows `fmf.services.identity.vault-agent.enable`) |
 | Host directory owned by a service uid | `storage.<name>.owner` / `.group` |
 | Host directories that already exist and must not be reset | `placement.hostDirectories = "external"` |
 
@@ -362,7 +362,7 @@ decision 10 (aliases are not used).
 fmf.host.topology = { role = "hypervisor"; location = "..."; rack = "..."; tags = [ ]; };
 ```
 
-These feed `fmf.services.circuit-breaker.hints` with `mkDefault`, so existing hints keep winning and
+These feed `fmf.services.observability.circuit-breaker.hints` with `mkDefault`, so existing hints keep winning and
 nothing is declared twice. Addresses, MACs and placement need no entry: the inventory already reads them
 from the evaluated configuration.
 

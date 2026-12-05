@@ -67,7 +67,7 @@ in {
 
     fmf = {
       services = {
-        keepalived = {
+        networking.keepalived = {
           enable = true;
           instances = {
             "kafka" = {
@@ -93,7 +93,7 @@ in {
             };
           };
         };
-        kafka-connect = {
+        data.kafka-connect = {
           enable = cfg.connect-server;
           config = {
             "bootstrap.servers" = bootstrap-server;
@@ -112,7 +112,7 @@ in {
             "listeners" = "HTTP://:${builtins.toString cfg.kc-port}";
           };
         };
-        karapace = {
+        data.karapace = {
           enable = cfg.schema-server;
           config = {
             bootstrap_uri = bootstrap-server;
@@ -122,7 +122,7 @@ in {
             registry_user = false;
           };
         };
-        akhq = {
+        data.akhq = {
           enable = cfg.ui-server;
           settings = {
             micronaut = {
@@ -151,7 +151,7 @@ in {
             };
           };
         };
-        postgresql = mkIf cfg.timescale-server {
+        databases.postgresql = mkIf cfg.timescale-server {
           enable = true;
           extraPlugins = [ cfg.timescalePackage ];
           authentication = [ "local kafka kafka trust" ];
@@ -161,13 +161,13 @@ in {
           }];
           identMap = "kafka-map apache-kafka kafka";
         };
-        zookeeper = {
+        data.zookeeper = {
           enable = true;
           id = cfg.zookeeper-id;
           # TODO: Figure out how to infer this
           servers = cfg.servers;
         };
-        apache-kafka = {
+        data.apache-kafka = {
           enable = true;
           settings = {
             "log.dirs" = [ "/var/lib/apache-kafka/logs" ];

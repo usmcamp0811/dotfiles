@@ -119,7 +119,7 @@ The template is an example, so it contains someone else's details. Change these 
 1. **Delete `hardware.nix`'s placeholder.** It lists filesystems and a boot-partition UUID that are nobody's.
    Generate yours on the machine, see [Add a system to your flake](NEW-SYSTEM.md#2-the-hardware-file).
 2. **Put your SSH key in.** In `systems/.../example-system/default.nix`, replace the placeholder under
-   `fmf.services.openssh.authorizedKeys`. Keep `lib.mkForce`: without it fmf *adds* its defaults, which
+   `fmf.services.networking.openssh.authorizedKeys`. Keep `lib.mkForce`: without it fmf *adds* its defaults, which
    are my keys, and they are accepted for your user **and for root**.
 3. **Rename the user and host.** The directory names `example@example-system` and `example-system`
    *are* the user and host names; the same names appear in `fmf.user.name`.

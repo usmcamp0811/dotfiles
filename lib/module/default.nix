@@ -1,5 +1,8 @@
 { lib, ... }:
-with lib; rec {
+let serviceView = import ./service-view.nix { inherit lib; };
+in with lib; rec {
+  serviceRenames = import ./service-renames.nix { inherit lib; };
+
   ## Create a NixOS module option.
   ##
   ## ```nix
@@ -180,7 +183,8 @@ with lib; rec {
       depth = 3;
 
       # The `vault-agent` configuration path
-      vaultAgentConfig = systemConfig.services."vault-agent";
+      fmfConfig = systemConfig.fmf or systemConfig;
+      vaultAgentConfig = fmfConfig.services.identity.vault-agent or fmfConfig.services.vault-agent;
 
       # Collect paths and templates for files
       processFileTemplates = service:
@@ -237,45 +241,47 @@ with lib; rec {
       [ ];
 
   findVaultPaths = depth: cfg:
-    if depth <= 0 then
-      [ ]
-    else
-      let
-        isAttrs = x: builtins.isAttrs x && !builtins.isFunction x;
-        tryRecurse = x:
-          let res = builtins.tryEval (findVaultPaths (depth - 1) x);
-          in if res.success then res.value else [ ];
-        getSecretPaths = attr:
-          if builtins.hasAttr "user-secrets" attr
-            && attr.user-secrets.enable then
-            let
-              baseVaultPath = attr.user-secrets.vault-path or "";
-              userNames = builtins.attrNames attr.user-secrets.users or [ ];
-            in
-            builtins.map (username: "${baseVaultPath}/${username}") userNames
-          else
-            [ ];
-      in
-      if isAttrs cfg then
-        builtins.foldl'
-          (acc: key:
-            let
-              value = cfg.${key};
-              res = builtins.tryEval value;
-            in
-            if res.success then
-              if isAttrs res.value then
-                acc ++ (tryRecurse res.value)
-              else if key == "vault-path" && cfg.enable or false then
-                acc ++ [ res.value ]
-              else
-                acc
+    let
+      # Keep the existing depth budget and traversal order for the service tree.
+      normalize = fmfConfig:
+        if isAttrs fmfConfig && isAttrs (fmfConfig.services or null) then
+          fmfConfig // {
+            services = mapAttrs (_: path: attrByPath (drop 1 path) null fmfConfig)
+              (serviceView.paths fmfConfig.services);
+          }
+        else fmfConfig;
+      walk = remaining: tree:
+        if remaining <= 0 || !isAttrs tree then
+          [ ]
+        else let
+          tryRecurse = x:
+            let res = builtins.tryEval (walk (remaining - 1) x);
+            in if res.success then res.value else [ ];
+          getSecretPaths = attr:
+            if builtins.hasAttr "user-secrets" attr
+              && attr.user-secrets.enable then
+              let
+                baseVaultPath = attr.user-secrets.vault-path or "";
+                userNames = builtins.attrNames attr.user-secrets.users or [ ];
+              in
+              builtins.map (username: "${baseVaultPath}/${username}") userNames
             else
-              acc)
-          (getSecretPaths cfg)
-          (builtins.attrNames cfg)
-      else
-        [ ];
+              [ ];
+        in
+          builtins.foldl'
+            (acc: key:
+              let res = builtins.tryEval tree.${key};
+              in
+              if !res.success then acc
+              else if isAttrs res.value then acc ++ (tryRecurse res.value)
+              else if key == "vault-path" && tree.enable or false then acc ++ [ res.value ]
+              else acc)
+            (getSecretPaths tree)
+            (builtins.attrNames tree);
+    in walk depth (
+      if isAttrs cfg && cfg ? fmf then cfg // { fmf = normalize cfg.fmf; }
+      else if isAttrs cfg then normalize cfg
+      else cfg);
 
   ## Function to make shell Aliases / Functions
   ## Main reason to use this over the `home.shellAliases` is that this can handle 

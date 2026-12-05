@@ -16,14 +16,14 @@
       root = "/fake/root";
     };
   fakeModel = pkgs.writeText "fake-qwen36.gguf" "not-real-model-weights";
-  catalog = (import ../../lib/strata-models {}).strataModels {inherit pkgs;};
+  catalog = lib.fmf.strataModels {inherit pkgs;};
   pt = p: p.passthru or p;
   testCatalog = lib.mapAttrs (_: m: m // {package = fakeModel;}) catalog;
 
   base = {
     system.stateVersion = "26.05";
     nixpkgs.config.allowUnfree = true;
-    fmf.services.vault-agent = {
+    fmf.services.identity.vault-agent = {
       enable = true;
       settings.vault = {
         address = "https://vault.example.invalid";
@@ -31,7 +31,7 @@
         secret-id = "/synthetic/secret-id";
       };
     };
-    fmf.services.strata = {
+    fmf.services.ai.strata = {
       enable = true;
       package = fakeStrata;
       models = testCatalog;
@@ -56,8 +56,8 @@
       system = pkgs.stdenv.hostPlatform.system;
       specialArgs = {inherit lib inputs;};
       modules = [
-        ../../modules/nixos/services/vault-agent
-        ../../modules/nixos/services/strata
+        inputs.self.nixosModules."services/vault-agent"
+        inputs.self.nixosModules."services/strata"
         base
         extra
       ];
@@ -67,49 +67,49 @@
   c = evaluated.config;
   unit = c.systemd.services.strata;
   # The module exposes what it generates as data, so nothing here builds or reads a derivation.
-  runConfig = c.fmf.services.strata.generated.runConfigAttrs;
-  launcherText = c.fmf.services.strata.generated.launcherText;
+  runConfig = c.fmf.services.ai.strata.generated.runConfigAttrs;
+  launcherText = c.fmf.services.ai.strata.generated.launcherText;
   runConfigText = builtins.toJSON runConfig;
 
   agent = c.detsys.vaultAgent.systemd.services.strata.agentConfig;
   method = builtins.head agent.auto_auth.method;
-  template = c.fmf.services.vault-agent.services.strata.secrets.file.files.api-key.text;
+  template = c.fmf.services.identity.vault-agent.services.strata.secrets.file.files.api-key.text;
 
   failing = cfgSystem: needle: lib.any (a: !a.assertion && lib.hasInfix needle a.message) cfgSystem.config.assertions;
-  noAuth = evalWith {fmf.services.strata.vault.enable = lib.mkForce false;};
-  bothAuth = evalWith {fmf.services.strata.apiKeyFile = "/run/keys/strata";};
-  storeKey = evalWith {fmf.services.strata = {vault.enable = lib.mkForce false; apiKeyFile = "/nix/store/aaaa-key";};};
-  badModel = evalWith {fmf.services.strata.model = "gpt-oss-20b";};
+  noAuth = evalWith {fmf.services.ai.strata.vault.enable = lib.mkForce false;};
+  bothAuth = evalWith {fmf.services.ai.strata.apiKeyFile = "/run/keys/strata";};
+  storeKey = evalWith {fmf.services.ai.strata = {vault.enable = lib.mkForce false; apiKeyFile = "/nix/store/aaaa-key";};};
+  badModel = evalWith {fmf.services.ai.strata.model = "gpt-oss-20b";};
 
   # one evaluation per engine path; `base` sets vramReserveMiB 1536 and poolWorkers 12, which the paths pass differently
-  withModel = id: extra: evalWith (lib.recursiveUpdate {fmf.services.strata.model = id;} extra);
-  rcOf = sys: sys.config.fmf.services.strata.generated.runConfigAttrs;
+  withModel = id: extra: evalWith (lib.recursiveUpdate {fmf.services.ai.strata.model = id;} extra);
+  rcOf = sys: sys.config.fmf.services.ai.strata.generated.runConfigAttrs;
   istaId = "qwen3.8-flash-next-iq3_s";
   flashIsta = rcOf (withModel istaId {});
-  flashNoDraft = rcOf (withModel istaId {fmf.services.strata.mtp = 0;});
+  flashNoDraft = rcOf (withModel istaId {fmf.services.ai.strata.mtp = 0;});
   flashCoder = rcOf (withModel "qwen3.8-flash-next-coder-iq1_m" {});
   flashIq4xs = rcOf (withModel "qwen3.8-flash-next-unsloth-ud-iq4_xs" {});
   flashQ5 = rcOf (withModel "qwen3.8-flash-next-unsloth-ud-q5_k_xl" {});
-  flashQ8Budget = rcOf (withModel "qwen3.8-flash-next-unsloth-q8_0" {fmf.services.strata.residentBudgetGiB = 104;});
-  dsv200 = rcOf (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.strata.poolWorkers = lib.mkForce null;});
-  dsv200Unit = (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.strata.poolWorkers = lib.mkForce null;}).config.systemd.services.strata;
-  expertVramOnFlash = withModel istaId {fmf.services.strata.expertVramGiB = 10;};
-  budgetOnIsta = withModel istaId {fmf.services.strata.residentBudgetGiB = 100;};
+  flashQ8Budget = rcOf (withModel "qwen3.8-flash-next-unsloth-q8_0" {fmf.services.ai.strata.residentBudgetGiB = 104;});
+  dsv200 = rcOf (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.ai.strata.poolWorkers = lib.mkForce null;});
+  dsv200Unit = (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.ai.strata.poolWorkers = lib.mkForce null;}).config.systemd.services.strata;
+  expertVramOnFlash = withModel istaId {fmf.services.ai.strata.expertVramGiB = 10;};
+  budgetOnIsta = withModel istaId {fmf.services.ai.strata.residentBudgetGiB = 100;};
   poolOnDeepseek = withModel "deepseek-v4.1-flash-2.00bpw" {};
   # sizes in tenths of a GB, rounded: the figure upstream's setup.py (MODELS, "download_gb") gives for the same files
   gb10 = n: builtins.floor (n / 1.0e8 + 0.5);
   size = id: catalog.${id}.fileBytes;
   shardPath = id: i: (builtins.elemAt catalog.${id}.files i).path.outPath;
   oldDriver = evalWith {hardware.nvidia.package = lib.mkForce ((pkgs.runCommand "old-nvidia" {} "touch $out") // {version = "570.0";});};
-  fileKey = evalWith {fmf.services.strata = {vault.enable = lib.mkForce false; apiKeyFile = "/run/keys/strata";};};
-  disabled = evalWith {fmf.services.strata.enable = lib.mkForce false;};
+  fileKey = evalWith {fmf.services.ai.strata = {vault.enable = lib.mkForce false; apiKeyFile = "/run/keys/strata";};};
+  disabled = evalWith {fmf.services.ai.strata.enable = lib.mkForce false;};
 
   # --- the model router: one unit per model behind one public unit ---
   q4 = "qwen3.6-35b-a3b-ud-q4_k_xl";
   q8 = "qwen3.6-35b-a3b-q8_0";
   dsv = "deepseek-v4.1-flash-2.00bpw";
   routed = evalWith {
-    fmf.services.strata = {
+    fmf.services.ai.strata = {
       poolWorkers = lib.mkForce null; # --pool-workers is not an option of the DeepSeek engine
       router = {
         enable = true;
@@ -123,14 +123,14 @@
     };
   };
   rc = routed.config;
-  routerCfg = rc.fmf.services.strata.generated.router;
-  inst = id: rc.fmf.services.strata.generated.instances.${id};
+  routerCfg = rc.fmf.services.ai.strata.generated.router;
+  inst = id: rc.fmf.services.ai.strata.generated.instances.${id};
   unitOf = id: rc.systemd.services."strata-${id}";
-  routerNoModels = evalWith {fmf.services.strata.router.enable = true;};
-  routerBadDefault = evalWith {fmf.services.strata.router = {enable = true; models.${q4} = {}; default = q8;};};
-  routerUnknown = evalWith {fmf.services.strata.router = {enable = true; models."gpt-oss-20b" = {};};};
-  routerPoolOnDeepseek = evalWith {fmf.services.strata.router = {enable = true; models.${dsv} = {};};};
-  routerExpertVramOnDeepseek = evalWith {fmf.services.strata = {poolWorkers = lib.mkForce null; router = {enable = true; models.${dsv}.expertVramGiB = 10;};};};
+  routerNoModels = evalWith {fmf.services.ai.strata.router.enable = true;};
+  routerBadDefault = evalWith {fmf.services.ai.strata.router = {enable = true; models.${q4} = {}; default = q8;};};
+  routerUnknown = evalWith {fmf.services.ai.strata.router = {enable = true; models."gpt-oss-20b" = {};};};
+  routerPoolOnDeepseek = evalWith {fmf.services.ai.strata.router = {enable = true; models.${dsv} = {};};};
+  routerExpertVramOnDeepseek = evalWith {fmf.services.ai.strata = {poolWorkers = lib.mkForce null; router = {enable = true; models.${dsv}.expertVramGiB = 10;};};};
 in
   # --- catalog: only Strata-supported models, one served id, accurate limits ---
   assert builtins.attrNames catalog == [
@@ -238,8 +238,8 @@ in
   assert method.config.role_id_file_path == "/synthetic/role-id";
   assert method.config.remove_secret_id_file_after_reading == false;
   assert lib.hasInfix "secret/example/data/strata" template && lib.hasInfix ".Data.data" template;
-  assert c.fmf.services.vault-agent.services.strata.secrets.file.files.api-key.permissions == "0400";
-  assert c.fmf.services.vault-agent.services.strata.secrets.file.files.api-key.change-action == "restart";
+  assert c.fmf.services.identity.vault-agent.services.strata.secrets.file.files.api-key.permissions == "0400";
+  assert c.fmf.services.identity.vault-agent.services.strata.secrets.file.files.api-key.change-action == "restart";
   assert c.systemd.services.strata.unitConfig.JoinsNamespaceOf == "detsys-vaultAgent-strata.service";
   # runtime key file variant uses a systemd credential, not a store path
   assert fileKey.config.systemd.services.strata.serviceConfig.LoadCredential == ["api-key:/run/keys/strata"];
@@ -317,14 +317,14 @@ in
   # the instances never see the client's key: they read the router's, and nothing about Vault
   assert lib.hasInfix "/run/strata/backend-key" (inst q4).launcherText && !(lib.hasInfix "detsys-vault" (inst q4).launcherText);
   assert routerCfg.key_file != routerCfg.backend_key_file && routerCfg.backend_key_file == "/run/strata/backend-key";
-  assert !(lib.hasInfix "api_key" (builtins.toJSON (lib.mapAttrs (_: i: i.runConfigAttrs) rc.fmf.services.strata.generated.instances)));
+  assert !(lib.hasInfix "api_key" (builtins.toJSON (lib.mapAttrs (_: i: i.runConfigAttrs) rc.fmf.services.ai.strata.generated.instances)));
   # the router (an unprivileged user) may start and stop exactly these units
   assert rc.security.polkit.enable;
   assert lib.hasInfix "org.freedesktop.systemd1.manage-units" rc.security.polkit.extraConfig && lib.hasInfix ''subject.user == "strata"'' rc.security.polkit.extraConfig;
   assert lib.all (id: lib.hasInfix "\"strata-${id}.service\"" rc.security.polkit.extraConfig) [q4 q8 istaId dsv];
   assert !(lib.hasInfix "\"strata.service\"" rc.security.polkit.extraConfig);
   # the credential path is unchanged: Vault restarts `strata`, which is the router and so also stops every model
-  assert rc.fmf.services.vault-agent.services.strata.secrets.file.files.api-key.change-action == "restart";
+  assert rc.fmf.services.identity.vault-agent.services.strata.secrets.file.files.api-key.change-action == "restart";
   # a router needs models, a default that is one of them, catalog ids, and the same engine-specific refusals per model
   assert failing routerNoModels "at least one model";
   assert failing routerBadDefault "router.default";
@@ -333,7 +333,7 @@ in
   assert failing routerExpertVramOnDeepseek "router.models.${dsv}.expertVramGiB";
   # off: no router, no instance units, no polkit rule
   assert !(c.systemd.services ? "strata-${q4}") && !(c.security.polkit.enable);
-  assert !(c.fmf.services.strata.generated ? router);
+  assert !(c.fmf.services.ai.strata.generated ? router);
   pkgs.runCommand "strata-config-regression" {} ''
     # Evaluation only: nothing runs and no model, engine or credential is read.
     touch "$out"

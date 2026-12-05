@@ -22,9 +22,9 @@ in {
       misc = enabled;
     };
     services = {
-      # openssh = enabled;
-      jupyter = enabled;
-      entrypoint = {
+      # networking.openssh = enabled;
+      data.jupyterlab = enabled;
+      virtualization.entrypoint = {
         enable = false;
         # user = "nixos";
         # group = "wheel";

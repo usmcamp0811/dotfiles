@@ -13,17 +13,17 @@ in {
   options.fmf.system.wifi = with types; {
     enable = mkBoolOpt false "Whether or not to enable Wifi.";
     role-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.role-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.role-id
       "Absolute path to the Vault role-id";
     secret-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.secret-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.secret-id
       "Absolute path to the Vault secret-id";
     vault-path =
       mkOpt str "secret/campground/wifi"
       "The Vault path to the KV containing the Wifi Secrets.";
     vault-address = mkOption {
       type = str;
-      default = config.fmf.services.vault-agent.settings.vault.address;
+      default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
     kvVersion = mkOption {
@@ -52,7 +52,7 @@ in {
         Type = "oneshot";
       };
     };
-    fmf.services.vault-agent.services.wifi_passwords = {
+    fmf.services.identity.vault-agent.services.wifi_passwords = {
       settings = {
         vault.address = cfg.vault-address;
         auto_auth = {

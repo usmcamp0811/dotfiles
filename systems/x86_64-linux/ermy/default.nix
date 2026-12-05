@@ -49,7 +49,7 @@ in {
     };
 
     services = {
-      k3s = {
+      virtualization.k3s = {
         # enable = true;
         role = "server";
         serverAddr = "10.8.0.197";
@@ -57,13 +57,13 @@ in {
           "--tls-san 10.8.0.197"
         ];
       };
-      netbird.client.enable = true;
-      # keycloak = {
+      networking.netbird.client.enable = true;
+      # identity.keycloak = {
       #   enable = true;
       #   port = 43852;
       # };
-      ldap-client = {enable = mkForce false;};
-      # borgbackup = {
+      identity.ldap-client = {enable = mkForce false;};
+      # storage.borgbackup = {
       #   enable = true;
       #   jobs = {
       #     "daly_campground" = {
@@ -78,13 +78,13 @@ in {
       #     };
       #   };
       # };
-      searx = {
+      web.searx = {
         enable = true;
         port = 8181;
       };
-      campground-blog = enabled;
+      web.campground-blog = enabled;
 
-      zfs-key-server = {
+      identity.zfs-key-server = {
         enable = true;
         interface = "enp7s0";
         tang-servers = [
@@ -95,11 +95,11 @@ in {
         ];
         port = 8123;
       };
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users = {mcamp = {files = ["id_ed25519" "passwords"];};};
       };
-      vault = {
+      identity.vault = {
         enable = true;
         ui = true;
         storage = {
@@ -139,7 +139,7 @@ in {
                 }")
               (snowfall.fs.get-files ../daly/vault/policies)));
       };
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

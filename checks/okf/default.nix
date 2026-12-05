@@ -35,8 +35,8 @@ in
     test -f ${site}/index.html
     test -f ${site}/search.html
     test -f ${site}/options/index.html
-    grep -q 'fmf.services.immich.enable' ${site}/options/fmf/services/immich.html
-    grep -q 'Module guide' ${site}/options/fmf/services/immich.html
+    grep -Fq 'fmf.services.media.immich.enable' ${site}/options/fmf/services/media/immich.html
+    grep -Fq 'href="../../../../modules/nixos/services/media/immich/README.html"' ${site}/options/fmf/services/media/immich.html
 
     # Works offline: no page loads a script, stylesheet or image from elsewhere.
     if grep -rEl --include='*.html' '<(script|link|img)[^>]*(src|href)="(https?:)?//' ${site}; then

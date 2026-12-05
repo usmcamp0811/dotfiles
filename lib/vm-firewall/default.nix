@@ -1,5 +1,6 @@
 { lib, ... }:
-with lib; rec {
+let serviceView = import ../module/service-view.nix { inherit lib; };
+in with lib; rec {
   # Extract all listening ports from a VM's service configuration
   # Returns: { tcp = [port1 port2 ...]; udp = [port1 port2 ...]; }
   getVmPorts = { nixosConfigurations, vmName }:
@@ -19,11 +20,11 @@ with lib; rec {
         else
           {};
 
-      # Get all fmf.services from the VM
-      fmfServices = vmConfig.config.fmf.services or {};
+      servicePaths = serviceView.paths (vmConfig.config.fmf.services or {});
 
       # Extract ports from all enabled services
-      allServicePorts = mapAttrs extractServicePorts fmfServices;
+      allServicePorts = mapAttrs (name: path:
+        extractServicePorts name (attrByPath path {} vmConfig.config)) servicePaths;
 
       # Merge all TCP/UDP ports
       mergePorts = protocol:

@@ -51,7 +51,7 @@
     };
 
     # --- Models that need a llama.cpp build other than nixpkgs' (the `runtime` field) ---
-    # `runtime` names an entry of fmf.services.llama-cpp.runtimes: the model is served by that build's own
+    # `runtime` names an entry of fmf.services.ai.llama-cpp.runtimes: the model is served by that build's own
     # router, behind the same host at /<runtime>/v1. A host without that runtime does not get the model.
     # These two start at 32K, not 64K: initial values until measured on the 16 GB card (README, "GPU limits").
     # Both models reason before they answer, and the reasoning counts against the output limit, so their

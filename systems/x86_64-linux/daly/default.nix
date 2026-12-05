@@ -49,7 +49,7 @@ with lib.fmf; {
     nfs.client = {enable = true;};
 
     services = {
-      k3s = {
+      virtualization.k3s = {
         # enable = true;
         role = "server";
         serverAddr = "10.8.0.197";
@@ -57,12 +57,12 @@ with lib.fmf; {
           "--tls-san 10.8.0.197"
         ];
       };
-      # lemmy = enabled;
-      # lynis = enabled;
-      # netbird.server = enabled;
-      ldap-client = {enable = mkForce false;};
-      authentik = {enable = true;};
-      borgbackup = {
+      # web.lemmy = enabled;
+      # security.lynis = enabled;
+      # networking.netbird.server = enabled;
+      identity.ldap-client = {enable = mkForce false;};
+      identity.authentik = {enable = true;};
+      storage.borgbackup = {
         enable = true;
         jobs = {
           "daly_campground" = {
@@ -78,14 +78,14 @@ with lib.fmf; {
           };
         };
       };
-      searx = {
+      web.searx = {
         enable = true;
         port = 8181;
       };
-      campground-blog = enabled;
-      matt-camp-website = enabled;
+      web.campground-blog = enabled;
+      web.matt-camp-website = enabled;
 
-      # hadoop = {
+      # data.hadoop = {
       #   # enable = true;
       #   yarnSite = {
       #     "yarn.nodemanager.hostname" = "daly";
@@ -127,7 +127,7 @@ with lib.fmf; {
       #     nodemanager.addBinBash = true;
       #   };
       # };
-      zfs-key-server = {
+      identity.zfs-key-server = {
         enable = true;
         interface = "enp3s0f1";
         tang-servers = [
@@ -140,11 +140,11 @@ with lib.fmf; {
         ];
         port = 8123;
       };
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users = {mcamp = {files = ["id_ed25519" "passwords"];};};
       };
-      # wireguard = {
+      # networking.wireguard = {
       #   enable = true;
       #   port = 1149;
       #   nic = "enp3s0f1";
@@ -165,7 +165,7 @@ with lib.fmf; {
       #     }
       #   ];
       # };
-      vault = {
+      identity.vault = {
         enable = true;
         ui = true;
         auto-unseal = true;
@@ -197,7 +197,7 @@ with lib.fmf; {
                 }")
               (snowfall.fs.get-files ./vault/policies)));
       };
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

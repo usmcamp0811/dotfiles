@@ -18,7 +18,7 @@ in {
     environment.systemPackages = with pkgs; [nssTools firefox];
 
     # TODO: Add things to exploade cac certs and install them into firefox here
-    fmf.services.cac.enable = mkIf cfg.cac true;
+    fmf.services.identity.cac.enable = mkIf cfg.cac true;
   };
 }
 # TODO: Read this and do something with it

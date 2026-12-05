@@ -61,7 +61,7 @@ with lib.fmf; {
     suites.desktop = enabled;
     desktop.qtile.enable = mkForce false;
 
-    services.openssh = {
+    services.networking.openssh = {
       enable = true;
       # The only key accepted, for the live user and for root: boot the USB, then `ssh nixos@<ip>`
       # from a working computer. This replaces fmf's defaults (more of my keys) with just this one.

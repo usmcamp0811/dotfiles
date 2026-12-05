@@ -14,7 +14,7 @@ with lib.fmf; let
   # The oneshot below has the same name as its vault-agent sidecar, so
   # nixos-vault-service "infects" it (it joins the sidecar's namespace, where the
   # rendered files live under /tmp/detsys-vault/). Same pattern as
-  # fmf.services.nix-grpc-store.
+  # fmf.services.nix.nix-grpc-store.
   certsUnit = "niks3-pull-certs";
   renderedFile = "/tmp/detsys-vault/pull.pem";
   renderedMountCa = "/tmp/detsys-vault/pull-ca.pem";
@@ -27,7 +27,7 @@ with lib.fmf; let
 
   # MicroVMs keep the anonymous LAN path (one Vault cert per VM isn't worth it).
   isVm = hasPrefix "vm-" config.networking.hostName;
-  hasVaultAgent = config.fmf.services.vault-agent.enable;
+  hasVaultAgent = config.fmf.services.identity.vault-agent.enable;
 
   # The PKI mount, derived from the issue path ("<mount>/issue/<role>"), and
   # where its CA certificate is read from (public; not a secret).
@@ -202,16 +202,16 @@ in {
       };
 
       role-id =
-        mkOpt str config.fmf.services.vault-agent.settings.vault.role-id
+        mkOpt str config.fmf.services.identity.vault-agent.settings.vault.role-id
         "Absolute path to the Vault role-id.";
 
       secret-id =
-        mkOpt str config.fmf.services.vault-agent.settings.vault.secret-id
+        mkOpt str config.fmf.services.identity.vault-agent.settings.vault.secret-id
         "Absolute path to the Vault secret-id.";
 
       vault-address = mkOption {
         type = str;
-        default = config.fmf.services.vault-agent.settings.vault.address;
+        default = config.fmf.services.identity.vault-agent.settings.vault.address;
         description = "Vault server address.";
       };
     };
@@ -233,8 +233,8 @@ in {
     (mkIf mtls.enable {
       assertions = [
         {
-          assertion = config.fmf.services.vault-agent.enable;
-          message = "fmf.cache.niks3.mtls needs fmf.services.vault-agent.enable = true (the client certificate is issued through Vault).";
+          assertion = config.fmf.services.identity.vault-agent.enable;
+          message = "fmf.cache.niks3.mtls needs fmf.services.identity.vault-agent.enable = true (the client certificate is issued through Vault).";
         }
       ];
 
@@ -264,7 +264,7 @@ in {
       # The sidecar only reports ready once every monitored file is rendered.
       systemd.services."detsys-vaultAgent-${certsUnit}".serviceConfig.TimeoutStartSec = startTimeout;
 
-      fmf.services.vault-agent.services.${certsUnit} = {
+      fmf.services.identity.vault-agent.services.${certsUnit} = {
         settings = vaultAgentSettings;
 
         # A renewed certificate re-renders the file, which restarts the oneshot

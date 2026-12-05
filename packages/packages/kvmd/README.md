@@ -21,7 +21,7 @@ This package is the core of the PiKVM system, providing:
 
 ## Usage
 
-This package is typically used through the `fmf.services.pikvm` module rather than directly. See the [PiKVM service module documentation](../../modules/nixos/services/pikvm/README.md) for usage examples.
+This package is typically used through the `fmf.services.virtualization.pikvm` module rather than directly. See the [PiKVM service module documentation](../../../modules/nixos/services/virtualization/pikvm/README.md) for usage examples.
 
 ### Direct Package Usage
 
@@ -169,14 +169,14 @@ Hardware-specific udev rules in `etc/os/udev/`:
 
 ## Integration with NixOS Module
 
-The package is designed to work with the `fmf.services.pikvm` module, which:
+The package is designed to work with the `fmf.services.virtualization.pikvm` module, which:
 - Manages systemd services using this package
 - Generates override configuration files
 - Handles user/group creation
 - Configures nginx for the web interface
 - Sets up proper file permissions
 
-See [PiKVM Service Module](../../modules/nixos/services/pikvm/README.md) for complete integration details.
+See [PiKVM Service Module](../../../modules/nixos/services/virtualization/pikvm/README.md) for complete integration details.
 
 ## Maintenance
 
@@ -223,5 +223,5 @@ nix build .#nixosConfigurations.test-pikvm.config.system.build.toplevel
 
 ## Related
 
-- Service Module: [modules/nixos/services/pikvm/](../../modules/nixos/services/pikvm/)
+- Service Module: [modules/nixos/services/virtualization/pikvm/](../../../modules/nixos/services/virtualization/pikvm/)
 - Package Definition: [default.nix](./default.nix)

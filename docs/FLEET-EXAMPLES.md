@@ -234,7 +234,7 @@ another machine, is an error.
 
 ```nix
 # default.nix
-fmf.services.vault-agent = {
+fmf.services.identity.vault-agent = {
   enable = true;
   settings.vault = {
     address = "https://vault.lan.example.com";

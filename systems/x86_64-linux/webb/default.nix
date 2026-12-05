@@ -71,7 +71,7 @@ in {
     tools = {attic = enabled;};
 
     services = {
-      glusterfs = {
+      storage.glusterfs = {
         enable = true;
         peers = ["reckless" "lucas"];
         volumes = [
@@ -83,17 +83,17 @@ in {
           }
         ];
       };
-      k3s = {
+      virtualization.k3s = {
         enable = true;
         role = "agent";
         serverAddr = "10.8.0.197";
       };
-      # onlyoffice = { enable = true; };
-      pds = enabled;
-      lemmy = enabled;
-      matt-camp-website = enabled;
-      netbird.server = enabled;
-      vault = {
+      # productivity.onlyoffice = { enable = true; };
+      web.pds = enabled;
+      web.lemmy = enabled;
+      web.matt-camp-website = enabled;
+      networking.netbird.server = enabled;
+      identity.vault = {
         enable = true;
         ui = true;
         auto-unseal = true;
@@ -135,11 +135,11 @@ in {
                 }")
               (snowfall.fs.get-files ./vault/policies)));
       };
-      remark42 = {
+      web.remark42 = {
         enable = true;
         port = 11842;
       };
-      # hadoop = {
+      # data.hadoop = {
       #   enable = true;
       #   yarnSite = { "yarn.nodemanager.hostname" = "webb"; };
       #   hdfs = {
@@ -177,13 +177,13 @@ in {
       #     nodemanager.addBinBash = true;
       #   };
       # };
-      firefly = enabled;
-      firefly-plaid-connector = enabled;
-      campground-blog = enabled;
-      nextcloud = {enable = true;};
-      ldap-client = {enable = mkForce false;};
-      uptime-kuma = enabled;
-      crystal-forge = {
+      productivity.firefly = enabled;
+      productivity.firefly-plaid-connector = enabled;
+      web.campground-blog = enabled;
+      productivity.nextcloud = {enable = true;};
+      identity.ldap-client = {enable = mkForce false;};
+      observability.uptime-kuma = enabled;
+      nix.crystal-forge = {
         database.password = "password";
         dashboards = {
           enable = true;
@@ -197,7 +197,7 @@ in {
           };
         };
       };
-      grafana = {
+      observability.grafana = {
         enable = true;
         datasources = [
           {
@@ -223,29 +223,29 @@ in {
           }
         ];
       };
-      # collabora = enabled;
-      # attic-watch-store = enabled;
-      nixery = enabled;
-      docker = enabled;
-      # minio = enabled;
-      # mlflow = enabled;
-      # airflow = enabled;
-      # label-studio = enabled;
-      vaultwarden = enabled;
-      mattermost = enabled;
-      paperless = enabled;
-      # crowdsec = enabled;
+      # productivity.collabora = enabled;
+      # nix.attic-watch-store = enabled;
+      nix.nixery = enabled;
+      virtualization.docker = enabled;
+      # storage.minio = enabled;
+      # ai.mlflow = enabled;
+      # data.airflow = enabled;
+      # ai.label-studio = enabled;
+      identity.vaultwarden = enabled;
+      productivity.mattermost = enabled;
+      productivity.paperless = enabled;
+      # security.crowdsec = enabled;
 
-      mysql = {
+      databases.mysql = {
         backupEnable = true;
         backupLocation = "/persist/mysqlBackups/";
       };
 
-      immich = {
+      media.immich = {
         enable = true;
         mediaLocation = "/webb/media/photos";
       };
-      # spark = {
+      # data.spark = {
       #   enable = true;
       #   port = 8081;
       #   worker = {
@@ -261,7 +261,7 @@ in {
       #   logDir = "/var/log/spark";
       # };
 
-      borgbackup = {
+      storage.borgbackup = {
         enable = true;
         jobs = {
           "webb_campground" = {
@@ -299,7 +299,7 @@ in {
           };
         };
       };
-      postgresql = {
+      databases.postgresql = {
         enable = true;
         enableTCPIP = true;
         backupEnable = true;
@@ -326,9 +326,9 @@ in {
           "host    all        all       ::/0 reject" # Reject all other IPv6 connections
         ];
       };
-      matomo = enabled;
+      web.matomo = enabled;
 
-      zfs-key-server = {
+      identity.zfs-key-server = {
         enable = true;
         port = 8123;
         tang-servers = [
@@ -340,12 +340,12 @@ in {
           "http://ermy:1234"
         ];
       };
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users.mcamp = {files = ["id_ed25519" "passwords"];};
       };
 
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

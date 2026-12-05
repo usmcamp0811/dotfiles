@@ -11,14 +11,14 @@ in
   options.fmf.system.passwds = with types; {
     enable = mkBoolOpt false "Set Local User Passwords with Vault";
     role-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.role-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.role-id
         "Absolute path to the Vault role-id";
     secret-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.secret-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.secret-id
         "Absolute path to the Vault secret-id";
     vault-address = mkOption {
       type = str;
-      default = config.fmf.services.vault-agent.settings.vault.address;
+      default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
     vault-path =
@@ -43,7 +43,7 @@ in
       };
     };
 
-    fmf.services.vault-agent.services.passwds = {
+    fmf.services.identity.vault-agent.services.passwds = {
       settings = {
         vault.address = cfg.vault-address;
         auto_auth = {

@@ -34,8 +34,8 @@ in
       misc = enabled;
     };
     services = {
-      openssh = enabled;
-      vault = {
+      networking.openssh = enabled;
+      identity.vault = {
         # enable = true;
         ui = true;
         storage = {

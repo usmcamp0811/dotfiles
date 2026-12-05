@@ -35,7 +35,7 @@ Before or alongside k3s service start, Vault Agent:
 
 #### Vault Agent Templates
 
-Location: Configured in NixOS module `fmf.services.k3s.vaultAgent.templates`
+Location: Configured in NixOS module `fmf.services.virtualization.k3s.vaultAgent.templates`
 
 Templates render these files:
 

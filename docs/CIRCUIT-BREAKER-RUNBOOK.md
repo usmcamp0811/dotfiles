@@ -8,7 +8,7 @@ generated: { by: claude-agent/sonnet-5-5, at: 2026-11-01T12:00:00Z }
 
 # Circuit Breaker runbook
 
-Design: [architecture](CIRCUIT-BREAKER.md). Options: [module reference](../modules/nixos/services/circuit-breaker/README.md).
+Design: [architecture](CIRCUIT-BREAKER.md). Options: [module reference](../modules/nixos/services/observability/circuit-breaker/README.md).
 Problems: [troubleshooting](CIRCUIT-BREAKER-TROUBLESHOOTING.md).
 
 Commands below run on the Circuit Breaker host unless noted. `cb-sync` and
@@ -56,8 +56,8 @@ The exporter follows loopback backends: a proxy route to `127.0.0.1:<port>` beco
    - `server.secrets.environmentFile = "/run/…";` – your file with `CB_DB_PASSWORD`,
      `CB_VAULT_KEY` (a Fernet key), `CB_JWT_SECRET` and `NATS_AUTH_TOKEN`.
    - `server.secrets.vault.enable = true;` – store those four keys in Vault at
-     `server.secrets.vault.path` (KV v2 by default) and enable `fmf.services.vault-agent`.
-2. Enable the module (see the [module README](../modules/nixos/services/circuit-breaker/README.md)),
+     `server.secrets.vault.path` (KV v2 by default) and enable `fmf.services.identity.vault-agent`.
+2. Enable the module (see the [module README](../modules/nixos/services/observability/circuit-breaker/README.md)),
    decide how clients reach it (loopback behind your proxy, or a LAN address with
    `server.tls.*`), deploy. TimescaleDB is under the Timescale licence, so the host needs
    `nixpkgs.config.allowUnfree = true` (or an allow-predicate for `timescaledb`).
@@ -108,7 +108,7 @@ Set `flakeSync.token.expiresInDays` if you prefer expiring tokens.
 nix build .#circuit-breaker-inventory && jq '{resources: (.resources|length), warnings: .diagnostics}' result
 
 # the inventory a given host will actually sync (works wherever the module is enabled):
-nix eval --raw .#nixosConfigurations.<host>.config.fmf.services.circuit-breaker.flakeSync.inventory.file
+nix eval --raw .#nixosConfigurations.<host>.config.fmf.services.observability.circuit-breaker.flakeSync.inventory.file
 
 # on the host itself: schema + secret scan of the deployed inventory
 sudo cb-sync --validate
@@ -188,7 +188,7 @@ shrink is intended: `sudo cb-sync --apply --force-shrink`.
 ## 7. Hints (what the flake cannot know)
 
 ```nix
-fmf.services.circuit-breaker.hints = {
+fmf.services.observability.circuit-breaker.hints = {
   displayName = "Rack server";
   location = "garage"; rack = "U12";
   connections = [{ to = "core-switch"; type = "fiber"; bandwidthMbps = 10000; label = "sfp1"; }];
@@ -227,7 +227,7 @@ warning, never run from the server. Removing the mapping returns the monitor to 
 On a host that should report from its own vantage:
 
 ```nix
-fmf.services.circuit-breaker.agent = {
+fmf.services.observability.circuit-breaker.agent = {
   enable = true;
   serverUrl = "https://topology.lan.example.com";
   serverStaticPk = "…64 hex…";        # or serverStaticPkFile

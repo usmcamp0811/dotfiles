@@ -1,4 +1,4 @@
-{pkgs, lib, ...}: let
+{pkgs, lib, inputs, ...}: let
   dnsImage = pkgs.dockerTools.buildImage {
     name = "microvm-dns-test";
     tag = "local";
@@ -16,7 +16,7 @@
   name = "microvm-ssh-isolation-${backend}";
 
   nodes.host = {lib, config, ...}: {
-    imports = [../../modules/nixos/security/microvm-ssh-isolation];
+    imports = [inputs.self.nixosModules."security/microvm-ssh-isolation"];
     # Only interface metadata is needed: veth access ports emulate TAP ingress
     # without building a nested fleet. Exercise all three upstream resolvers,
     # including a declared guest which is not automatically started.
