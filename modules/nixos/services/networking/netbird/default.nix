@@ -14,6 +14,15 @@ with lib.fmf;
   in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     options.fmf.services.networking.netbird = with types; {
       client = {enable = mkBoolOpt false "Enable Netbird Client Only";};
+      # Post-quantum: Rosenpass runs a Classic McEliece + ML-KEM key exchange next to
+      # WireGuard and rotates the WireGuard preshared key with its result.
+      # https://docs.netbird.io/how-to/enable-post-quantum-cryptography
+      rosenpass = {
+        enable = mkBoolOpt true "Enable Rosenpass post-quantum key exchange on the NetBird client.";
+        permissive =
+          mkBoolOpt true
+          "Still connect to peers that do not run Rosenpass (phones, older clients), without post-quantum protection for those links. Set false to refuse them.";
+      };
       server = {
         enable = mkBoolOpt false "Enable Netbird;";
         domain =
@@ -62,6 +71,14 @@ with lib.fmf;
 
         # NixOS's NetBird client wrapper cannot currently rewrite.
         ui.enable = false;
+
+        # Merged into config.json by the NixOS module when the daemon starts (not on
+        # every switch: restart netbird.service to apply). `netbird up` only changes
+        # these when its --enable-rosenpass / --rosenpass-permissive flags are passed.
+        clients.default.config = {
+          RosenpassEnabled = cfg.rosenpass.enable;
+          RosenpassPermissive = cfg.rosenpass.permissive;
+        };
         server = mkIf cfg.server.enable {
           enableNginx = lib.mkForce true;
           domain = cfg.server.netbird-domain;

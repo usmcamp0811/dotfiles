@@ -87,15 +87,31 @@ in {
       settings = {
         # Only allow from LAN interface
         ListenAddress = mkDefault routerCfg.lan.gateway;
-      };
 
-      # Modern key exchange algorithms
-      extraConfig = mkAfter ''
-        # Only allow modern ciphers for router
-        Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
-        MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256
-        KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
-      '';
+        # Key exchange: post-quantum hybrids first (ML-KEM-768 and sntrup761, each
+        # combined with X25519), so a recorded session cannot be decrypted later by a
+        # quantum computer. curve25519 stays as a fallback for clients older than
+        # OpenSSH 9.0. This must be set here and not in extraConfig: sshd uses the
+        # first value it reads, and settings come before extraConfig, so a
+        # KexAlgorithms line in extraConfig is silently ignored.
+        KexAlgorithms = mkDefault [
+          "mlkem768x25519-sha256"
+          "sntrup761x25519-sha512"
+          "sntrup761x25519-sha512@openssh.com"
+          "curve25519-sha256"
+          "curve25519-sha256@libssh.org"
+        ];
+        # Ciphers: AEAD and CTR only. Every cipher here uses a 256-bit or 128-bit key;
+        # Grover's algorithm only halves symmetric strength, so these remain sound.
+        Ciphers = mkDefault [
+          "chacha20-poly1305@openssh.com"
+          "aes256-gcm@openssh.com"
+          "aes128-gcm@openssh.com"
+          "aes256-ctr"
+          "aes192-ctr"
+          "aes128-ctr"
+        ];
+      };
     };
 
     # Ensure sshd starts after network interfaces are ready
