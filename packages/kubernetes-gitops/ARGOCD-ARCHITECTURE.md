@@ -87,7 +87,7 @@ Platform infrastructure management - the foundation that everything else depends
 ### Deployment
 - **Managed by**: k3s (auto-deployed on every boot)
 - **Method**: HelmChart CRD in `/var/lib/rancher/k3s/server/manifests/`
-- **Configuration**: `modules/nixos/services/k3s/default.nix:195-237`
+- **Configuration**: `modules/nixos/services/virtualization/k3s/default.nix:402-427` (`services.k3s.charts` and the HelmChart manifest)
 
 ### Git Repository
 - **Repo**: `https://gitlab.com/usmcamp0811/dotfiles.git`
@@ -113,7 +113,7 @@ All Application CRs live in the `argocd-bootstrap` namespace and manage:
 4. **Clean separation**: Infrastructure changes don't interfere with application workflows
 
 ### Key Files
-- **k3s module**: `modules/nixos/services/k3s/default.nix`
+- **k3s module**: `modules/nixos/services/virtualization/k3s/default.nix`
 - **Root Application**: `packages/kubernetes-gitops/bootstrap/root-app.yaml`
 - **Application CRs**: `packages/kubernetes-gitops/clusters/campground/apps/*.yaml`
 - **AppProject**: `packages/kubernetes-gitops/clusters/campground/projects/platform-project.yaml`
@@ -257,7 +257,7 @@ spec:
 
 ### Updating Bootstrap ArgoCD
 - **Don't do this manually!**
-- Update the `argocdVersion` in `modules/nixos/services/k3s/default.nix:113`
+- Update the chart from `pkgs.nixhelmCharts.argoproj.argo-cd`, referenced in `modules/nixos/services/virtualization/k3s/default.nix:408`.
 - Redeploy the k3s configuration
 
 ### Updating Self-Managed ArgoCD
@@ -304,8 +304,8 @@ metadata:
 
 ## References
 
-- **k3s Module**: `modules/nixos/services/k3s/default.nix`
+- **k3s Module**: `modules/nixos/services/virtualization/k3s/default.nix`
 - **GitOps Package**: `packages/kubernetes-gitops/`
-- **k3s Module Docs**: `modules/nixos/services/k3s/README.md`
+- **k3s Module Docs**: `modules/nixos/services/virtualization/k3s/README.md`
 - **GitOps Baseline Docs**: `packages/kubernetes-gitops/README.md`
 - **Bootstrap Notes**: `packages/kubernetes-gitops/bootstrap/NOTES.md`

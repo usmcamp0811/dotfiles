@@ -275,7 +275,7 @@ postgres        /persist/vm-data/vm-db/postgres            ->  /var/lib/postgres
 
 The first three are **standard shares** every derived VM gets, in this order: the host's Nix store (read-only), the
 VM's writable store, and a folder for SSH host keys. A `vault-agent` share is added when the VM runs
-`fmf.services.vault-agent`, and `root-password` unless you turned it off. Then come your own `storage` entries.
+`fmf.services.identity.vault-agent`, and `root-password` unless you turned it off. Then come your own `storage` entries.
 
 ```bash
 # The VM's own network
@@ -376,7 +376,7 @@ From another machine, `ping 192.168.50.21` should answer once `vm-db` is up.
 
 ## If the VM uses Vault
 
-A VM that enables `fmf.services.vault-agent` gets one more share automatically, the directory that holds its
+A VM that enables `fmf.services.identity.vault-agent` gets one more share automatically, the directory that holds its
 credentials: `/persist/system/var/lib/vault/<vm>` on the hypervisor, mounted at `/var/lib/vault/<vm>` in the VM.
 The hypervisor creates the **directory** (mode 0700) but not the **files**. You copy the VM's `role-id` and
 `secret-id` into it by hand; they never go in Nix. See the [Vault runbook](VAULT-RUNBOOK.md) ("Add a host").

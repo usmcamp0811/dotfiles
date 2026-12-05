@@ -90,13 +90,13 @@ Do **not** use it for:
   **not** get this flake's `overlays/*` applied to it (see the Traefik
   caveat below).
 
-## First consumer: `fmf.services.traefik`
+## First consumer: `fmf.services.networking.traefik`
 
-[`modules/nixos/services/traefik/default.nix`](../modules/nixos/services/traefik/default.nix)
+[`modules/nixos/services/networking/traefik/default.nix`](../modules/nixos/services/networking/traefik/default.nix)
 gained two options:
 
 ```nix
-fmf.services.traefik = {
+fmf.services.networking.traefik = {
   enable = true;
   version = null; # default; see below
   package = null; # explicit override, wins over `version`
@@ -151,7 +151,7 @@ ever regresses to an older Traefik, or a fix lands upstream before it
 reaches nixpkgs:
 
 ```nix
-fmf.services.traefik.version = "3.7.13";
+fmf.services.networking.traefik.version = "3.7.13";
 ```
 
 Hosts that do this and also rely on the CloudflareWarp/fail2ban vendoring
@@ -167,7 +167,7 @@ $ nix eval --raw .#nixosConfigurations.vm-lan-traefik.config.services.traefik.pa
 
 To see the multiverse path resolve a *different* version end-to-end (this
 does not change the default; it is just a way to prove the mechanism), set
-`fmf.services.traefik.version` on a host and re-run the same command -- the
+`fmf.services.networking.traefik.version` on a host and re-run the same command -- the
 returned `package.version` will match, and
 `config...package.drvPath` will point at a distinct derivation built from
 the pinned nixpkgs-multiverse revision instead of this flake's own

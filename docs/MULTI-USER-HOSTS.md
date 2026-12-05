@@ -51,7 +51,7 @@ what it needs in the system's `default.nix`:
     uid = 1001;                 # otherwise NixOS picks one
     shell = pkgs.zsh;           # otherwise bash
     extraGroups = ["docker"];   # wheel is already there
-    openssh.authorizedKeys.keys = config.fmf.services.openssh.authorizedKeys;
+    openssh.authorizedKeys.keys = config.fmf.services.networking.openssh.authorizedKeys;
     # hashedPasswordFile = "/persist/secrets/admin.passwd";  # no password is set by default
   };
 

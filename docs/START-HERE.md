@@ -40,7 +40,7 @@ If you have never used Nix, read [New to Nix?](#new-to-nix) first.
 fmf is my own configuration, published as an example, and some of its defaults reflect that. Check these
 before you deploy a host that uses it. [Use fmf from your own flake](DOWNSTREAM-FLAKE.md) shows the fixes.
 
-* **My SSH keys are accepted by default.** Enabling `fmf.services.openssh` adds my public keys to the
+* **My SSH keys are accepted by default.** Enabling `fmf.services.networking.openssh` adds my public keys to the
   main user **and to `root`**. Replace the list with `lib.mkForce`, as the guides do.
 * **The main user starts with the password `password`.** `fmf.user.initialPassword` defaults to it, and
   SSH accepts passwords unless you turn that off. Change it with `passwd` at first login and disable SSH

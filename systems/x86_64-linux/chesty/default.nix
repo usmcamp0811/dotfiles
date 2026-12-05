@@ -56,16 +56,16 @@ with lib.fmf;
       };
       hardware = {nvidia = enabled;};
       services = {
-        k3s = {
+        virtualization.k3s = {
           enable = true;
           role = "agent";
           serverAddr = "10.8.0.197";
         };
-        ldap-client = {enable = mkForce false;};
-        # attic-watch-store = enabled;
-        # netbird.client.enable = true;
+        identity.ldap-client = {enable = mkForce false;};
+        # nix.attic-watch-store = enabled;
+        # networking.netbird.client.enable = true;
 
-        # hadoop = {
+        # data.hadoop = {
         #   # enable = true;
         #   # yarnSite = {
         #   #   "yarn.nodemanager.hostname" = "chesty";
@@ -120,12 +120,12 @@ with lib.fmf;
         #     nodemanager.addBinBash = true;
         #   };
         # };
-        # hydra = enabled;
-        jellyfin = enabled;
-        matt-camp-website = enabled;
-        crystal-forge-website = enabled;
-        campground-blog = enabled;
-        vault = {
+        # nix.hydra = enabled;
+        media.jellyfin = enabled;
+        web.matt-camp-website = enabled;
+        web.crystal-forge-website = enabled;
+        web.campground-blog = enabled;
+        identity.vault = {
           enable = true;
           ui = true;
           auto-unseal = true;
@@ -166,19 +166,19 @@ with lib.fmf;
                   }")
                 (snowfall.fs.get-files ../daly/vault/policies)));
         };
-        gitlab = {
+        development.gitlab = {
           enable = true;
         };
 
-        searx = {
+        web.searx = {
           enable = true;
           port = 3249;
         };
-        # keycloak = {
+        # identity.keycloak = {
         #   enable = true;
         #   port = 43852;
         # };
-        zfs-key-server = {
+        identity.zfs-key-server = {
           enable = true;
           interface = "enp7s0";
           port = 8123;
@@ -190,11 +190,11 @@ with lib.fmf;
             "http://reckless:1234"
           ];
         };
-        user-secrets = {
+        identity.user-secrets = {
           enable = true;
           users.mcamp = {files = ["id_ed25519" "passwords"];};
         };
-        vault-agent = {
+        identity.vault-agent = {
           enable = true;
           settings = {
             vault = {

@@ -7,7 +7,7 @@
 * [hardware](hardware/) - 1 concept
 * [router](router/) - Custom NixOS modules for easy router configuration with security hardening.
 * [security](security/) - 1 concept
-* [services](services/) - 30 concepts
+* [services](services/) - Find NixOS service implementations and option paths by category, and migrate from flat option names.
 * [suites](suites/) - 2 concepts
 * [system](system/) - 7 concepts
 * [theming](theming/) - 1 concept

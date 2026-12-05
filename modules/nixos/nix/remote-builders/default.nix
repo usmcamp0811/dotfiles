@@ -53,7 +53,7 @@ in
     enable = mkBoolOpt false "Whether to configure remote Nix builders.";
     serve = mkBoolOpt false "Whether to accept builds through the restricted nix-ssh account.";
     authorized-keys =
-      mkOpt (types.listOf types.str) config.fmf.services.openssh.authorizedKeys
+      mkOpt (types.listOf types.str) config.fmf.services.networking.openssh.authorizedKeys
         "SSH public keys allowed to submit builds.";
     builders = mkOpt (types.attrsOf builderModule) { } "Remote builders keyed by a descriptive name.";
     ssh-key =

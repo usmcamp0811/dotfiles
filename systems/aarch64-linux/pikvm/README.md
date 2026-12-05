@@ -8,7 +8,7 @@ tags: [pikvm, raspberry-pi, arm64, example]
 
 # pikvm (example)
 
-A reference for a Raspberry Pi 4 running [`fmf.services.pikvm`](../../../modules/nixos/services/pikvm/README.md)
+A reference for a Raspberry Pi 4 running [`fmf.services.virtualization.pikvm`](../../../modules/nixos/services/virtualization/pikvm/README.md)
 (kvmd, nginx, Janus). It is an example flake output, not a deployment: no fleet record, address,
 SSH key, Vault credential or private cache is in it. The live host is in the downstream Campground flake.
 

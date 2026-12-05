@@ -90,6 +90,10 @@
 
   extract = name: config: let
     h = lib.attrByPath ["fmf" "host"] null config;
+    services = config.fmf.services or {};
+    vaultEnabled = name: let
+      service = services.identity.${name} or services.${name} or {};
+    in service.enable or false;
   in
     if h == null || h.kind == null
     then {
@@ -101,8 +105,8 @@
       managed = true;
       inherit (h) kind lifecycle retired storage boot dns expose vault topology placement derive nixStore standardShares;
       interfaces = h.network.interfaces;
-      vaultAgent = lib.attrByPath ["fmf" "services" "vault-agent" "enable"] false config;
-      vaultServer = lib.attrByPath ["fmf" "services" "vault" "enable"] false config;
+      vaultAgent = vaultEnabled "vault-agent";
+      vaultServer = vaultEnabled "vault";
       networkDerive = h.network.derive or false;
       networkDns = h.network.dns or null;
       hypervisorNetworks = (h.hypervisor or {}).networks or {};

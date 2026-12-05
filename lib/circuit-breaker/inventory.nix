@@ -15,6 +15,7 @@
 {lib}: let
   net = import ./net.nix {inherit lib;};
   catalogFile = import ./catalog.nix;
+  serviceView = import ../module/service-view.nix {inherit lib;};
 
   schemaVersion = 1;
   generatorVersion = "1";
@@ -121,12 +122,14 @@
 
   # ------------------------------------------------------- per-system facts
 
-  hintsPath = ["fmf" "services" "circuit-breaker" "hints"];
-
   extractSystem = opts: catalog: name: sys: let
     cfg = sys.config;
     get = path: default: at cfg path default;
     getIn = attrs: path: default: at attrs path default;
+    servicePath = serviceView.pathFor cfg;
+    hintsPath = servicePath "observability" "circuit-breaker" ++ ["hints"];
+    vaultAgentPath = servicePath "identity" "vault-agent";
+    vaultAddressPath = vaultAgentPath ++ ["settings" "vault" "address"];
 
     platform =
       safe null
@@ -500,14 +503,15 @@
       else null;
 
     fmfServices = let
-      all = get ["fmf" "services"] {};
-      names = builtins.attrNames all;
-      enabledNames = lib.filter (n: (safe false (getIn all [n "enable"] false)) == true) names;
+      paths = serviceView.paths (get ["fmf" "services"] {});
+      names = builtins.attrNames paths;
+      enabledNames = lib.filter (n: (get (paths.${n} ++ ["enable"]) false) == true) names;
     in
       lib.filter (s: s != null) (map
         (n: let
           entry = catalogEntries.${n} or null;
-          port = intOrNull (safe null (getIn all [n "port"] null));
+          port = intOrNull (get (paths.${n} ++ ["port"]) null);
+          source = lib.concatStringsSep "." paths.${n};
           ports =
             if port != null
             then [port]
@@ -520,13 +524,13 @@
           else if ports == [] && entry != null && (entry.ports or []) == []
           then {
             key = n;
-            source = "fmf.services.${n}";
+            inherit source;
             kind = entry.kind;
             ports = [];
           }
           else {
             key = n;
-            source = "fmf.services.${n}";
+            inherit source;
             kind =
               if entry != null
               then entry.kind
@@ -669,7 +673,7 @@
 
     # ---- reverse-proxy routing (Traefik dynamic configuration)
     traefikDynamic = let
-      fromFmf = get ["fmf" "services" "traefik" "dynamicConfigOptions"] null;
+      fromFmf = get (servicePath "networking" "traefik" ++ ["dynamicConfigOptions"]) null;
       fromUpstream = get ["services" "traefik" "dynamicConfigOptions"] null;
     in
       if fromFmf != null && fromFmf != {}
@@ -703,8 +707,8 @@
         routers);
 
     # ---- cross-service references (for service-to-service relationships)
-    vaultAddress = get ["fmf" "services" "vault-agent" "settings" "vault" "address"] null;
-    vaultAgentEnabled = (get ["fmf" "services" "vault-agent" "enable"] false) == true;
+    vaultAddress = get vaultAddressPath null;
+    vaultAgentEnabled = (get (vaultAgentPath ++ ["enable"]) false) == true;
 
     # ---- hints
     hints = let
@@ -787,7 +791,7 @@
 
     isRouter = (get ["fmf" "router" "enable"] false) == true;
     isHypervisorHost = hostedVms != {};
-    hasK3s = (get ["services" "k3s" "enable"] false) == true || (get ["fmf" "services" "k3s" "enable"] false) == true;
+    hasK3s = (get ["services" "k3s" "enable"] false) == true || (get (servicePath "virtualization" "k3s" ++ ["enable"]) false) == true;
   in {
     inherit
       name
@@ -820,6 +824,8 @@
       luks
       ;
     interfaces = finalIfaces;
+    hintsSource = lib.concatStringsSep "." hintsPath;
+    vaultAddressSource = lib.concatStringsSep "." vaultAddressPath;
     storage = fileSystems ++ disks ++ zfsPools;
     vcpu =
       if isGuest
@@ -947,7 +953,7 @@
         origin = {
           kind = "hint";
           ref = n;
-          path = "fmf.services.circuit-breaker.hints.networks.${nn}";
+          path = "${visible.${n}.hintsSource}.networks.${nn}";
         };
       })
       (lib.filterAttrs (_: h: h.cidr != null && net.parseCidr h.cidr != null) visible.${n}.hints.networks))
@@ -1250,7 +1256,7 @@
           origin = {
             kind = "hint";
             ref = n;
-            path = "fmf.services.circuit-breaker.hints.devices.${dn}";
+            path = "${visible.${n}.hintsSource}.devices.${dn}";
           };
           attributes = {
             role = d.role;
@@ -1361,7 +1367,7 @@
             origin = {
               kind = "hint";
               ref = n;
-              path = "fmf.services.circuit-breaker.hints.extraServices";
+              path = "${f.hintsSource}.extraServices";
             };
             tags = ["kind:${e.kind}"];
             attributes = {
@@ -1741,7 +1747,7 @@
         origin = {
           kind = "derived";
           ref = n;
-          path = "fmf.services.vault-agent.settings.vault.address";
+          path = f.vaultAddressSource;
         };
         attributes = {
           purpose = "secrets";
@@ -1826,7 +1832,7 @@
           from = ownerId n;
           conn = c;
           owner = n;
-          path = "fmf.services.circuit-breaker.hints.connections";
+          path = "${f.hintsSource}.connections";
         })
         f.hints.connections;
       fromDev = lib.concatLists (lib.mapAttrsToList
@@ -1835,7 +1841,7 @@
             from = "device/${slug dn}";
             conn = c;
             owner = n;
-            path = "fmf.services.circuit-breaker.hints.devices.${dn}.connections";
+            path = "${f.hintsSource}.devices.${dn}.connections";
           })
           d.connections)
         f.hints.devices);

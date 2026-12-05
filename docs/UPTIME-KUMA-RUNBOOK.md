@@ -10,7 +10,7 @@ status: draft
 # Uptime Kuma runbook
 
 How to run Uptime Kuma when its monitors come from Nix. What the module does and every option:
-[module README](../modules/nixos/services/uptime-kuma/README.md). Vault procedures in general:
+[module README](../modules/nixos/services/observability/uptime-kuma/README.md). Vault procedures in general:
 [Vault runbook](VAULT-RUNBOOK.md).
 
 `status: draft`. The reconciler was exercised against a real Uptime Kuma 2.5.8 (see the module
@@ -23,7 +23,7 @@ root.
 
 | Thing | Where it lives |
 | --- | --- |
-| Wanted monitors | `fmf.services.uptime-kuma.monitors` on `<kuma-host>`, plus one per enabled Traefik route when `traefik.enable` is on. Built into a JSON file. |
+| Wanted monitors | `fmf.services.observability.uptime-kuma.monitors` on `<kuma-host>`, plus one per enabled Traefik route when `traefik.enable` is on. Built into a JSON file. |
 | Real monitors | Kuma's database (`/var/lib/uptime-kuma/`). The UI and the reconciler both write here. |
 | Ownership | Tag `nix` with the monitor's key as its value. Tagged = managed by Nix; untagged = yours, never touched. |
 | Reconciler | `uptime-kuma-provision.service` on `<kuma-host>`. Runs after Kuma starts, after every deploy that changes the list, and when Kuma restarts. |
@@ -50,7 +50,7 @@ Do these in order. Step 4 deploys; everything before it is preparation.
 2. **Enable it on `<kuma-host>`** (downstream flake):
 
    ```nix
-   fmf.services.uptime-kuma = {
+   fmf.services.observability.uptime-kuma = {
      enable = true;
      traefik = {
        enable = true;
@@ -60,13 +60,13 @@ Do these in order. Step 4 deploys; everything before it is preparation.
    };
    ```
 
-   The host needs `fmf.services.vault-agent` enabled (it already has it if it reads any other
+   The host needs `fmf.services.identity.vault-agent` enabled (it already has it if it reads any other
    secret from Vault).
 
 3. **Check what it will monitor and give it Vault access**, from `<flake>`:
 
    ```bash
-   nix eval --json .#nixosConfigurations.<kuma-host>.config.fmf.services.uptime-kuma.monitors \
+   nix eval --json .#nixosConfigurations.<kuma-host>.config.fmf.services.observability.uptime-kuma.monitors \
      --apply 'builtins.mapAttrs (_: m: m.url)' | jq
    vault-access                    # adds svc-uptime-kuma-provision to <kuma-host>'s generated policies
    vault-access --fix              # dry run: should show only that policy and <kuma-host>'s role
@@ -95,13 +95,13 @@ as usual, then deploy `<kuma-host>`: discovery reads the Traefik host's evaluate
 **Add a monitor that is not a Traefik route:**
 
 ```nix
-fmf.services.uptime-kuma.monitors.nas-ssh = { type = "port"; hostname = "10.0.0.20"; port = 22; };
+fmf.services.observability.uptime-kuma.monitors.nas-ssh = { type = "port"; hostname = "10.0.0.20"; port = 22; };
 ```
 
 **Change one discovered monitor** by writing the same key (discovered fields are defaults):
 
 ```nix
-fmf.services.uptime-kuma.monitors."lan/vault".url = "https://vault.example/v1/sys/health";
+fmf.services.observability.uptime-kuma.monitors."lan/vault".url = "https://vault.example/v1/sys/health";
 ```
 
 **Stop monitoring a route:** `traefik.exclude = ["lan/<router>"];` (its monitor is deleted).
@@ -171,7 +171,7 @@ by itself: history, monitors made in the UI, notifications, and the Vault policy
    - **Keep it**: copy the database (step 3). If the old instance has **untagged** monitors for the
      same sites (made by hand before provisioning), you will get duplicates next to the new tagged
      ones; delete the untagged ones in the UI afterwards.
-2. **Change the flake:** enable `fmf.services.uptime-kuma` (with `traefik.*`) on the new host, remove
+2. **Change the flake:** enable `fmf.services.observability.uptime-kuma` (with `traefik.*`) on the new host, remove
    it from the old one, then `vault-access` so the new host's role gets `svc-uptime-kuma-provision`
    (and the old one loses it), `vault-access --fix --apply`, and commit. For a MicroVM, add a
    storage share for `/var/lib/uptime-kuma` and run `fleet`.

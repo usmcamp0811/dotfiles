@@ -6,9 +6,9 @@
 }:
 with lib;
 with lib.fmf; let
-  cfg = config.fmf.services.k3s.modules.glusterfs-storage;
-in {
-  options.fmf.services.k3s.modules.glusterfs-storage = {
+  cfg = config.fmf.services.virtualization.k3s.modules.glusterfs-storage;
+in (import ../../../../lib/module/service-renames.nix {inherit lib;}) {
+  options.fmf.services.virtualization.k3s.modules.glusterfs-storage = {
     enable = mkEnableOption "Deploy GlusterFS StorageClass using native volume plugin";
 
     volumeName = mkOption {

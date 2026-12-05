@@ -19,10 +19,10 @@ in {
       mkOpt str "/var/lib/vault/cloudflare.env" "The credentials File.";
 
     role-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.role-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.role-id
       "Absolute path to the Vault role-id";
     secret-id =
-      mkOpt str config.fmf.services.vault-agent.settings.vault.secret-id
+      mkOpt str config.fmf.services.identity.vault-agent.settings.vault.secret-id
       "Absolute path to the Vault secret-id";
     vault-path =
       mkOpt str "secret/campground/cloudflare"
@@ -34,7 +34,7 @@ in {
     };
     vault-address = mkOption {
       type = str;
-      default = config.fmf.services.vault-agent.settings.vault.address;
+      default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
   };
@@ -77,7 +77,7 @@ in {
 
     fmf = {
       services = {
-        vault-agent = {
+        identity.vault-agent = {
           services = {
             "copyDNSCreds" = {
               settings = {

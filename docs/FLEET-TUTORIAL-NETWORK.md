@@ -233,7 +233,7 @@ let
       "*.lan.example.com" = "192.168.50.20";
     };
 in {
-  fmf.services.adguard.dns.rewrites = allRewrites;
+  fmf.services.networking.adguard.dns.rewrites = allRewrites;
 }
 ```
 

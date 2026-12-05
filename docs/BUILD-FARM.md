@@ -1,10 +1,10 @@
 ---
 type: Guide
-title: Nix Build Farm (fmf.services.nix-grpc-store)
+title: Nix Build Farm (fmf.services.nix.nix-grpc-store)
 description: 'A generic guide to the build farm module in this flake: what it does, how to wire it into a host configuration, and what has to exist in Vault before it will run.'
 ---
 
-# Nix Build Farm (`fmf.services.nix-grpc-store`)
+# Nix Build Farm (`fmf.services.nix.nix-grpc-store`)
 
 It wraps [nix-grpc-store](https://github.com/Mic92/nix-grpc-store); that project's
 [farm guide](https://github.com/Mic92/nix-grpc-store/blob/main/docs/farm.md) is the
@@ -111,7 +111,7 @@ it locally as usual.
 
 | What | Where in this repo |
 |---|---|
-| The module and all its options | `modules/nixos/services/nix-grpc-store/default.nix` |
+| The module and all its options | `modules/nixos/services/nix/nix-grpc-store/default.nix` |
 | Loads the `grpc://` plugin on every host that uses `fmf.suites.common` | `modules/nixos/suites/common/default.nix` (`nix-grpc-store.client.enable = true`) |
 | niks3 as a trusted substituter | `modules/nixos/cache/niks3/default.nix` |
 | The upstream NixOS modules (daemon, balancer, plugin) | the `nix-grpc-store` flake input |
@@ -120,7 +120,7 @@ Hosts that should **not** have the plugin (for example microVMs) force it off in
 their own configuration:
 
 ```nix
-fmf.services.nix-grpc-store.client.enable = lib.mkForce false;
+fmf.services.nix.nix-grpc-store.client.enable = lib.mkForce false;
 ```
 
 (Place it inside the host's existing `fmf = { services = { ... }; }` block.)
@@ -130,7 +130,7 @@ fmf.services.nix-grpc-store.client.enable = lib.mkForce false;
 A **builder**:
 
 ```nix
-fmf.services.nix-grpc-store = {
+fmf.services.nix.nix-grpc-store = {
   ip = "10.0.0.11";       # a static address; envoy dials this
   node.enable = true;     # roles default to [ "builder" ]
 };
@@ -139,7 +139,7 @@ fmf.services.nix-grpc-store = {
 The **scheduler + balancer** (exactly one scheduler node):
 
 ```nix
-fmf.services.nix-grpc-store = {
+fmf.services.nix.nix-grpc-store = {
   ip = "10.0.0.10";
   node = { enable = true; roles = [ "builder" "scheduler" ]; };
   lb.enable = true;
@@ -150,7 +150,7 @@ fmf.services.nix-grpc-store = {
 A **client**:
 
 ```nix
-fmf.services.nix-grpc-store.client.useFarm = true;
+fmf.services.nix.nix-grpc-store.client.useFarm = true;
 ```
 
 Set the same `farm.address`, `farm.schedulerAddress` and `pki.path` on every host that

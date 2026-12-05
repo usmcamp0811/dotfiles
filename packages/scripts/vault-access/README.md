@@ -1,6 +1,6 @@
 # vault-access
 
-Derives one least-privilege Vault policy **per service** from what the `fmf.services.vault-agent`
+Derives one least-privilege Vault policy **per service** from what the `fmf.services.identity.vault-agent`
 templates in your hosts actually read, and writes a map of which host needs which policies.
 
 Enabling a module that uses vault-agent already states the secrets it needs (every template contains
@@ -52,7 +52,7 @@ The rules (what a service reads, naming, capabilities) live in
 [`lib/vault-access`](../../../lib/vault-access/default.nix), exposed as `lib.fmf.vaultAccess`. It is pure
 Nix with regression tests (`tests.nix`), so this CLI and downstream checks share one implementation.
 
-- `extractHost` reads one host's evaluated `config.fmf.services.vault-agent`, collects every template
+- `extractHost` reads one host's evaluated `config.fmf.services.identity.vault-agent`, collects every template
   (inline `text` or `source` file) and pulls out the `secret` / `pkiCert` calls.
 - `render` turns every host's result into the policies and the host -> policies map.
 
@@ -91,4 +91,4 @@ terminal; `NO_COLOR=1` turns it off.
 
 The model, naming rules and the migration plan are in
 [docs/VAULT-APPROLES.md](../../../docs/VAULT-APPROLES.md). The `approles` option that consumes the
-output is in the [vault module](../../../modules/nixos/services/vault/README.md).
+output is in the [vault module](../../../modules/nixos/services/identity/vault/README.md).

@@ -82,7 +82,7 @@ in {
     # hardware.pulseaudio.enable = mkForce false;
 
     # SSH configuration - LAN only
-    # Note: We extend the fmf.services.openssh configuration
+    # Note: We extend the fmf.services.networking.openssh configuration
     services.openssh = mkIf cfg.enableSSH {
       settings = {
         # Only allow from LAN interface

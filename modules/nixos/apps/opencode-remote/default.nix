@@ -79,7 +79,7 @@ in {
 
     passwordFile =
       mkOpt str "/var/lib/vault/users/${cfg.user}/opencode_server_password"
-      "Runtime user-readable password file written by fmf.services.user-secrets; keep the default.";
+      "Runtime user-readable password file written by fmf.services.identity.user-secrets; keep the default.";
   };
 
   config = mkIf cfg.enable {
@@ -89,8 +89,8 @@ in {
         message = "fmf.apps.opencode-remote: user ${cfg.user} must already exist.";
       }
       {
-        assertion = config.fmf.services.vault-agent.enable;
-        message = "fmf.apps.opencode-remote requires fmf.services.vault-agent.enable (the password comes from user-secrets).";
+        assertion = config.fmf.services.identity.vault-agent.enable;
+        message = "fmf.apps.opencode-remote requires fmf.services.identity.vault-agent.enable (the password comes from user-secrets).";
       }
     ];
 
@@ -98,7 +98,7 @@ in {
 
     # The established per-user secret path: the same Vault KV and AppRole policy this host
     # already uses for its other user secrets (secret/campground/users/<user>, key below).
-    fmf.services.user-secrets = {
+    fmf.services.identity.user-secrets = {
       enable = true;
       users.${cfg.user}.files = ["opencode_server_password"];
     };

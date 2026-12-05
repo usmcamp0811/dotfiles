@@ -6,7 +6,7 @@
 }:
 with lib;
 with lib.fmf; let
-  cfg = config.fmf.services.k3s.modules.external-secrets;
+  cfg = config.fmf.services.virtualization.k3s.modules.external-secrets;
 
   # Split cfg.vault-path like "secret/campground/k3s"
   vaultPathParts = lib.splitString "/" cfg.vault-path;
@@ -109,8 +109,8 @@ ${templateBlock}${dataFromBlock}${dataBlock}
     if cfg.externalSecrets == []
     then "# no ExternalSecrets configured\n"
     else (lib.concatStringsSep "\n---\n" (map renderExternalSecret cfg.externalSecrets)) + "\n";
-in {
-  options.fmf.services.k3s.modules.external-secrets = {
+in (import ../../../../lib/module/service-renames.nix {inherit lib;}) {
+  options.fmf.services.virtualization.k3s.modules.external-secrets = {
     enable = mkEnableOption "Deploy External Secrets and Vault Store";
 
     serverAddr = mkOption {
@@ -123,12 +123,12 @@ in {
 
     role-id =
       mkOpt types.str
-      config.fmf.services.vault-agent.settings.vault.role-id
+      config.fmf.services.identity.vault-agent.settings.vault.role-id
       "Absolute path to the Vault role-id";
 
     secret-id =
       mkOpt types.str
-      config.fmf.services.vault-agent.settings.vault.secret-id
+      config.fmf.services.identity.vault-agent.settings.vault.secret-id
       "Absolute path to the Vault secret-id";
 
     vault-path =
@@ -137,7 +137,7 @@ in {
 
     vault-address = mkOption {
       type = types.str;
-      default = config.fmf.services.vault-agent.settings.vault.address;
+      default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
 
@@ -315,7 +315,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    fmf.services.k3s.modules.certificates.enable = true;
+    fmf.services.virtualization.k3s.modules.certificates.enable = true;
 
     services.k3s.charts.external-secrets =
       pkgs.runCommand "external-secrets.tgz"

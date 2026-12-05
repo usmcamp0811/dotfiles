@@ -106,7 +106,7 @@ For a machine that is **not** using disko, drop the `inputs.disko...` and `./dis
 | `crystal-forge.stig-presets.off.enable` | the downstream flake imports Crystal Forge's modules, whose STIG hardening presets are on by default and currently fail evaluation. See [Start here](START-HERE.md#before-you-copy-anything). |
 | `fmf.system.boot` | the bootloader (systemd-boot, so the machine must be UEFI) |
 | `fmf.user` | the **main user**: name, groups, UID. Other users are separate homes, see below. |
-| `fmf.services.openssh` | the SSH server, with **your** key. `lib.mkForce` is what stops my keys being added; leave it in. |
+| `fmf.services.networking.openssh` | the SSH server, with **your** key. `lib.mkForce` is what stops my keys being added; leave it in. |
 | `PasswordAuthentication = false` | no password logins over SSH |
 | `system.stateVersion` | the NixOS release this machine was **first installed** with (`26.05` here; use the release you actually install). Set it once and do not raise it to upgrade. |
 

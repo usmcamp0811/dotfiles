@@ -31,10 +31,10 @@ generated **options** section of the documentation site lists every `fmf.*` opti
 To list options from a real host:
 
 ```bash
-# Which fmf.services options exist
-nix eval --json .#nixosConfigurations.<host>.options.fmf.services --apply builtins.attrNames
+# Which service modules are available in the virtualization category
+nix eval --json .#nixosConfigurations.<host>.options.fmf.services.virtualization --apply builtins.attrNames
 # What one option is for
-nix eval --json .#nixosConfigurations.<host>.options.fmf.services.docker.enable.description
+nix eval --json .#nixosConfigurations.<host>.options.fmf.services.virtualization.docker.enable.description
 ```
 
 ### Read what a host actually ends up with

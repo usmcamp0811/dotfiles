@@ -61,7 +61,7 @@ with lib.fmf; {
     };
 
     services = {
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings.vault = {
           address = "https://vault.lan.aicampground.com";
@@ -70,7 +70,7 @@ with lib.fmf; {
         };
       };
 
-      openssh = {
+      networking.openssh = {
         enable = true;
         authorizedKeys = [
           "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAGs9njLHA3yyrX6BTf5Z3Xj8jzOh9zVYfJoeai6WhmBtjr34KV0F79YKafvJPS4gasOTFpnKXObvBo0jG3/AIN+dwBohHtFtXSYBgZecFg847XoeN+7cIveqgI2Q1Jn2sFoUTzGiwKxqLRM7ZuTtRJGfoizOxlYHdyovus67jfDxewP5A== mcamp@Butler"
@@ -84,7 +84,7 @@ with lib.fmf; {
       # NOTE: AdGuard *does* care about interface_name for DHCP.
       # Binding to lan0 avoids all the eth0/ens3 naming flakiness.
       ############################################################
-      adguard = {
+      networking.adguard = {
         enable = true;
         mutableSettings = false;
         host = "0.0.0.0";

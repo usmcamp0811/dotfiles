@@ -1,4 +1,4 @@
-{pkgs, ...}: let
+{pkgs, lib, inputs, ...}: let
   # The model router with the real pinned Strata Python server (no engine, no CUDA) behind it: the module's real units,
   # the real router, polkit and systemd, and the server's scripted MOCK engine. Weights and tokenizer are tiny fakes.
   # It proves the switching, the key handling and the unit control, not inference.
@@ -12,7 +12,7 @@
       tokenizerFor = _: pkgs.emptyDirectory;
     };
   fakeModel = pkgs.writeText "fake-qwen36.gguf" "not-real-model-weights";
-  catalog = (import ../../lib/strata-models {}).strataModels {inherit pkgs;};
+  catalog = lib.fmf.strataModels {inherit pkgs;};
   testCatalog = pkgs.lib.mapAttrs (_: model: model // {package = fakeModel;}) catalog;
   q4 = "qwen3.6-35b-a3b-ud-q4_k_xl";
   q6 = "qwen3.6-35b-a3b-ud-q6_k_xl";
@@ -22,15 +22,15 @@ in
   pkgs.testers.nixosTest {
     name = "strata-model-router";
     nodes.server = {config, lib, ...}: {
-      imports = [../../modules/nixos/services/strata];
+      imports = [inputs.self.nixosModules."services/strata"];
       # Synthetic credential only; Vault never runs in this test.
-      options.fmf.services.vault-agent = lib.mkOption {
+      options.fmf.services.identity.vault-agent = lib.mkOption {
         type = lib.types.attrs;
         default = {enable = false; services = {};};
       };
       config = {
         virtualisation.memorySize = 2048;
-        fmf.services.strata = {
+        fmf.services.ai.strata = {
           enable = true;
           engine = "mock";
           package = mockPackage;

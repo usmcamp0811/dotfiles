@@ -3,12 +3,12 @@
     system = pkgs.stdenv.hostPlatform.system;
     specialArgs = {inherit lib inputs;};
     modules = [
-      ../../modules/nixos/services/vault-agent
-      ../../modules/nixos/services/llama-cpp
+      inputs.self.nixosModules."services/vault-agent"
+      inputs.self.nixosModules."services/llama-cpp"
       {
         system.stateVersion = "26.05";
         nixpkgs.config.allowUnfree = true;
-        fmf.services.vault-agent = {
+        fmf.services.identity.vault-agent = {
           enable = true;
           settings.vault = {
             address = "https://vault.example.invalid";
@@ -16,7 +16,7 @@
             secret-id = "/synthetic/secret-id";
           };
         };
-        fmf.services.llama-cpp = {
+        fmf.services.ai.llama-cpp = {
           enable = true;
           package = pkgs.writeShellScriptBin "llama-server" "exit 0";
           model = null;
@@ -28,12 +28,12 @@
   c = evaluated.config;
   agent = c.detsys.vaultAgent.systemd.services.llama-cpp.agentConfig;
   method = builtins.head agent.auto_auth.method;
-  template = c.fmf.services.vault-agent.services.llama-cpp.secrets.file.files.api-key.text;
+  template = c.fmf.services.identity.vault-agent.services.llama-cpp.secrets.file.files.api-key.text;
   missingAuth = (evaluated.extendModules {modules = [{
-    fmf.services.vault-agent.settings.vault = lib.mkForce {};
+    fmf.services.identity.vault-agent.settings.vault = lib.mkForce {};
   }];}).config;
   wrongPath = (evaluated.extendModules {modules = [{
-    fmf.services.llama-cpp.vault.path = lib.mkForce "secret/example/llama-cpp";
+    fmf.services.ai.llama-cpp.vault.path = lib.mkForce "secret/example/llama-cpp";
   }];}).config;
 in
 assert agent.vault.address == "https://vault.example.invalid";

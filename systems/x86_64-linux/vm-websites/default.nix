@@ -62,11 +62,11 @@ with lib.fmf; {
 
     services = {
       # All static websites
-      crystal-forge-website = enabled;
-      matt-camp-website = enabled;
-      nix-slide-website = enabled;
+      web.crystal-forge-website = enabled;
+      web.matt-camp-website = enabled;
+      web.nix-slide-website = enabled;
 
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {
@@ -76,7 +76,7 @@ with lib.fmf; {
           };
         };
       };
-      openssh = {
+      networking.openssh = {
         enable = true;
         authorizedKeys = [
           "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAGs9njLHA3yyrX6BTf5Z3Xj8jzOh9zVYfJoeai6WhmBtjr34KV0F79YKafvJPS4gasOTFpnKXObvBo0jG3/AIN+dwBohHtFtXSYBgZecFg847XoeN+7cIveqgI2Q1Jn2sFoUTzGiwKxqLRM7ZuTtRJGfoizOxlYHdyovus67jfDxewP5A== mcamp@Butler"

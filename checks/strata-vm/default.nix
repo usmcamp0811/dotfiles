@@ -1,4 +1,4 @@
-{pkgs, ...}: let
+{pkgs, lib, inputs, ...}: let
   # The real pinned Strata Python server (pkgs.fmf.strata.root/py: no engine, no CUDA), driven by the module's real
   # systemd unit with the server's scripted MOCK engine. Weights and tokenizer are tiny fakes: this proves the
   # service wiring, credential handling and API/auth behaviour, not inference.
@@ -12,7 +12,7 @@
       tokenizerFor = _: pkgs.emptyDirectory;
     };
   fakeModel = pkgs.writeText "fake-qwen36.gguf" "not-real-model-weights";
-  catalog = (import ../../lib/strata-models {}).strataModels {inherit pkgs;};
+  catalog = lib.fmf.strataModels {inherit pkgs;};
   testCatalog = pkgs.lib.mapAttrs (_: model: model // {package = fakeModel;}) catalog;
   id = "qwen3.6-35b-a3b-ud-q4_k_xl";
   key = "synthetic-test-key-not-a-production-secret";
@@ -20,15 +20,15 @@ in
   pkgs.testers.nixosTest {
     name = "strata-authenticated-server";
     nodes.server = {config, lib, ...}: {
-      imports = [../../modules/nixos/services/strata];
+      imports = [inputs.self.nixosModules."services/strata"];
       # Synthetic credential only; Vault never runs in this test.
-      options.fmf.services.vault-agent = lib.mkOption {
+      options.fmf.services.identity.vault-agent = lib.mkOption {
         type = lib.types.attrs;
         default = {enable = false; services = {};};
       };
       config = {
         virtualisation.memorySize = 2048;
-        fmf.services.strata = {
+        fmf.services.ai.strata = {
           enable = true;
           engine = "mock";
           package = mockPackage;

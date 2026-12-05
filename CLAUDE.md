@@ -21,8 +21,10 @@ fmf-flake/
 ├── modules/
 │   └── nixos/
 │       └── services/
-│           ├── k3s/             # K3s cluster management module
-│           └── vault-agent/     # Vault agent integration
+│           ├── identity/
+│           │   └── vault-agent/ # Vault agent integration
+│           └── virtualization/
+│               └── k3s/         # K3s cluster management module
 ├── packages/
 │   ├── kubernetes-gitops/       # GitOps manifests and ArgoCD config
 │   ├── websites/                # Website packages
@@ -31,7 +33,7 @@ fmf-flake/
 └── docs/                        # Documentation
 
 Key Paths:
-- K3s Module: modules/nixos/services/k3s/default.nix
+- K3s Module: modules/nixos/services/virtualization/k3s/default.nix
 - GitOps: packages/kubernetes-gitops/
 - ArgoCD Architecture: packages/kubernetes-gitops/ARGOCD-ARCHITECTURE.md
 ```
@@ -143,7 +145,7 @@ spec:
 
 ### Updating k3s Configuration
 
-1. Edit `modules/nixos/services/k3s/default.nix`
+1. Edit `modules/nixos/services/virtualization/k3s/default.nix`
 2. Rebuild NixOS configuration on control plane nodes
 3. k3s will restart with new configuration
 
@@ -158,7 +160,7 @@ spec:
 ### NixOS Modules
 
 - Located in `modules/nixos/`
-- Use the `fmf` namespace for options (e.g., `fmf.services.k3s`)
+- Use the `fmf` namespace for options (e.g., `fmf.services.virtualization.k3s`)
 - Follow Nix module structure with `options` and `config` sections
 
 ### GitOps Manifests
@@ -372,7 +374,7 @@ The repository or user may define the preferred `distill` model separately.
 ## Documentation References
 
 - **ArgoCD Architecture**: `packages/kubernetes-gitops/ARGOCD-ARCHITECTURE.md`
-- **K3s Module**: `modules/nixos/services/k3s/README.md`
+- **K3s Module**: `modules/nixos/services/virtualization/k3s/README.md`
 - **GitOps Baseline**: `packages/kubernetes-gitops/README.md`
 - **Bootstrap Notes**: `packages/kubernetes-gitops/bootstrap/NOTES.md`
 - **Deployment Guide**: `packages/kubernetes-gitops/DEPLOYMENT.md`

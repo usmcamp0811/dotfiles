@@ -48,7 +48,7 @@ If upgrading from an older version with data you care about, update `targetRevis
 
 Longhorn requires special configuration to work on NixOS due to non-standard filesystem paths. This is handled at three levels:
 
-### 1. Host-Level Configuration (fmf.services.k3s module)
+### 1. Host-Level Configuration (fmf.services.virtualization.k3s module)
 The k3s NixOS module automatically configures:
 - **iSCSI daemon**: `services.openiscsi` with BindPaths for NixOS binaries
 - **NFS client**: `nfs-utils`, `rpcbind`, and kernel modules for RWX volumes
@@ -104,4 +104,4 @@ Longhorn performs environment checks on each node. On NixOS, ensure:
 - **Kernel config** is available: `ls /boot/config-$(uname -r)`
 - **Required packages** are installed: `which iscsiadm mount.nfs cryptsetup`
 
-All of these are automatically configured by the `fmf.services.k3s` module.
+All of these are automatically configured by the `fmf.services.virtualization.k3s` module.

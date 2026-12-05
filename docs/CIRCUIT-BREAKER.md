@@ -12,7 +12,7 @@ generated: { by: claude-agent/sonnet-5-5, at: 2026-11-01T12:00:00Z }
 (CB) provides the interactive map, discovery, live monitoring and *observed* state. There
 is no second inventory file to keep in step.
 
-Related: [module reference](../modules/nixos/services/circuit-breaker/README.md),
+Related: [module reference](../modules/nixos/services/observability/circuit-breaker/README.md),
 [runbook](CIRCUIT-BREAKER-RUNBOOK.md),
 [troubleshooting](CIRCUIT-BREAKER-TROUBLESHOOTING.md),
 [inventory schema](CIRCUIT-BREAKER-INVENTORY.md),
@@ -26,7 +26,7 @@ Related: [module reference](../modules/nixos/services/circuit-breaker/README.md)
 | Inventory | JSON, schema v1 | Normalised, deterministic, independent of CB's API, never contains secrets. |
 | Reconciler | `packages/circuit-breaker-sync` (`circuit-breaker-sync`, `cb-sync`) | Python, standard library only. Idempotent, narrow `PATCH` updates, ownership-tagged, non-destructive by default. |
 | Server package | `packages/circuit-breaker-server` | The upstream server built natively: backend from hash-pinned wheels (`poetry.lock`), web UI from `package-lock.json`. No container image. |
-| Module | `modules/nixos/services/circuit-breaker/` | Server as systemd units (PostgreSQL+TimescaleDB, Redis, NATS, migrations, API, workers), sync units, optional agent, hints, assertions. |
+| Module | `modules/nixos/services/observability/circuit-breaker/` | Server as systemd units (PostgreSQL+TimescaleDB, Redis, NATS, migrations, API, workers), sync units, optional agent, hints, assertions. |
 | Agent package | `packages/circuit-breaker-agent` | Go `cb-agent` built from the pinned upstream commit, self-update disabled. |
 
 ```mermaid
@@ -67,7 +67,7 @@ From each evaluated system (nothing is read from source files):
   (`shadowed_network_match`).
 - **Services** – classified through `lib/circuit-breaker/catalog.nix` (reverse proxy,
   database, cache, DNS, auth, secrets, SCM, monitoring, storage, messaging, orchestrator,
-  media, remote access) plus any `fmf.services.*` that declares a port. Low-level systemd
+  media, remote access) plus any `fmf.services.<category>.<directory>` that declares a port. Low-level systemd
   units are deliberately not nodes. Firewall exposure is recorded per port.
 - **Containers** – `virtualisation.oci-containers` and NixOS containers declared on a host.
 - **Relationships** – `member_of` (network), `attached_to` (TAP → bridge), `proxies_to`

@@ -19,7 +19,7 @@ in {
       git = enabled;
       misc = enabled;
     };
-    services = { openssh = enabled; };
+    services.networking.openssh = enabled;
     system = {
       # boot = enabled;
       fonts = enabled;

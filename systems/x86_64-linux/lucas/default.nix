@@ -56,7 +56,7 @@ with lib.fmf; {
 
     hardware = {nvidia = enabled;};
     services = {
-      glusterfs = {
+      storage.glusterfs = {
         enable = true;
         peers = ["reckless"];
         volumes = [
@@ -68,8 +68,8 @@ with lib.fmf; {
           }
         ];
       };
-      netbird.client.enable = true;
-      k3s = {
+      networking.netbird.client.enable = true;
+      virtualization.k3s = {
         modules = {
           certificates = enabled;
           traefik = enabled;
@@ -84,7 +84,7 @@ with lib.fmf; {
         ];
       };
 
-      vault = {
+      identity.vault = {
         enable = true;
         ui = true;
         auto-unseal = true;
@@ -129,14 +129,14 @@ with lib.fmf; {
                 }")
               (snowfall.fs.get-files ../daly/vault/policies)));
       };
-      n8n = {enable = true;};
-      chromadb = {enable = true;};
-      # onlyoffice = { enable = true; };
-      ollama = {
+      productivity.n8n = {enable = true;};
+      ai.chromadb = {enable = true;};
+      # productivity.onlyoffice = { enable = true; };
+      ai.ollama = {
         enable = true;
         package = pkgs.ollama-cuda;
       };
-      # hadoop = {
+      # data.hadoop = {
       #   enable = true;
       #   yarnSite = { "yarn.nodemanager.hostname" = "lucas"; };
       #   hdfs = {
@@ -192,16 +192,16 @@ with lib.fmf; {
       #   '';
       # };
       # example-flink-job = { enable = true; };
-      # matt-camp-website = enabled;
-      nix-slide-website = enabled;
-      # attic-watch-store = enabled;
-      gitlab-runner = enabled;
-      campground-blog = enabled;
-      searx = {
+      # web.matt-camp-website = enabled;
+      web.nix-slide-website = enabled;
+      # nix.attic-watch-store = enabled;
+      development.gitlab-runner = enabled;
+      web.campground-blog = enabled;
+      web.searx = {
         enable = true;
         port = 3249;
       };
-      zfs-key-server = {
+      identity.zfs-key-server = {
         enable = true;
         port = 8123;
         interface = "eno1";
@@ -215,11 +215,11 @@ with lib.fmf; {
           # "http://reckless:1234"
         ];
       };
-      user-secrets = {
+      identity.user-secrets = {
         enable = true;
         users.mcamp = {files = ["id_ed25519" "passwords"];};
       };
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {

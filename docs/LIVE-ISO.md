@@ -102,7 +102,7 @@ nix shell nixpkgs#qemu --command qemu-system-x86_64 -enable-kvm -m 6G -smp 4 \
 
 The configuration is two files: `systems/x86_64-install-iso/installer/default.nix` (what is installed
 and who can log in) and `homes/x86_64-install-iso/nixos@installer/default.nix` (the desktop). To use
-your own SSH key instead of mine, replace the one in `fmf.services.openssh.authorizedKeys` in the first.
+your own SSH key instead of mine, replace the one in `fmf.services.networking.openssh.authorizedKeys` in the first.
 
 It deliberately uses no archetype and not `fmf.system.zfs`: they carry my fleet settings
 (see [Start here](START-HERE.md#before-you-copy-anything)), which do not belong on an image that boots on

@@ -35,8 +35,7 @@
         namespace = "fmf";
       };
     };
-  in
-    lib.mkFlake {
+    outputs = lib.mkFlake {
       # nixpkgs 26.11 dropped x86_64-darwin; flake-utils-plus defaults to including it
       supportedSystems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
 
@@ -242,4 +241,15 @@
         };
       };
     };
+
+    # Snowfall discovers the categorized modules recursively. Keep the original
+    # public names, and export each wrapper only once for attrValues consumers.
+    publicModuleName = name: let
+      service = builtins.match "services/[^/]+/([^/]+)" name;
+    in
+      if service == null then name else "services/${builtins.head service}";
+    nixosModules = lib.mapAttrs' (name: lib.nameValuePair (publicModuleName name)) outputs.nixosModules;
+  in
+    assert builtins.length (builtins.attrNames nixosModules) == builtins.length (builtins.attrNames outputs.nixosModules);
+    outputs // {inherit nixosModules;};
 }

@@ -1,4 +1,4 @@
-# Evaluation-level tests for fmf.services.circuit-breaker: generated systemd
+# Evaluation-level tests for fmf.services.observability.circuit-breaker: generated systemd
 # configuration, secret handling, unit ordering and every invalid option
 # combination. Failing any expectation fails the build with the test name.
 {
@@ -12,8 +12,8 @@
       system = pkgs.stdenv.hostPlatform.system;
       specialArgs = {inherit lib inputs;};
       modules = [
-        ../../modules/nixos/services/vault-agent
-        ../../modules/nixos/services/circuit-breaker
+        inputs.self.nixosModules."services/vault-agent"
+        inputs.self.nixosModules."services/circuit-breaker"
         {
           nixpkgs.pkgs = pkgs;
           system.stateVersion = "26.05";
@@ -22,7 +22,7 @@
             device = "/dev/null";
             fsType = "ext4";
           };
-          fmf.services.vault-agent.settings.vault = {
+          fmf.services.identity.vault-agent.settings.vault = {
             address = "https://vault.example.invalid";
             role-id = "/synthetic/role-id";
             secret-id = "/synthetic/secret-id";
@@ -51,7 +51,7 @@
     };
     agent = goodAgent;
   };
-  mk = cb: evalWith {fmf.services.circuit-breaker = lib.recursiveUpdate good cb;};
+  mk = cb: evalWith {fmf.services.observability.circuit-breaker = lib.recursiveUpdate good cb;};
   failed = s: map (a: a.message) (lib.filter (a: !a.assertion) s.config.assertions);
   # `x` must produce an assertion failure mentioning `needle`
   rejects = needle: s: lib.any (m: lib.hasInfix needle m) (failed s);
@@ -88,7 +88,7 @@
         MemoryMax = "2G";
         CPUQuota = "150%";
       };
-    "API is loopback + plain http by default (a TLS proxy terminates)" = let e = svc.circuit-breaker-api.serviceConfig.ExecStart; in lib.hasInfix "--host 127.0.0.1" e && !(lib.hasInfix "--ssl" e) && c.fmf.services.circuit-breaker.scheme == "http";
+    "API is loopback + plain http by default (a TLS proxy terminates)" = let e = svc.circuit-breaker-api.serviceConfig.ExecStart; in lib.hasInfix "--host 127.0.0.1" e && !(lib.hasInfix "--ssl" e) && c.fmf.services.observability.circuit-breaker.scheme == "http";
     "API terminates TLS from credentials when configured" = let
       t = mk {
         server.tls = {
@@ -98,7 +98,7 @@
       };
       sc = t.config.systemd.services.circuit-breaker-api.serviceConfig;
     in
-      lib.hasInfix "--ssl-certfile %d/tls-cert --ssl-keyfile %d/tls-key" sc.ExecStart && sc.LoadCredential == ["tls-cert:/run/tls/c.pem" "tls-key:/run/tls/k.pem"] && t.config.fmf.services.circuit-breaker.scheme == "https";
+      lib.hasInfix "--ssl-certfile %d/tls-cert --ssl-keyfile %d/tls-key" sc.ExecStart && sc.LoadCredential == ["tls-cert:/run/tls/c.pem" "tls-key:/run/tls/k.pem"] && t.config.fmf.services.observability.circuit-breaker.scheme == "https";
     "bundled postgres/redis/nats bind loopback on private ports" = let
       pgc = builtins.readFile (lib.last (lib.splitString " " (lib.removePrefix "config_file=" (lib.last (lib.splitString " -c " svc.circuit-breaker-postgres.serviceConfig.ExecStart)))));
       natsc = natsPrepareText;
@@ -186,7 +186,7 @@
       a.LoadCredential == ["enroll-token:/run/secrets/cb-enroll"];
     "agent-only host has no server units" = let
       s = evalWith {
-        fmf.services.circuit-breaker = {
+        fmf.services.observability.circuit-breaker = {
           enable = true;
           agent = goodAgent;
         };
@@ -195,8 +195,8 @@
       !(s.config.systemd.services ? circuit-breaker-ready) && s.config.systemd.services ? cb-agent && failed s == [];
     "vault secrets: rendered via vault-agent, change-action restart (like the other modules)" = let
       v = evalWith {
-        fmf.services.vault-agent.enable = true;
-        fmf.services.circuit-breaker = lib.recursiveUpdate good {
+        fmf.services.identity.vault-agent.enable = true;
+        fmf.services.observability.circuit-breaker = lib.recursiveUpdate good {
           server.secrets = {
             generate = false;
             vault.enable = true;
@@ -210,16 +210,16 @@
     # flow through, the KV path defaults to secret/campground/<name>, KV v2.
     "vault secrets: pattern options and defaults match the other modules" = let
       v = evalWith {
-        fmf.services.vault-agent.enable = true;
-        fmf.services.circuit-breaker = lib.recursiveUpdate good {
+        fmf.services.identity.vault-agent.enable = true;
+        fmf.services.observability.circuit-breaker = lib.recursiveUpdate good {
           server.secrets = {
             generate = false;
             vault.enable = true;
           };
         };
       };
-      o = v.config.fmf.services.circuit-breaker.server.secrets.vault;
-      a = v.config.fmf.services.vault-agent.services.circuit-breaker-env.settings;
+      o = v.config.fmf.services.observability.circuit-breaker.server.secrets.vault;
+      a = v.config.fmf.services.identity.vault-agent.services.circuit-breaker-env.settings;
       m = builtins.head a.auto_auth.method;
     in
       o.vault-path == "secret/campground/circuit-breaker" && o.kvVersion == "v2" && o.vault-address == "https://vault.example.invalid" && a.vault.address == o.vault-address && m.config.role_id_file_path == o.role-id && m.config.secret_id_file_path == o.secret-id && m.config.remove_secret_id_file_after_reading == false;
@@ -228,8 +228,8 @@
     # unit restarted the whole stack every minute. The directory must exist BEFORE any restart.
     "provision creates the marker directory before it restarts anything (vault secrets)" = let
       v = evalWith {
-        fmf.services.vault-agent.enable = true;
-        fmf.services.circuit-breaker = lib.recursiveUpdate good {
+        fmf.services.identity.vault-agent.enable = true;
+        fmf.services.observability.circuit-breaker = lib.recursiveUpdate good {
           server.secrets = {
             generate = false;
             vault.enable = true;
@@ -242,14 +242,14 @@
       lib.hasInfix ''install -d -m 0700 "$(dirname "$marker")"'' beforeRestart;
     "hints option is inert on ordinary hosts" =
       (evalWith {
-        fmf.services.circuit-breaker.hints = {
+        fmf.services.observability.circuit-breaker.hints = {
           location = "garage";
           devices.sw = {
             role = "switch";
             address = "10.0.0.2";
           };
         };
-      }).config.fmf.services.circuit-breaker.hints.devices.sw.role
+      }).config.fmf.services.observability.circuit-breaker.hints.devices.sw.role
       == "switch";
 
     # ---- invalid combinations must be rejected
@@ -282,16 +282,16 @@
     });
     "reject: secret smuggled through extraEnvironment" = rejects "must not set" (mk {server.extraEnvironment.CB_JWT_SECRET = "x";});
     "reject: no egress mode" = rejects "egress" (mk {server.egress.allowDirect = false;});
-    "reject: vault without vault-agent" = rejects "requires fmf.services.vault-agent" (evalWith {
-      fmf.services.circuit-breaker = lib.recursiveUpdate good {
+    "reject: vault without vault-agent" = rejects "requires fmf.services.identity.vault-agent" (evalWith {
+      fmf.services.observability.circuit-breaker = lib.recursiveUpdate good {
         server.secrets = {
           generate = false;
           vault.enable = true;
         };
       };
-      fmf.services.vault-agent.enable = lib.mkForce false;
+      fmf.services.identity.vault-agent.enable = lib.mkForce false;
     });
-    "reject: neither server nor agent" = rejects "neither server.enable nor agent.enable" (evalWith {fmf.services.circuit-breaker.enable = true;});
+    "reject: neither server nor agent" = rejects "neither server.enable nor agent.enable" (evalWith {fmf.services.observability.circuit-breaker.enable = true;});
     "reject: sync without server" = rejects "requires server.enable" (mk {server.enable = false;});
     "reject: sync without any inventory source" = rejects "needs an inventory source" (mk {flakeSync.inventory.source = null;});
     "reject: git without url" = rejects "git.url must be set" (mk {flakeSync.git.enable = true;});

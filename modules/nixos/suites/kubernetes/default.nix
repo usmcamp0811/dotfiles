@@ -58,7 +58,7 @@ in
 
   config = mkIf cfg.enable {
     fmf.services = {
-      k0s = {
+      virtualization.k0s = {
         enable = true;
         package = pkgs.fmf.k0s;
         interface = cfg.interface;
@@ -73,7 +73,7 @@ in
       };
 
       # Move HAProxy and Keepalived to worker nodes
-      # keepalived = mkIf (cfg.role == "worker") {
+      # networking.keepalived = mkIf (cfg.role == "worker") {
       #   enable = true;
       #   instances = {
       #     "k8s-proxy" = {
@@ -86,7 +86,7 @@ in
       #   };
       # };
 
-      # haproxy = mkIf (cfg.role == "worker") {
+      # networking.haproxy = mkIf (cfg.role == "worker") {
       #   enable = true;
       #   stats.enable = true;
       #   defaults = {

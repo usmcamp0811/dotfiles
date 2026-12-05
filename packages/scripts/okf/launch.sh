@@ -13,7 +13,7 @@ Usage: $name [options] [PAGE]
 Open the documentation site in a browser. The pages are plain files and work offline;
 with --serve they are served over HTTP instead, for other machines to read.
 
-  PAGE                  a page relative to the site, e.g. modules/nixos/services/niks3/README.html
+  PAGE                  a page relative to the site, e.g. modules/nixos/services/nix/niks3/README.html
   -s, --search QUERY    open the search page for QUERY (type:Guide, tag:vault, ...)
   -t, --theme THEME     use a theme: navy-mk2 or navy-mk2-light
   -b, --browser CMD     browser command; may include arguments

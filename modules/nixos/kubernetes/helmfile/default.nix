@@ -6,7 +6,7 @@
 }:
 with lib;
 with lib.fmf; let
-  cfg = config.fmf.services.k3s.helmfile;
+  cfg = config.fmf.services.virtualization.k3s.helmfile;
 
   # Vault Kubernetes auth initialization script - ONLY configures Vault
   # This script is idempotent and safe to re-run
@@ -128,8 +128,8 @@ with lib.fmf; let
     argocdIngressHost = cfg.baseline.argocd.ingress.host;
     argocdIngressClass = cfg.baseline.argocd.ingress.ingressClass;
   };
-in {
-  options.fmf.services.k3s.helmfile = {
+in (import ../../../../lib/module/service-renames.nix {inherit lib;}) {
+  options.fmf.services.virtualization.k3s.helmfile = {
     enable = mkEnableOption "Use Helmfile to manage Kubernetes applications with baseline infrastructure";
 
     concurrency = mkOption {
@@ -161,7 +161,7 @@ in {
 
         kubernetesApiHost = mkOption {
           type = types.str;
-          default = "https://${config.fmf.services.k8s-control-plane.vip}:6443";
+          default = "https://${config.fmf.services.virtualization.k8s-control-plane.vip}:6443";
           example = "https://192.168.54.49:6443";
           description = ''
             Kubernetes API server address that Vault can reach from outside the cluster.
@@ -284,7 +284,7 @@ in {
 
   config = mkIf cfg.enable {
     # Backward compatibility: map old layer config to new baseline config
-    fmf.services.k3s.helmfile.baseline = {
+    fmf.services.virtualization.k3s.helmfile.baseline = {
       vault = mkIf (cfg.layers ? "20-secrets") {
         address = mkDefault (cfg.layers."20-secrets".vaultAddress or cfg.baseline.vault.address);
         kvPath = mkDefault (cfg.layers."20-secrets".vaultKvPath or cfg.baseline.vault.kvPath);

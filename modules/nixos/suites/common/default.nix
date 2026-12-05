@@ -89,7 +89,7 @@ in {
       };
 
       services = {
-        crystal-forge = {
+        nix.crystal-forge = {
           enable = true;
           server = {
             port = 3444;
@@ -112,8 +112,8 @@ in {
         # grpc:// store plugin on every host (VM configs mkForce this off).
         # Only the plugin: farm access (a client certificate) and farm nodes
         # are opt-in per host.
-        nix-grpc-store.client.enable = true;
-        openssh = {
+        nix.nix-grpc-store.client.enable = true;
+        networking.openssh = {
           enable = true;
           authorizedKeys = [
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGw+o+9F4kz+dYyI2I4WudgKjyFOK+L0QW4LhxkG4sMt gitlab-runner@aicampground.com"

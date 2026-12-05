@@ -1,4 +1,4 @@
-# End-to-end test of fmf.services.circuit-breaker: the natively built upstream server
+# End-to-end test of fmf.services.observability.circuit-breaker: the natively built upstream server
 # (packages/circuit-breaker-server, 0.4.6 - no container) running as the module's own
 # systemd units, with the real agent on a second VM.
 #
@@ -107,7 +107,10 @@ in
     globalTimeout = 2400;
 
     nodes.server = {pkgs, ...}: {
-      imports = [../../modules/nixos/services/vault-agent ../../modules/nixos/services/circuit-breaker];
+      imports = [
+        inputs.self.nixosModules."services/vault-agent"
+        inputs.self.nixosModules."services/circuit-breaker"
+      ];
       virtualisation = {
         memorySize = 4096;
         cores = 2;
@@ -134,7 +137,7 @@ in
           chmod 0600 /var/lib/cb-test/server-key.pem
         '';
       };
-      fmf.services.circuit-breaker = {
+      fmf.services.observability.circuit-breaker = {
         enable = true;
         server = {
           enable = true;
@@ -165,9 +168,12 @@ in
     };
 
     nodes.edge = {pkgs, ...}: {
-      imports = [../../modules/nixos/services/vault-agent ../../modules/nixos/services/circuit-breaker];
+      imports = [
+        inputs.self.nixosModules."services/vault-agent"
+        inputs.self.nixosModules."services/circuit-breaker"
+      ];
       environment.systemPackages = [pkgs.jq];
-      fmf.services.circuit-breaker = {
+      fmf.services.observability.circuit-breaker = {
         enable = true;
         agent = {
           enable = true;

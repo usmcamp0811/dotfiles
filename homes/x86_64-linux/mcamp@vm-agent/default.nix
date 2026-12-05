@@ -24,7 +24,7 @@ with lib.fmf; {
       enableDistill = true;
 
       # llama.cpp on sledge (the provider and its Vault-rendered key come from
-      # fmf.services.llama-cpp-client in systems/x86_64-linux/vm-agent). No Anthropic OAuth: its tokens
+      # fmf.services.ai.llama-cpp-client in systems/x86_64-linux/vm-agent). No Anthropic OAuth: its tokens
       # would be stored in this VM.
       opencodeModel = "llama-cpp/qwen3-coder-30b-a3b";
       enableOpencodeAnthropicAuthPlugin = true;

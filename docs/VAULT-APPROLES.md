@@ -9,7 +9,7 @@ status: draft
 # Vault AppRoles
 
 Policies are already deterministic: `.hcl` files are loaded by the `vault-policies` service of
-[`fmf.services.vault`](../modules/nixos/services/vault/README.md), and policies without a file are
+[`fmf.services.identity.vault`](../modules/nixos/services/identity/vault/README.md), and policies without a file are
 deleted. AppRoles were not. They were created by hand (`vault write auth/approle/role/<x> ...`), so the
 only record of which roles exist, and what they can do, was Vault itself.
 
@@ -56,8 +56,8 @@ Still to do for phase 3:
 
 1. **One AppRole per host, named for the host**: `chesty`, `vm-media`, `vm-k8s-worker-daly`. The name
    is the same string as the credential directory `/var/lib/vault/<name>/` that the host's
-   `fmf.services.vault-agent` reads `role-id` and `secret-id` from. A role is never shared by two hosts.
-2. **Every role is declared in Nix** (`fmf.services.vault.approles`), next to the policies it
+   `fmf.services.identity.vault-agent` reads `role-id` and `secret-id` from. A role is never shared by two hosts.
+2. **Every role is declared in Nix** (`fmf.services.identity.vault.approles`), next to the policies it
    uses. Vault holds no role that the flake does not know about.
 3. **Roles get small purpose policies, not one broad one.** A role's `token_policies` is the list of
    things that host needs, such as `kv-cloudflare-read` or `pki-grpc-farm-issue`, and nothing else. The
@@ -69,7 +69,7 @@ Still to do for phase 3:
 
 ```nix
 # vm-vault/default.nix
-fmf.services.vault = {
+fmf.services.identity.vault = {
   approles = import ./vault/approles.nix;   # { vm-media.token_policies = ["vm-media"]; ... }
   # prune-approles = false;                  # default: report only
 };
@@ -78,7 +78,7 @@ fmf.services.vault = {
 Per-role options: `token_policies` (list of policy names) and `settings` (any other AppRole role
 parameter, e.g. `token_ttl`, `token_bound_cidrs`, `secret_id_ttl`, `secret_id_num_uses`). Behaviour,
 update semantics and the pruning warning are in the
-[module README](../modules/nixos/services/vault/README.md#approles).
+[module README](../modules/nixos/services/identity/vault/README.md#approles).
 
 ## Auditing
 
@@ -213,7 +213,7 @@ address is the proxy's is going through it. (In Campground this showed fifteen r
 `X-Forwarded-For`, from those addresses only:
 
 ```nix
-fmf.services.vault.trusted-proxies = ["<proxy ip>/32"];   # a list; empty (the default) trusts none
+fmf.services.identity.vault.trusted-proxies = ["<proxy ip>/32"];   # a list; empty (the default) trusts none
 ```
 
 The module builds the listener text on top of the nixpkgs default (`tls_min_version`), because setting
@@ -337,7 +337,7 @@ host runs services A, B, C                    ------->  role <host> carries svc-
 ```
 
 1. **Derive, do not hand-write.** What a service reads from Vault is already in its evaluated config:
-   every `fmf.services.vault-agent.services.<name>` template contains `{{ with secret "<path>" }}` or
+   every `fmf.services.identity.vault-agent.services.<name>` template contains `{{ with secret "<path>" }}` or
    `{{ with pkiCert "<path>" }}`. A module that enables such a service therefore already states the
    access it needs. fmf's `vault-access` package ([`packages/scripts/vault-access`](../packages/scripts/vault-access/README.md)) evaluates every host
    (one `nix eval` at a time), extracts those calls, and writes:

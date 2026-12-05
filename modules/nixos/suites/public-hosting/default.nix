@@ -425,17 +425,17 @@ in {
       # kafka-producers = { traefik-logs = { enable = cfg.log-to-kafka; }; };
 
       services = {
-        prometheus.additionalScrapeConfigs = [
+        observability.prometheus.additionalScrapeConfigs = [
           {
             job_name = "pub-traefik-monitor";
             static_configs = [{targets = ["${cfg.pub-ip}:58082"];}];
           }
         ];
-        searx = mkIf cfg.enable {
+        web.searx = mkIf cfg.enable {
           enable = true;
           port = 3249;
         };
-        traefik = mkIf cfg.enable {
+        networking.traefik = mkIf cfg.enable {
           enable = true;
           insecure = true;
           entrypoints = cfg.entrypoints;
@@ -443,7 +443,7 @@ in {
           dynamicConfigOptions = cfg.dynamicConfigOptions;
         };
 
-        keepalived = mkIf cfg.enable {
+        networking.keepalived = mkIf cfg.enable {
           enable = true;
           instances = {
             "pub-campground" = {

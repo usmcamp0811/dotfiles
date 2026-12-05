@@ -10,7 +10,7 @@ status: draft
 
 How to do the common jobs with Vault in a flake that uses fmf. Background and the migration plan are in
 [Vault AppRoles](VAULT-APPROLES.md); the module options are in the
-[vault module README](../modules/nixos/services/vault/README.md); the policy generator is
+[vault module README](../modules/nixos/services/identity/vault/README.md); the policy generator is
 [`vault-access`](../packages/scripts/vault-access/README.md).
 
 Every procedure has the same shape: **change the repo, check it, deploy, make hosts pick it up, verify,
@@ -26,9 +26,9 @@ through this repo's tooling; they are marked.
 | Thing | What it is | Where it lives |
 |---|---|---|
 | **Policy** | A list of paths and what may be done on them. | `<vault-dir>/policies/*.hcl`, loaded by the `vault-policies` service on the Vault host. A policy with no file is deleted. |
-| **AppRole** | A login identity for one host. Carries a list of policy names. | `<vault-dir>/approles.nix` (`fmf.services.vault.approles`), written by the same service. |
+| **AppRole** | A login identity for one host. Carries a list of policy names. | `<vault-dir>/approles.nix` (`fmf.services.identity.vault.approles`), written by the same service. |
 | **role-id / secret-id** | The host's credentials for its role. | Issued by hand, copied to `/persist/system/var/lib/vault/<name>/` on the host (on a MicroVM's hypervisor, then shared in). **Never in Nix.** |
-| **vault-agent service** | A host service that logs in with those credentials and renders secrets to files or environment. | `fmf.services.vault-agent.services.<name>` in the host's config. Unit: `detsys-vaultAgent-<name>.service`. |
+| **vault-agent service** | A host service that logs in with those credentials and renders secrets to files or environment. | `fmf.services.identity.vault-agent.services.<name>` in the host's config. Unit: `detsys-vaultAgent-<name>.service`. |
 | **`svc-*` policy** | One generated policy per vault-agent service, granting exactly the secrets its templates read. | `<vault-dir>/policies/svc-*.hcl`, written by `vault-access`. Do not edit. |
 | **Generated map** | `host -> [svc-...]`. A role named like a host gets those policies automatically. | `<vault-dir>/generated/service-policies.nix`, written by `vault-access`. |
 
@@ -92,7 +92,7 @@ role is in use from a machine that belongs to a different identity, which is a m
 ## Add a host (or a service) that needs secrets
 
 1. **Write the config.** Enable the module that uses vault-agent, or declare
-   `fmf.services.vault-agent.services.<name>` with its templates. The templates already say which secret
+   `fmf.services.identity.vault-agent.services.<name>` with its templates. The templates already say which secret
    paths are needed (`{{ with secret "..." }}`); that is the whole access specification.
 2. **Regenerate the policies.** From the repo root:
 
@@ -313,4 +313,4 @@ exact `vault delete` commands for what it left alone.
 | `vault-access --check` fails in CI | A module or host change altered what a service reads, or a host moved. | Run `vault-access`, review the diff, commit. |
 | A role was removed from `approles.nix` but the host still logs in | It is still live and still holds its policies. | `vault read auth/approle/role/<name>`; declare it with `token_policies = []`. |
 | `vault-policies` is silent and nothing is applied | The policy agent's `role-id` / `secret-id` files are missing. | `journalctl -u vault-policies -b`; see the vault module README. |
-| Audit shows `proxy` for many roles | Vault sees the reverse proxy, not the client. | `fmf.services.vault.trusted-proxies`; see [Client addresses behind a proxy](VAULT-APPROLES.md#client-addresses-behind-a-proxy). |
+| Audit shows `proxy` for many roles | Vault sees the reverse proxy, not the client. | `fmf.services.identity.vault.trusted-proxies`; see [Client addresses behind a proxy](VAULT-APPROLES.md#client-addresses-behind-a-proxy). |

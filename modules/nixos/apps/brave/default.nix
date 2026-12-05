@@ -66,6 +66,6 @@ in
     #   };
     # };
 
-    fmf.services.cac.enable = mkIf cfg.cac true;
+    fmf.services.identity.cac.enable = mkIf cfg.cac true;
   };
 }

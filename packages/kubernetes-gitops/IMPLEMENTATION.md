@@ -71,7 +71,7 @@ packages/gitops/
             └── argocd-server.yaml      # ArgoCD UI IngressRoute
 ```
 
-### 3. k3s Module Extensions (`modules/nixos/services/k3s/default.nix`)
+### 3. k3s Module Extensions (`modules/nixos/services/virtualization/k3s/default.nix`)
 
 Added GitOps bootstrap capability to the k3s module:
 

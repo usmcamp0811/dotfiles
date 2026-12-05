@@ -1,7 +1,7 @@
-{pkgs, ...}: let
+{pkgs, lib, inputs, ...}: let
   # Deliberately invalid, tiny files: router startup/listing must not load them.
   fakeModel = pkgs.writeText "test-model.gguf" "not-real-model-weights";
-  catalog = (import ../../lib/llama-cpp-models {}).llamaCppModels {inherit pkgs;};
+  catalog = lib.fmf.llamaCppModels {inherit pkgs;};
   # Exercise every real ID/limit, substituting tiny files for weights only (and for the projector, so
   # nothing here realizes a multi-GB GGUF).
   testModels = pkgs.lib.mapAttrs (_: model: model // {
@@ -46,15 +46,15 @@ assert catalog.ternary-bonsai-2-27b.extraPreset.temp == "1.0" && catalog.ternary
 pkgs.testers.nixosTest {
   name = "llama-cpp-authenticated-router";
   nodes.server = {config, lib, ...}: {
-    imports = [../../modules/nixos/services/llama-cpp];
+    imports = [inputs.self.nixosModules."services/llama-cpp"];
     # This test uses a synthetic local credential and never starts Vault.
-    options.fmf.services.vault-agent = lib.mkOption {
+    options.fmf.services.identity.vault-agent = lib.mkOption {
       type = lib.types.attrs;
       default = {enable = false; services = {};};
     };
     config = {
     virtualisation.memorySize = 4096;
-    fmf.services.llama-cpp = {
+    fmf.services.ai.llama-cpp = {
       enable = true;
       package = pkgs.llama-cpp.override {cudaSupport = false;};
       host = "127.0.0.1";
@@ -80,7 +80,7 @@ pkgs.testers.nixosTest {
     };
     environment.systemPackages = [pkgs.curl];
     assertions = [{
-      assertion = lib.elem "--models-max" config.services.llama-cpp.extraFlags;
+      assertion = lib.hasInfix '' "--models-max" "1" '' config.systemd.services.llama-cpp.serviceConfig.ExecStart;
       message = "Router must bound loaded model count.";
     }];
     };

@@ -64,7 +64,7 @@ with lib.fmf; {
     };
 
     services = {
-      vault-agent = {
+      identity.vault-agent = {
         enable = true;
         settings = {
           vault = {
@@ -74,7 +74,7 @@ with lib.fmf; {
           };
         };
       };
-      vault = {
+      identity.vault = {
         enable = true;
         ui = true;
         auto-unseal = true;
@@ -106,7 +106,7 @@ with lib.fmf; {
                 }")
               (snowfall.fs.get-files ../daly/vault/policies)));
       };
-      openssh = {
+      networking.openssh = {
         enable = true;
         authorizedKeys = [
           "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAGs9njLHA3yyrX6BTf5Z3Xj8jzOh9zVYfJoeai6WhmBtjr34KV0F79YKafvJPS4gasOTFpnKXObvBo0jG3/AIN+dwBohHtFtXSYBgZecFg847XoeN+7cIveqgI2Q1Jn2sFoUTzGiwKxqLRM7ZuTtRJGfoizOxlYHdyovus67jfDxewP5A== mcamp@Butler"

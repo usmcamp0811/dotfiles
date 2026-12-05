@@ -32,10 +32,10 @@ in {
       "Extra substituters to configure.";
 
     role-id =
-      mkOpt types.str config.fmf.services.vault-agent.settings.vault.role-id
+      mkOpt types.str config.fmf.services.identity.vault-agent.settings.vault.role-id
       "Absolute path to the Vault role-id";
     secret-id =
-      mkOpt types.str config.fmf.services.vault-agent.settings.vault.secret-id
+      mkOpt types.str config.fmf.services.identity.vault-agent.settings.vault.secret-id
       "Absolute path to the Vault secret-id";
     vault-path = mkOpt types.str "secret/campground/netrc"
       "The Vault path to the KV containing the KVs that are for a properly formated netrc file text";
@@ -46,7 +46,7 @@ in {
     };
     vault-address = mkOption {
       type = types.str;
-      default = config.fmf.services.vault-agent.settings.vault.address;
+      default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
   };
@@ -74,7 +74,7 @@ in {
     };
 
     # TODO: Figure out if I can just use it straigh from the /tmp/detsys-vault/netrc location
-    systemd.services.copyNETRC = mkIf config.fmf.services.vault-agent.enable {
+    systemd.services.copyNETRC = mkIf config.fmf.services.identity.vault-agent.enable {
       description = "Copy the NETRC file to the correct spot";
       serviceConfig = {
         Type = "oneshot";
@@ -89,8 +89,8 @@ in {
     # In your nixos configuration (probably in modules/nixos/nix/ or similar)
     nix = let
       users = [ "root" config.fmf.user.name ] ++ cfg.additional-authorized-users
-        ++ (optional config.fmf.services.hydra.enable "hydra")
-        ++ (optional config.fmf.services.nixery.enable "nixery");
+        ++ (optional config.fmf.services.nix.hydra.enable "hydra")
+        ++ (optional config.fmf.services.nix.nixery.enable "nixery");
     in {
       package = cfg.package;
       registry.nixpkgs.to = lib.mkForce {
@@ -146,7 +146,7 @@ in {
       generateNixPathFromInputs = true;
       linkInputs = true;
     };
-    fmf.services.vault-agent.services.copyNETRC = {
+    fmf.services.identity.vault-agent.services.copyNETRC = {
       settings = {
         vault.address = cfg.vault-address;
         auto_auth = {

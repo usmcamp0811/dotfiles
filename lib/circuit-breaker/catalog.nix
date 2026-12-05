@@ -2,12 +2,12 @@
 #
 # The exporter must not turn hundreds of low-level systemd units into diagram
 # nodes, so a service is only reported when it is (a) listed here, or (b) an
-# `fmf.services.<name>` module that declares a network port. This file is the
+# `fmf.services.<category>.<directory>` module that declares a network port. This file is the
 # "classification mechanism" for (a): it maps a service name to a kind, default
 # ports, and optional health hints.
 #
 # Names are looked up in two namespaces:
-#   - `fmf.services.<name>`   (this repository's service modules)
+#   - `fmf.services.<category>.<directory>` (this repository's service modules)
 #   - `services.<name>`       (upstream NixOS), only when `upstream = true`
 #
 # Consumers can extend or override entries with the `extraCatalog` exporter

@@ -17,10 +17,10 @@ This flake now provides:
 
 ```nix
 {
-  fmf.services.wazuh-manager.enable = true;
+  fmf.services.security.wazuh-manager.enable = true;
 
   # On clients
-  fmf.services.wazuh-agent = {
+  fmf.services.security.wazuh-agent = {
     enable = true;
     managerAddress = "192.168.50.10";
   };
