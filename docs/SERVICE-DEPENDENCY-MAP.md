@@ -326,7 +326,7 @@ Services use systemd dependencies to start in correct order. However, for disast
    ```bash
    # On all hosts
    systemctl start vault-agent
-   systemctl start user-secrets
+   systemctl start 'user-secrets-*'   # one unit per user: user-secrets-<user>
 
    # On webb
    systemctl start netbird-server

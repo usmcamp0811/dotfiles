@@ -1,77 +1,96 @@
 ---
 type: NixOS Module
-title: User Secrets Service for NixOS
-description: The User Secrets Service is a NixOS module designed to securely fetch and manage user-specific secrets from HashiCorp's Vault.
+title: User secrets from Vault (fmf.services.identity.user-secrets)
+description: Renders per-user secrets from Vault into /var/lib/vault/users/<user>, re-fetches them on every switch, and deletes ones no longer configured.
 resource: ./default.nix
 tags: [services, user-secrets]
 ---
 
-# User Secrets Service for NixOS
+# User secrets from Vault
 
 ## Overview
 
-The User Secrets Service is a NixOS module designed to securely fetch and manage user-specific secrets from HashiCorp's Vault. It ensures that each user's secrets are stored in a dedicated location on the file system, accessible only to the respective user.
+`fmf.services.identity.user-secrets` fetches named fields from one Vault KV secret per user and writes
+each field to its own file in `/var/lib/vault/users/<user>/` (directory `0700`, files `0400`, owned by
+the user). Other modules read from there: the shell sources `passwords`, the SSH client uses
+`id_mldsa44_ed25519`, and the llama.cpp, Strata, opencode and Crystal Forge MCP clients read their API
+keys and tokens.
 
-## Features
-
-- **Securely Fetch Secrets**: Uses HashiCorp's Vault to securely fetch user secrets.
-- **User-Specific Storage**: Places each user's secrets in a dedicated directory, ensuring privacy and security.
-- **Configurable**: Easily specify which secrets to fetch for each user.
-
-## Prerequisites
-
-- A running instance of HashiCorp's Vault.
-- NixOS system configuration.
+This module is the only writer of `/var/lib/vault/users`, and it removes anything there that is not
+configured (see [Cleanup](#cleanup)). Do not put files there by hand.
 
 ## Configuration
 
-To integrate the User Secrets Service into your NixOS system configuration:
+```nix
+fmf.services.identity.vault-agent.enable = true;   # supplies the AppRole role-id / secret-id paths
 
-1. **Enable the Service**:
+fmf.services.identity.user-secrets = {
+  enable = true;
+  users.alice.files = [ "id_ed25519" "passwords" "kubeconfig" ];
+};
+```
 
-   ```nix
-   campground.services.user-secrets.enable = true;
-   ```
+Each name in `files` is a field of the Vault secret `<vault-path>/<user>` and becomes the file
+`/var/lib/vault/users/<user>/<name>`. With the defaults, `alice`'s fields are read from the KV v2 mount
+`secret/campground`, secret `users/alice`. Add a field without overwriting the others:
 
-2. **Specify Users and Their Secrets**:
+```bash
+vault kv patch -mount=secret/campground users/alice api_key=@./api_key   # patch, never put
+```
 
-   Define the users and the secrets you want to fetch for them:
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `enable` | `false` | Turn the module on. |
+| `users.<user>.files` | `{}` | The fields to render for each user. |
+| `vault-path` | `secret/campground/users` | Path of the per-user secrets; the user name is appended. |
+| `kvVersion` | `v2` | KV engine version (`v1` or `v2`). |
+| `vault-address`, `role-id`, `secret-id` | from `fmf.services.identity.vault-agent.settings.vault` | Vault address and AppRole credential files. |
 
-   ```nix
-   campground.services.user-secrets.users = {
-     johndoe = {
-       files = [ "api_key" "db_password" ];
-     };
-     // Add more users as needed
-   };
-   ```
+Field names cannot contain a period (`.`): the Vault template fails and the error is hard to trace.
 
-   Note: The strings in the `files` list correspond to the keys of the secrets in the user's KV store in Vault.
+## How it works
 
-3. **Vault Configuration**:
+For each user there are two units:
 
-   Ensure the Vault Agent is enabled and configured with the appropriate settings:
+1. `detsys-vaultAgent-user-secrets-<user>` runs a Vault Agent (AppRole login) that renders each field
+   into its private `/tmp/detsys-vault/<user>-<field>`. That `/tmp` is the agent's own (`PrivateTmp`), so
+   the rendered copies disappear when the agent stops.
+2. `user-secrets-<user>` (oneshot, joined to the agent's namespace) empties
+   `/var/lib/vault/users/<user>`, copies the rendered files in with the right owner and mode, then
+   restarts `home-manager-<user>` (if that unit exists) so anything Home Manager copies from there, such
+   as keys in `~/.ssh`, is refreshed too.
 
-   ```nix
-   campground.services.vault-agent = {
-     enable = true;
-     settings = {
-       vault = {
-         address = "https://your-vault-address.com";
-         role-id = "/path/to/role-id";
-         secret-id = "/path/to/secret-id";
-       };
-     };
-   };
-   ```
+The activation script `user-secrets-refresh` restarts both units on every `nixos-rebuild switch`, so a
+changed value in Vault is picked up on the next switch even when the configuration did not change. When
+a field changes in Vault while the agent is running, the agent restarts the copy service by itself.
 
-## How It Works
+## Cleanup
 
-1. The service uses the AppRole authentication method to securely communicate with Vault.
-2. For each user, the service fetches the specified secrets from Vault.
-3. The secrets are then stored in `/var/lib/vault/users/<username>` directory.
-4. Proper file permissions are set to ensure that only the respective user can access their secrets.
+The activation script `user-secrets-prune` runs at every switch and every boot. It does not need Vault
+or any unit, so it works when Vault is unreachable too. In `/var/lib/vault/users` it removes:
 
-## Limitations
+- a user's directory when that user is no longer in `users`, or when the module is turned off (then
+  everything there is removed);
+- a file that is no longer in its user's `files` list.
 
-- **File Names**: The file names (or secret keys) cannot contain periods (`.`). If they do, the service will fail, and the error might be challenging to diagnose.
+Each removal is logged as `user-secrets: removing <path> (...)`; check with
+`journalctl -b | grep 'user-secrets:'`. Symlinks are never followed, so nothing outside
+`/var/lib/vault/users` is deleted.
+
+What it does not remove:
+
+- copies made outside `/var/lib/vault/users`, for example the `~/.ssh` copies made by the Home Manager
+  `sshKeys` activation: delete those by hand;
+- the field in Vault: remove it with `vault kv patch` (or a new version without it).
+
+## Troubleshooting
+
+```bash
+systemctl status 'user-secrets-*' '*vaultAgent*user-secrets-*'
+journalctl -u 'detsys-vaultAgent-user-secrets-*' -b     # Vault login and template errors
+ls -l /var/lib/vault/users/<user>/
+sudo systemctl restart '*vaultAgent*user-secrets-<user>*' user-secrets-<user>.service   # fetch again now
+```
+
+The host's AppRole needs read access to `<vault-path>/<user>` (on KV v2:
+`secret/campground/data/users/<user>`); the generated `svc-user-secrets-<user>*` policies grant it.

@@ -8,6 +8,13 @@
 with lib;
 with lib.fmf; let
   cfg = config.fmf.services.identity.user-secrets;
+
+  root = "/var/lib/vault/users";
+  # What should exist under ${root}: nothing when the module is off.
+  wanted = if cfg.enable then cfg.users else {};
+  # A `case` pattern matching exactly these names ('' matches nothing real).
+  casePattern = names:
+    if names == [] then "''" else concatMapStringsSep "|" escapeShellArg names;
 in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
   options.fmf.services.identity.user-secrets = with types; {
     enable = mkEnableOption "user-secrets";
@@ -38,7 +45,42 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     };
   };
 
-  config = mkIf cfg.enable {
+  config = mkMerge [
+  {
+    # Clean up after removed secrets. Runs on every switch and boot, outside `mkIf cfg.enable`
+    # so it also clears everything once the module is turned off. Removes a user's directory
+    # when the user is no longer configured, and any file that is no longer in a user's
+    # `files` list (the copy service also does this, but only when it runs again).
+    # Symlinks are skipped, so nothing outside ${root} can be deleted through one.
+    system.activationScripts.user-secrets-prune.text = ''
+      if [ -d ${root} ] && [ ! -L ${root} ]; then
+        for dir in ${root}/*; do
+          [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+          user=''${dir##*/}
+          case "$user" in
+            ${casePattern (attrNames wanted)}) ;;
+            *)
+              echo "user-secrets: removing $dir (user no longer configured)"
+              rm -rf -- "$dir"
+              continue
+              ;;
+          esac
+          for file in "$dir"/*; do
+            [ -e "$file" ] || [ -L "$file" ] || continue
+            name=''${file##*/}
+            case "$user/$name" in
+              ${casePattern (concatLists (mapAttrsToList (user: s: map (f: "${user}/${f}") s.files) wanted))}) ;;
+              *)
+                echo "user-secrets: removing $file (secret no longer configured)"
+                rm -rf -- "$file"
+                ;;
+            esac
+          done
+        done
+      fi
+    '';
+  }
+  (mkIf cfg.enable {
     fmf.services.identity.vault-agent.services =
       lib.mapAttrs' (user: secrets: {
         name = "user-secrets-${user}";
@@ -103,5 +145,6 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         (lib.attrNames cfg.users)
       } 2>/dev/null || true
     '';
-  };
+  })
+  ];
 }
