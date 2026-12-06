@@ -84,6 +84,10 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
               lib.concatStringsSep " " secrets.files
             }; do cp /tmp/detsys-vault/${user}-$secret /var/lib/vault/users/${user}/$secret && chown ${user} /var/lib/vault/users/${user}/$secret && chmod 0400 /var/lib/vault/users/${user}/$secret; done'";
             Type = "oneshot";
+            # Home Manager's sshKeys activation copies these files into ~/.ssh. It ran during the switch,
+            # before this refresh finished, so run it again now that the files are fresh. "-": a host
+            # without home-manager for this user has no such unit, and that is not a failure.
+            ExecStartPost = "-${pkgs.systemd}/bin/systemctl restart --no-block home-manager-${user}.service";
           };
         };
       })
