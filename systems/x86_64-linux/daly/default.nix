@@ -142,7 +142,7 @@ with lib.fmf; {
       };
       identity.user-secrets = {
         enable = true;
-        users = {mcamp = {files = ["id_ed25519" "passwords"];};};
+        users = {mcamp = {files = ["id_ed25519" "id_mldsa44_ed25519" "passwords"];};};
       };
       # networking.wireguard = {
       #   enable = true;

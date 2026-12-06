@@ -43,7 +43,7 @@ in
       identity.user-secrets = {
         enable = true;
         users = {
-          mcamp = { files = [ "id_ed25519" "passwords" "kubeconfig" ]; };
+          mcamp = { files = [ "id_ed25519" "id_mldsa44_ed25519" "passwords" "kubeconfig" ]; };
         };
       };
       identity.vault-agent = {
