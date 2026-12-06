@@ -297,8 +297,14 @@ in with lib; rec {
         if containsDollar || containsNewline then
           assert lib.assertMsg (builtins.match "[a-zA-Z_][a-zA-Z0-9_-]*" name != null)
             "Invalid shell function alias name: ${name}";
+          # `function NAME {` rather than `NAME() {`: if an alias with this name already
+          # exists (another aliases file, a home-manager shellAlias), zsh and bash expand it
+          # in `NAME()` and fail with "parse error near `()'", which also stops the rest of
+          # the file from loading. After `function` the name is not alias-expanded. The
+          # unalias is needed too, because an alias is used before a function of the same name.
           ''
-          ${name}() {
+          unalias -- ${name} 2>/dev/null
+          function ${name} {
             ${value}
           }
         '' else
