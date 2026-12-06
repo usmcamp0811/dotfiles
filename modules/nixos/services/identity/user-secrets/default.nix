@@ -88,5 +88,16 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         };
       })
       cfg.users;
+
+    # Re-fetch every user's secrets on each `nixos-rebuild switch`, not only when the units change:
+    # restart each user's vault-agent sidecar (matched by glob, whatever its exact unit name) and the copy
+    # service, in one transaction so the copy runs after the agent. --no-block: activation does not wait
+    # on Vault. `|| true`: at boot systemd is not running yet and the units start normally anyway.
+    system.activationScripts.user-secrets-refresh = ''
+      ${pkgs.systemd}/bin/systemctl restart --no-block ${
+        lib.concatMapStringsSep " " (user: "'*vaultAgent*user-secrets-${user}*' user-secrets-${user}.service")
+        (lib.attrNames cfg.users)
+      } 2>/dev/null || true
+    '';
   };
 }
