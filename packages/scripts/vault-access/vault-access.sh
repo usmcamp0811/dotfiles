@@ -23,7 +23,7 @@ usage: vault-access [--check | --show HOST | --audit | --fix [--apply]] [options
   --mount PATH       KV v2 mount that vault-agent templates resolve under   (secret/campground)
   --flake REF        flake to evaluate                                      (git+file://<git root>)
   --hosts-dir DIR    directory with one sub-directory per host, relative to the git root
-                                                                            (systems/x86_64-linux)
+                                                                            (every systems/*-linux)
   --vault-dir DIR    where policies/ and generated/ live, relative to the git root
                                                                             (systems/x86_64-linux/vm-vault/vault)
   --jobs N           hosts evaluated in parallel                            (3)
@@ -55,7 +55,7 @@ since=""
 proxy_arg=""
 leases_glob="systems/x86_64-linux/blue-ridge/router/*-leases.nix"
 generated_leases="network/generated/leases.nix"
-hosts_dir="systems/x86_64-linux"
+hosts_dir=""
 vault_rel="systems/x86_64-linux/vm-vault/vault"
 
 while [ $# -gt 0 ]; do
@@ -404,7 +404,14 @@ fix() {
 if [ "$mode" = "audit" ]; then audit; exit $?; fi
 if [ "$mode" = "fix" ]; then fix; exit $?; fi
 
-mapfile -t hosts < <(find "$root/$hosts_dir" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+# Every architecture by default (systems/<arch>-linux/<host>; other systems/ dirs are image formats), the same set the flake's vault-access check
+# derives from (all nixosConfigurations); --hosts-dir limits it to one directory.
+if [ -n "$hosts_dir" ]; then
+  host_dirs=("$root/$hosts_dir")
+else
+  mapfile -t host_dirs < <(find "$root/systems" -mindepth 1 -maxdepth 1 -type d -name '*-linux' | sort)
+fi
+mapfile -t hosts < <(find "${host_dirs[@]}" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -u)
 
 mkdir -p "$work/json" "$work/out"
 

@@ -17,7 +17,7 @@ usage() {
 usage: fleet [--check | --show HOST] [options]
   --flake REF          flake to evaluate                                   (git+file://<git root>)
   --hosts-dir DIR      directory with one sub-directory per host, relative to the git root
-                                                                           (systems/x86_64-linux)
+                                                                           (every systems/*-linux)
   --out DIR            where the generated files go, relative to the git root
                                                                            (network/generated)
   --device-leases GLOB lease files of machines that are not hosts (iot, wifi, appliances), relative
@@ -31,7 +31,7 @@ jobs=2
 mode="write"
 flake=""
 show_host=""
-hosts_dir="systems/x86_64-linux"
+hosts_dir=""
 out_rel="network/generated"
 devices_glob="systems/x86_64-linux/blue-ridge/router/*-leases.nix"
 
@@ -54,7 +54,14 @@ flake="${flake:-git+file://$root}"
 out_dir="$root/$out_rel"
 lib_file="@LIB@"
 
-mapfile -t hosts < <(find "$root/$hosts_dir" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+# Every architecture by default (systems/<arch>-linux/<host>; other systems/ dirs are image formats), the same set the flake's fleet check derives
+# from (all nixosConfigurations); --hosts-dir limits it to one directory.
+if [ -n "$hosts_dir" ]; then
+  host_dirs=("$root/$hosts_dir")
+else
+  mapfile -t host_dirs < <(find "$root/systems" -mindepth 1 -maxdepth 1 -type d -name '*-linux' | sort)
+fi
+mapfile -t hosts < <(find "${host_dirs[@]}" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -u)
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
