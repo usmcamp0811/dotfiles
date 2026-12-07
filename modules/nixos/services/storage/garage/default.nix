@@ -580,8 +580,17 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     # it, and it re-applies on every boot after local filesystems (and
     # thus any separate data_dir mount) are up --
     # systemd-tmpfiles-setup.service runs after local-fs.target.
+    #
+    # Upstream also sets `StateDirectory = "garage"` when a path is under
+    # /var/lib/garage. If /var/lib/garage itself is not owned by the
+    # service user, systemd chowns the WHOLE tree (every object in
+    # data_dir) before exec'ing Garage, which over virtiofs hung for
+    # good. systemd skips that walk when the top directory is already
+    # owned correctly, so own it here too.
     systemd.tmpfiles.rules =
-      map (p: "d ${p} 0750 garage garage - -") garageOwnedPaths;
+      optional (any (p: hasPrefix "/var/lib/garage/" p) garageOwnedPaths)
+      "d /var/lib/garage 0755 garage garage - -"
+      ++ map (p: "d ${p} 0750 garage garage - -") garageOwnedPaths;
 
     systemd.services.garage.serviceConfig = {
       DynamicUser = false;
