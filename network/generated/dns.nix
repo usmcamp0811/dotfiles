@@ -3,6 +3,8 @@
 {
   "adguard" = "192.169.1.2";
   "adguard.lan-hosts.aicampground.com" = "192.169.1.2";
+  "agent" = "192.169.1.26";
+  "agent.lan-hosts.aicampground.com" = "192.169.1.26";
   "blue-ridge" = "192.169.1.1";
   "blue-ridge.lan-hosts.aicampground.com" = "192.169.1.1";
   "butler" = "192.169.1.101";
@@ -15,12 +17,16 @@
   "k8s-worker.lan-hosts.aicampground.com" = "192.169.1.51";
   "lan-traefik" = "192.169.1.21";
   "lan-traefik.lan-hosts.aicampground.com" = "192.169.1.21";
+  "nats" = "192.169.1.30";
+  "nats.lan-hosts.aicampground.com" = "192.169.1.30";
   "pub-traefik" = "192.169.1.20";
   "pub-traefik.lan-hosts.aicampground.com" = "192.169.1.20";
   "vault" = "192.169.1.10";
   "vault.lan-hosts.aicampground.com" = "192.169.1.10";
   "vm-adguard" = "192.169.1.2";
   "vm-adguard.lan-hosts.aicampground.com" = "192.169.1.2";
+  "vm-agent" = "192.169.1.26";
+  "vm-agent.lan-hosts.aicampground.com" = "192.169.1.26";
   "vm-gitea" = "192.169.1.40";
   "vm-gitea.lan-hosts.aicampground.com" = "192.169.1.40";
   "vm-k8s-control" = "192.169.1.50";
@@ -29,6 +35,8 @@
   "vm-k8s-worker.lan-hosts.aicampground.com" = "192.169.1.51";
   "vm-lan-traefik" = "192.169.1.21";
   "vm-lan-traefik.lan-hosts.aicampground.com" = "192.169.1.21";
+  "vm-nats" = "192.169.1.30";
+  "vm-nats.lan-hosts.aicampground.com" = "192.169.1.30";
   "vm-pub-traefik" = "192.169.1.20";
   "vm-pub-traefik.lan-hosts.aicampground.com" = "192.169.1.20";
   "vm-vault" = "192.169.1.10";

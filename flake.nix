@@ -110,8 +110,12 @@
       # ];
 
       systems.hosts = let
-        hostDir = ./systems/x86_64-linux;
-        hostNames = builtins.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir hostDir));
+        # Every architecture: a host's directory is systems/<arch>/<name> (names are unique across them).
+        hostDirs = lib.filter builtins.pathExists [./systems/x86_64-linux ./systems/aarch64-linux];
+        dirsOf = dir: map (name: {inherit name dir;}) (builtins.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir)));
+        hostEntries = lib.concatMap dirsOf hostDirs;
+        hostNames = map (e: e.name) hostEntries;
+        hostDirOf = lib.listToAttrs (map (e: lib.nameValuePair e.name e.dir) hostEntries);
         # Per-host extra modules
         extra = with inputs; {
           blue-ridge = [disko.nixosModules.disko];
@@ -125,9 +129,9 @@
         # shares and store layout) and attachment.nix (network attachment). See docs/HOST-MODEL.md.
         record = name:
           builtins.filter builtins.pathExists [
-            (hostDir + "/${name}/host.nix")
-            (hostDir + "/${name}/storage.nix")
-            (hostDir + "/${name}/attachment.nix")
+            (hostDirOf.${name} + "/${name}/host.nix")
+            (hostDirOf.${name} + "/${name}/storage.nix")
+            (hostDirOf.${name} + "/${name}/attachment.nix")
           ];
       in
         lib.genAttrs hostNames (name: {

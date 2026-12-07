@@ -41,8 +41,8 @@ with lib.fmf; let
         mkOpt (types.nullOr types.path) null "The file for Vault to template.";
       permissions = mkOpt types.str "0400" "The octal mode of this file.";
       change-action =
-        mkOpt (types.nullOr (types.enum [ "restart" "stop" "none" ])) null
-          "The action to take when secrets change.";
+        mkOpt (types.nullOr (types.enum [ "restart" "reload" "stop" "none" ])) null
+          "The action to take when secrets change (reload: systemctl try-reload-or-restart).";
       path = mkOption {
         readOnly = true;
         type = types.str;
@@ -88,8 +88,8 @@ with lib.fmf; let
 
         file = {
           change-action =
-            mkOpt (types.enum [ "restart" "stop" "none" ]) "restart"
-              "The action to take when secrets change.";
+            mkOpt (types.enum [ "restart" "reload" "stop" "none" ]) "restart"
+              "The action to take when secrets change (reload: systemctl try-reload-or-restart).";
           files = mkOption {
             description = "Secret files to template.";
             default = { };

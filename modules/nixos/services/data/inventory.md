@@ -13,5 +13,6 @@ description: Source directory names for pipeline, streaming, computation, and no
 - `jupyterlab`
 - `kafka-connect`
 - `karapace`
+- `nats`
 - `spark`
 - `zookeeper`

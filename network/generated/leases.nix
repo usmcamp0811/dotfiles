@@ -7,6 +7,8 @@
     {mac = "02:00:00:00:00:11"; ip = "192.169.1.11"; hostname = "websites";}
     {mac = "02:00:00:00:00:20"; ip = "192.169.1.20"; hostname = "pub-traefik";}
     {mac = "02:00:00:00:00:21"; ip = "192.169.1.21"; hostname = "lan-traefik";}
+    {mac = "02:00:00:00:00:26"; ip = "192.169.1.26"; hostname = "agent";}
+    {mac = "02:00:00:00:00:52"; ip = "192.169.1.30"; hostname = "nats";}
     {mac = "02:00:00:00:00:40"; ip = "192.169.1.40"; hostname = "gitea";}
     {mac = "02:00:00:00:00:50"; ip = "192.169.1.50"; hostname = "k8s-control";}
     {mac = "02:00:00:00:00:51"; ip = "192.169.1.51"; hostname = "k8s-worker";}

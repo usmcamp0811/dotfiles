@@ -4,6 +4,7 @@
 {...}: {
   fmf.host = {
     kind = "microvm";
+    lifecycle = "standby";
     network = {
       derive = true;
       interfaces = {
