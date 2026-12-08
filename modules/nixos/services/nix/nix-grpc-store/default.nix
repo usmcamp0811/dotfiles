@@ -414,6 +414,13 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
 
     # ---- farm client (this host sends builds to the farm) ------------------
     (mkIf cfg.client.useFarm {
+      # A system this host sends to the farm is never built here under binfmt emulation: with it in
+      # extra-platforms Nix may build it locally (Crystal Forge's builds on reckless did), and emulated
+      # test suites fail (cf-agent's spawn tests, nix-grpc-store's timing test). Without it, Nix can
+      # only hand those builds to the farm, i.e. its native builders. qemu stays for running binaries.
+      boot.binfmt.addEmulatedSystemsToNixSandbox =
+        mkIf (any (s: elem s cfg.client.systems) config.boot.binfmt.emulatedSystems) (mkDefault false);
+
       # remote-builders also sets this (to hasBuilders); force it on.
       nix.distributedBuilds = mkForce true;
       nix.buildMachines =
