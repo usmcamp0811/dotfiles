@@ -241,14 +241,18 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         '';
 
       systems =
-        mkOpt (listOf str) ["x86_64-linux"]
-        "Systems to send to the farm (one build machine entry per system).";
+        mkOpt (listOf str) ["x86_64-linux" "aarch64-linux"]
+        "Systems to send to the farm (one build machine entry per system). aarch64-linux goes to the farm's native ARM64 builders: builder nodes never take it under emulation (see node).";
 
       maxJobs = mkOpt int 32 "Concurrent builds Nix may send to the farm.";
 
       supportedFeatures =
         mkOpt (listOf str) ["big-parallel" "kvm" "nixos-test"]
-        "Features advertised for the farm build machines.";
+        "Features advertised for the farm build machines (systems without a systemFeatures entry).";
+
+      systemFeatures =
+        mkOpt (attrsOf (listOf str)) {"aarch64-linux" = ["big-parallel"];}
+        "Per-system features, replacing supportedFeatures for that system. ARM64 defaults to big-parallel only: no KVM or NixOS VM tests until an ARM64 builder is verified for them.";
     };
 
     node = {
@@ -417,7 +421,8 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
           hostName = "grpc://${cfg.farm.address}?system=${system}&ca-cert=${certDir}/ca.crt&client-cert=${certDir}/client.crt&client-key=${certDir}/client.key";
           protocol = null;
           inherit system;
-          inherit (cfg.client) supportedFeatures maxJobs;
+          inherit (cfg.client) maxJobs;
+          supportedFeatures = cfg.client.systemFeatures.${system} or cfg.client.supportedFeatures;
         })
         cfg.client.systems;
     })
@@ -436,6 +441,12 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       ];
 
       networking.firewall.allowedTCPPorts = optional cfg.node.openFirewall cfg.node.port;
+
+      # A builder advertises its system plus Nix's extra-platforms, and boot.binfmt.emulatedSystems
+      # adds the emulated ones there: the node would then take the farm's foreign-arch jobs under
+      # qemu (slow, and too slow for timing-sensitive tests such as this package's own). Keep qemu
+      # registered for running binaries, but out of Nix, so only native builders get those jobs.
+      boot.binfmt.addEmulatedSystemsToNixSandbox = mkIf (elem "builder" cfg.node.roles) (mkDefault false);
 
       services.nix-grpc-daemon = {
         enable = true;
