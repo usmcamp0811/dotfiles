@@ -126,6 +126,35 @@ with lib.fmf; let
     nats-server -c "$d/nats.conf" -t
     cp ${staticConf} $out
   '';
+
+  # `nats` with the server, user, password and CA filled in. The password and CA are read from Vault
+  # with the caller's own token (VAULT_TOKEN or ~/.vault-token) on each run and handed to natscli
+  # through its environment variables, so they are in neither the Nix store, a file, nor `ps`.
+  # Anything set already (NATS_URL, NATS_USER, NATS_PASSWORD, NATS_CA) or any flag wins.
+  natsClient = pkgs.writeShellApplication {
+    name = "nats";
+    runtimeInputs = [pkgs.vault-bin pkgs.coreutils pkgs.findutils];
+    text = ''
+      export VAULT_ADDR="''${VAULT_ADDR:-${cfg.vault-address}}"
+      if [ -z "''${NATS_CA:-}" ]; then
+        dir="''${XDG_RUNTIME_DIR:-/tmp}/nats-cli-$(id -u)"
+        [ -d "$dir" ] || mkdir -m 0700 "$dir"
+        NATS_CA="$dir/ca.pem"
+        # The CA is public; re-read it once a day.
+        if [ ! -s "$NATS_CA" ] || [ -n "$(find "$NATS_CA" -mmin +1440)" ]; then
+          vault read -field=certificate ${pkiMount}/cert/ca > "$NATS_CA.new"
+          mv -f "$NATS_CA.new" "$NATS_CA"
+        fi
+      fi
+      if [ -z "''${NATS_PASSWORD:-}" ]; then
+        NATS_PASSWORD="$(vault kv get -field=${cfg.client.passwordField} ${cfg.vault-path})"
+      fi
+      export NATS_CA NATS_PASSWORD
+      export NATS_URL="''${NATS_URL:-${cfg.client.url}}"
+      export NATS_USER="''${NATS_USER:-${cfg.client.user}}"
+      exec ${pkgs.natscli}/bin/nats "$@"
+    '';
+  };
 in
   (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     options.fmf.services.data.nats = with types; {
@@ -171,91 +200,107 @@ in
       role-id = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.role-id or "/var/lib/vault/nats/role-id") "Absolute path to the Vault AppRole role-id file.";
       secret-id = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.secret-id or "/var/lib/vault/nats/secret-id") "Absolute path to the Vault AppRole secret-id file.";
       vault-address = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.address or "https://vault.lan.aicampground.com") "Vault server address.";
+
+      client = {
+        enable = mkEnableOption "a `nats` command preconfigured for this NATS server (password and CA read from Vault with the caller's own token on every run; nothing secret on disk)";
+        url = mkOption {
+          type = str;
+          example = "tls://nats.lan.example.com:4222";
+          description = "Server URL the command connects to.";
+        };
+        user = mkOpt str "admin" "NATS user the command logs in as.";
+        passwordField = mkOpt str "${cfg.client.user}_password" "Field of the Vault KV secret (vault-path) holding that user's password.";
+      };
     };
 
-    config = mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = cfg.users != {};
-          message = "fmf.services.data.nats.users must list at least one user.";
-        }
-        {
-          assertion = config.fmf.services.identity.vault-agent.enable;
-          message = "fmf.services.data.nats needs fmf.services.identity.vault-agent.enable = true (certificate and passwords come from Vault).";
-        }
-      ];
-
-      services.nats = {
-        enable = true;
-        jetstream = true;
-        serverName = config.networking.hostName;
-        inherit (cfg) port dataDir;
-        settings =
-          recursiveUpdate {
-            jetstream = {
-              max_memory_store = cfg.jetstream.maxMemory;
-              max_file_store = cfg.jetstream.maxFile;
-            };
-            tls = {
-              cert_file = "${runDir}/server.crt";
-              key_file = "${runDir}/server.key";
-              timeout = 2;
-            };
+    config = mkMerge [
+      (mkIf cfg.client.enable {
+        environment.systemPackages = [natsClient];
+      })
+      (mkIf cfg.enable {
+        assertions = [
+          {
+            assertion = cfg.users != {};
+            message = "fmf.services.data.nats.users must list at least one user.";
           }
-          cfg.settings;
-      };
+          {
+            assertion = config.fmf.services.identity.vault-agent.enable;
+            message = "fmf.services.data.nats needs fmf.services.identity.vault-agent.enable = true (certificate and passwords come from Vault).";
+          }
+        ];
 
-      systemd.services.nats = {
-        # Ordered after the files exist; the sidecar is what renders them.
-        unitConfig.RequiresMountsFor = [cfg.dataDir];
-        serviceConfig = {
-          RuntimeDirectory = "nats";
-          RuntimeDirectoryMode = "0700";
-          ExecStartPre = ["${prepare}"];
-          ExecStart = mkForce "${pkgs.nats-server}/bin/nats-server -c ${runDir}/nats.conf";
-          # A renewed certificate or changed users: rebuild the files, then let nats-server re-read them.
-          ExecReload = mkForce ["${prepare}" "${pkgs.coreutils}/bin/kill -HUP $MAINPID"];
-          # vault-agent's sidecar shares this unit's /tmp; keep the user namespace the host's so the
-          # files it chowns to nats are nats here too.
-          PrivateUsers = mkForce false;
-        };
-      };
-
-      networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];
-
-      fmf.services.identity.vault-agent.services.nats = {
-        settings = {
-          vault.address = cfg.vault-address;
-          auto_auth.method = [
-            {
-              type = "approle";
-              config = {
-                role_id_file_path = cfg.role-id;
-                secret_id_file_path = cfg.secret-id;
-                remove_secret_id_file_after_reading = false;
+        services.nats = {
+          enable = true;
+          jetstream = true;
+          serverName = config.networking.hostName;
+          inherit (cfg) port dataDir;
+          settings =
+            recursiveUpdate {
+              jetstream = {
+                max_memory_store = cfg.jetstream.maxMemory;
+                max_file_store = cfg.jetstream.maxFile;
+              };
+              tls = {
+                cert_file = "${runDir}/server.crt";
+                key_file = "${runDir}/server.key";
+                timeout = 2;
               };
             }
-          ];
+            cfg.settings;
         };
-        secrets.file = {
-          change-action = "reload";
-          files = {
-            "tls.pem" = {
-              text = tlsTemplate;
-              permissions = "0400";
-            };
-            "ca.pem" = {
-              text = ''
-                {{ with secret "${pkiMount}/cert/ca" }}{{ .Data.certificate }}{{ end }}
-              '';
-              permissions = "0400";
-            };
-            "auth.conf" = {
-              text = authTemplate;
-              permissions = "0400";
+
+        systemd.services.nats = {
+          # Ordered after the files exist; the sidecar is what renders them.
+          unitConfig.RequiresMountsFor = [cfg.dataDir];
+          serviceConfig = {
+            RuntimeDirectory = "nats";
+            RuntimeDirectoryMode = "0700";
+            ExecStartPre = ["${prepare}"];
+            ExecStart = mkForce "${pkgs.nats-server}/bin/nats-server -c ${runDir}/nats.conf";
+            # A renewed certificate or changed users: rebuild the files, then let nats-server re-read them.
+            ExecReload = mkForce ["${prepare}" "${pkgs.coreutils}/bin/kill -HUP $MAINPID"];
+            # vault-agent's sidecar shares this unit's /tmp; keep the user namespace the host's so the
+            # files it chowns to nats are nats here too.
+            PrivateUsers = mkForce false;
+          };
+        };
+
+        networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];
+
+        fmf.services.identity.vault-agent.services.nats = {
+          settings = {
+            vault.address = cfg.vault-address;
+            auto_auth.method = [
+              {
+                type = "approle";
+                config = {
+                  role_id_file_path = cfg.role-id;
+                  secret_id_file_path = cfg.secret-id;
+                  remove_secret_id_file_after_reading = false;
+                };
+              }
+            ];
+          };
+          secrets.file = {
+            change-action = "reload";
+            files = {
+              "tls.pem" = {
+                text = tlsTemplate;
+                permissions = "0400";
+              };
+              "ca.pem" = {
+                text = ''
+                  {{ with secret "${pkiMount}/cert/ca" }}{{ .Data.certificate }}{{ end }}
+                '';
+                permissions = "0400";
+              };
+              "auth.conf" = {
+                text = authTemplate;
+                permissions = "0400";
+              };
             };
           };
         };
-      };
-    };
+      })
+    ];
   }

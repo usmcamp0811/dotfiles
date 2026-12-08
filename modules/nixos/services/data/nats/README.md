@@ -81,6 +81,24 @@ nats --server tls://nats.lan.example.com:4222 --tlsca nats-ca.pem \
   --user admin --password "$(vault kv get -field=admin_password secret/campground/nats)" account info
 ```
 
+### Preconfigured `nats` command
+
+On any host where you have a Vault token:
+
+```nix
+fmf.services.data.nats.client = {
+  enable = true;
+  url = "tls://nats.lan.example.com:4222";
+  # user = "admin";   # password from vault-path, field <user>_password
+};
+```
+
+`nats` then runs natscli with the server, user, password and CA filled in: `nats account info`,
+`nats stream ls`, `nats pub foo bar`. The password and CA are read from Vault with your own token on
+each run (the CA is cached for a day under `$XDG_RUNTIME_DIR`) and passed through natscli's
+environment variables, so nothing secret is written to disk or shown in `ps`. Set `NATS_URL`,
+`NATS_USER`, `NATS_PASSWORD` or `NATS_CA` (or pass flags) to override any of them.
+
 ## Checks on the host
 
 ```bash
