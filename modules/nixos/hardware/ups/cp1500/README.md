@@ -12,6 +12,10 @@ tags: [hardware, ups, cp1500]
 and product IDs, including the **PR1500LCDRT2U, USB `0764:0601`**. The `cp1500`
 option name is historical; it does not restrict the driver to that model.
 
+**For a clean shutdown of one or more hosts on a power failure, use
+[`fmf.hardware.ups.fleet`](../fleet/README.md) instead.** This module only watches
+one UPS and runs your scripts; a host cannot use both.
+
 The module uses NixOS's native Network UPS Tools (`usbhid-ups` + `upsd`) and a
 small read-only status poller. There is one driver for the device, not competing
 USB readers. **No automatic shutdown/reboot or UPS power-cut policy is enabled.**
