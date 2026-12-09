@@ -119,8 +119,13 @@ in {
           vm = lib.mkOption { type = lib.types.str; };
           family = lib.mkOption { type = lib.types.enum ["ip" "ip6"]; default = "ip"; };
           destination = lib.mkOption {
-            type = lib.types.strMatching "[0-9a-fA-F.:]+";
-            description = "Literal destination address (no subnet or nft expression).";
+            type = lib.types.strMatching "[0-9a-fA-F.:]+(/[0-9]{1,3})?";
+            description = ''
+              Destination address, or prefix in CIDR notation (no other nft expression).
+              A wide prefix such as `0.0.0.0/0` lets the guest reach every address on these
+              ports, including fleet hosts; only use it when another layer (for example a
+              bridge egress filter) still blocks the private ranges for that guest.
+            '';
           };
           ports = lib.mkOption { type = lib.types.listOf lib.types.port; default = [22]; };
           reason = lib.mkOption { type = lib.types.nonEmptyStr; };

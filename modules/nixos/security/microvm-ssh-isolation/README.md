@@ -64,8 +64,13 @@ fmf.security.microvm-ssh-isolation = {
 ```
 
 No addresses, VM names, or exceptions are built into the modules. Each exception
-identifies a declared guest's host-side TAPs and a literal destination, not a
-spoofable source address. `family` defaults to `ip`; use `ip6` for IPv6.
+identifies a declared guest's host-side TAPs and a destination address or CIDR
+prefix, not a spoofable source address. `family` defaults to `ip`; use `ip6` for IPv6.
+
+A prefix like `0.0.0.0/0` gives that guest SSH to everything, fleet hosts
+included, as far as this module is concerned. Use it only when another filter
+still blocks the private ranges for the guest (for example, outbound SSH to the
+internet for a sandbox VM whose bridge egress filter drops the LAN).
 
 ## Requirements and limits
 

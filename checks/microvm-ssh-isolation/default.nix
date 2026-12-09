@@ -56,7 +56,11 @@
         enable = true;
         dockerBridgeInterfaces = ["br-test"];
         sshPorts = [22 2222];
-        exceptions = [{vm = "vm-vault"; destination = "192.168.50.1"; reason = "Vault recovery";}];
+        exceptions = [
+          {vm = "vm-vault"; destination = "192.168.50.1"; reason = "Vault recovery";}
+          # A CIDR prefix: covers the peer (.6), not the other guest (.4).
+          {vm = "vm-vault"; destination = "192.168.50.6/31"; reason = "Prefix exception";}
+        ];
       };
       # Exercise composition with the effective NixOS nft firewall as well as
       # a separately managed inet table (the router uses that arrangement).
@@ -201,6 +205,9 @@
         connect("vault", "fd08::1", 22, False)
         connect("vault", "192.168.50.1", 2222, False)
         connect("vault", "192.168.50.4", 22, False)
+        # Prefix exception: inside the prefix allowed, for this guest only.
+        connect("vault", "192.168.50.6", 22, True)
+        connect("third", "192.168.50.6", 22, False)
         # Move Vault's address to the hostile guest for a complete spoofed
         # handshake attempt (avoids conflicting ARP and tests actual transport).
         host.succeed("ip -n vault addr del 192.168.50.3/24 dev eth0; ip -n other addr add 192.168.50.3/24 dev eth0")
