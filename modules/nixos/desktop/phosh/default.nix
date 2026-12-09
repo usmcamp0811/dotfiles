@@ -1,0 +1,63 @@
+{ config
+, lib
+, pkgs
+, ...
+}:
+let
+  cfg = config.fmf.desktop.phosh;
+  session = pkgs.writeShellScript "start-phosh" ''
+    export XDG_CURRENT_DESKTOP=Phosh:GNOME
+    export XDG_SESSION_DESKTOP=phosh
+    export XDG_SESSION_TYPE=wayland
+    exec ${lib.getExe config.services.desktopManager.phosh.package}
+  '';
+in
+{
+  options.fmf.desktop.phosh.enable = lib.mkEnableOption "the Phosh mobile Wayland desktop";
+
+  config = lib.mkIf cfg.enable {
+    services.desktopManager.phosh.enable = true;
+    # The pinned NixOS module otherwise starts an unauthenticated session on tty1.
+    # Reuse its session package, Phoc configuration, portals, PAM and OSK.
+    systemd.services.phosh = {
+      enable = false;
+      # NixOS evaluates serviceConfig even for disabled units. Discard the
+      # upstream ExecStart and credentials instead of assigning an autologin user.
+      serviceConfig = lib.mkForce { };
+    };
+    services.displayManager.defaultSession = "phosh";
+    services.greetd = {
+      enable = true;
+      useTextGreeter = true;
+      settings.default_session.command = "${lib.getExe pkgs.tuigreet} --cmd ${session}";
+    };
+
+    # Phosh uses GNOME session infrastructure, but not the GNOME desktop or
+    # the GNOME core bundles (remote desktop, media sharing, indexing, etc.).
+    services.gnome = {
+      core-shell.enable = lib.mkForce false;
+      core-os-services.enable = lib.mkForce false;
+      glib-networking.enable = true;
+      gnome-keyring.enable = true;
+      gnome-settings-daemon.enable = true;
+    };
+    systemd.packages = [ pkgs.gnome-session ];
+    environment.systemPackages = [ pkgs.adwaita-icon-theme pkgs.phosh-mobile-settings pkgs.wlr-randr ];
+
+    hardware.graphics.enable = lib.mkDefault true;
+    hardware.bluetooth.enable = lib.mkDefault true;
+    i18n.inputMethod.enable = true;
+    programs.dconf.enable = true;
+    services.upower.enable = lib.mkDefault true;
+    security.polkit.enable = true;
+    security.rtkit.enable = true;
+    # greetd includes login's PAM stack, which the keyring module configures.
+    services.pipewire = {
+      enable = lib.mkDefault true;
+      alsa.enable = lib.mkDefault true;
+      pulse.enable = lib.mkDefault true;
+    };
+    fmf.hardware.networking.enable = lib.mkDefault true;
+    networking.modemmanager.enable = lib.mkOverride 900 false;
+  };
+}

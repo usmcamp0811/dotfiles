@@ -1,0 +1,56 @@
+---
+type: Guide
+title: Mobile NixOS with Phosh
+description: Configure a mobile Wayland endpoint, preserve user data, and optionally run Android applications.
+tags: [mobile, phosh, waydroid]
+---
+
+# Mobile NixOS with Phosh
+
+Use the mobile archetype for a touch-first Wayland session, including on a development board with only a monitor, keyboard and mouse. It does not select a kernel, bootloader, device tree, user, disk layout, VPN, fleet agent, or builder. It does not use `suites.common` or the desktop and laptop suites.
+
+In a host that imports the FMF NixOS modules, add:
+
+```nix
+{
+  fmf.archetypes.mobile = {
+    enable = true;
+    desktop = "phosh";
+  };
+}
+```
+
+Do not also enable a different desktop or login manager. `fmf.desktop.phosh.enable = true;` selects just the session; `fmf.suites.mobile-apps.enable = true;` selects just the applications. To use the archetype without the application suite, set `fmf.suites.mobile-apps.enable = false;`.
+
+Phosh provides the app grid, lock screen, notifications and quick settings. The pinned NixOS Phosh module supplies Phoc, Stevia (the on-screen keyboard), IBus, feedbackd, portals and Phosh PAM. FMF replaces the upstream automatic tty1 session with greetd and a keyboard-operated tuigreet prompt. Set up a local Unix password at runtime for login and locking; do not enable autologin or use a public default password. GNOME session infrastructure and schemas are dependencies, but GNOME Desktop and GDM are not enabled. PAM/logind manage seat access; do not add users to `input` or `video` for normal operation. Phosh uses GNOME Keyring/Secret Service, NetworkManager, BlueZ and PipeWire. The existing FMF audio module is not enabled: its desktop HDMI/HDA and idle-power overrides are inappropriate as mobile defaults.
+
+Use Phosh Mobile Settings for shell preferences and quick settings for rotation. From the session, `wlr-randr` lists connector names and modes. Persist board-specific display settings using `services.desktopManager.phosh.phocConfig.outputs.<connector>.scale` and `.rotate`; for rotation the option accepts strings such as `"90"`. Test before committing fixed values. Touchscreens use the kernel input stack and Phoc; no touch hardware is required.
+
+The suite includes Authenticator, Web (Epiphany), Contacts, Calendar, Maps, Clocks, Calculator, Files (Nautilus), Text Editor, Console (via the FMF terminal module), Secrets (KeePass-compatible), Loupe, Amberol, Podcasts and NewsFlash. These are available in pinned nixpkgs ARM64 metadata; actual narrow-screen layout and graphics performance need a device test. Maps works for manual map browsing; turn-by-turn and live positioning are not promised. GNOME Online Accounts and Evolution Data Server provide optional account and contact/calendar integration. Snapshot is available on ARM64, but install it only on hosts with a tested camera pipeline. Choose a different terminal via `fmf.desktop.addons.term.pkg`; the suite does not replace the shell or Home Manager editor setup.
+
+## Authentication and persistence
+
+Authenticator 4.6.2 supports encrypted and plaintext Aegis imports ([GNOME release information](https://apps.gnome.org/Authenticator/)). Test encrypted import first with throwaway TOTP accounts. In Aegis, create a password-encrypted vault export (with a password slot, not biometric-only protection). Copy it to private storage on the device. In Authenticator, open Preferences, Backup/Restore, choose the Aegis restore format, select the file and enter the export password when prompted. Compare codes for test accounts with both clocks synchronized. Log out and reboot to verify the keyring unlocks and the accounts survive. Keep the original vault and recovery method until verification; do not export plaintext just to bypass a failed import. A real migration is a separate operator action.
+
+Nix declares the applications, not their contents. Keep the user's home on encrypted persistent storage, including the keyrings (`$XDG_DATA_HOME/keyrings`, normally `~/.local/share/keyrings`), Authenticator's local database and other app data under XDG data/config directories. Keep a Secrets database and any temporary exports on private encrypted storage; keep encrypted backups separately and test restore. Do not put credentials, exports or recovery codes in any Git checkout, Nix expression, input, store path or binary cache. Use the site's existing secret management for machine credentials; it is not a substitute for the user's local keyring. On ephemeral-root devices also persist Bluetooth pairing state and any mutable NetworkManager profiles you intend to retain.
+
+## Optional Android compatibility
+
+`fmf.services.virtualization.waydroid.enable = true;` selects the stock NixOS Waydroid module independently of the mobile archetype. It enables LXC, adds `psi=1` and trusts `waydroid0` in the host firewall. Review that trust and the bridge's DHCP, DNS, NAT and routing in the context of any VPN. Android runs in a container sharing the Linux kernel; do not treat it like a separate VM.
+
+The stock module requires Binder IPC, BinderFS and memfd, plus a kernel with user namespace support. Verify the **running** kernel and Binder devices before enabling. Use an ARM64 Android system/vendor image pair (vanilla first) and a usable Wayland session. DRM render nodes do not by themselves prove Android gralloc/EGL compatibility; confirm rendering and fall back to a supported software rendering path only after diagnosing GPU issues. Persist `/var/lib/waydroid` and the user's `~/.local/share/waydroid` on encrypted storage; initialization and Android updates are mutable operations, outside Nix. After deploying an enabled configuration on a compatible device, initialize and start it:
+
+```sh
+sudo waydroid init
+sudo systemctl start waydroid-container
+# As the logged-in Wayland user, not root:
+waydroid session start
+```
+
+In another session terminal, run `waydroid show-full-ui`. Test an app with non-sensitive data before relying on Android persistence or connectivity.
+
+## Phone hardware and recovery
+
+For a future Fairphone, first validate the model-specific boot chain, kernel/device tree, firmware, DRM/KMS, touchscreen and encrypted storage. Replace the host's hardware definition, not the archetype. Select features separately: `networking.modemmanager.enable` and NetworkManager profiles for mobile broadband, GNOME Calls and Chatty for telephony/SMS, `services.mmsd` where a carrier needs MMS, geoclue or gpsd for positioning, libcamera and Snapshot for supported cameras, and `hardware.sensor.iio.enable` for accelerometer-driven rotation. UPower and feedbackd can be useful without a battery or vibration motor; power profiles, suspend/resume, audio routing and modem wake must be qualified on the actual phone. Do not copy site-specific auto-unlock, builders or server workloads to a phone by default. The current login prompt needs a keyboard; a phone without one needs a tested touch-capable greeter before deployment.
+
+If the session fails, use Ctrl+Alt+F2 and log in, or use existing SSH access. Inspect `journalctl -b -u greetd` and `journalctl --user -b`. From a recovery console, stop greetd with `sudo systemctl stop greetd` if necessary. For a failed test activation, reboot to the unchanged default generation; after a persistent activation, boot the previous generation or run `sudo nixos-rebuild switch --rollback`. Rollback does not revert mutable user data.
