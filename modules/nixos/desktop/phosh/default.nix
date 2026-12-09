@@ -9,6 +9,8 @@ let
     export XDG_CURRENT_DESKTOP=Phosh:GNOME
     export XDG_SESSION_DESKTOP=phosh
     export XDG_SESSION_TYPE=wayland
+    # Phosh passes this command to Phoc, whose session PATH need not include it.
+    export PHOSH_SESSION_BIN=${pkgs.gnome-session}/bin/gnome-session
     exec ${lib.getExe config.services.desktopManager.phosh.package}
   '';
 in
