@@ -72,15 +72,19 @@ nix run .#campground      # the documentation site, offline, in your browser
 
 ## Repository agent skills
 
-[AGENTS.md](AGENTS.md) lists the repository rules and task-specific skills.
-The skills live in `.agents/skills/<name>/SKILL.md`, outside the published OKF
-bundles. Keep system behavior in the existing docs and link to it from the
-skills. Claude imports the guide through `CLAUDE.md`; use the guide's direct
-links in clients that do not discover `.agents/skills/`.
+[AGENTS.md](AGENTS.md) lists the repository rules and the agent skills, such
+as adding a system, a MicroVM, a user, a module, or Vault access. Each skill
+in `.agents/skills/<name>/SKILL.md` is a short procedure derived from one or
+more OKF documents in `docs/`, which stay the source of truth. Skills sit
+outside the published OKF bundles. When a documented procedure changes,
+update the document, then the skill that links to it. Claude imports the
+guide through `CLAUDE.md`; use the guide's direct links in clients that do
+not discover `.agents/skills/`.
 
-To add a skill, create a folder with a unique `fmf-` name, use that name and
-a task-specific `description` in the YAML frontmatter, and add a row to the
-guide. From this checkout, run `opencode debug skill --pure` and look for the
+To add a skill, first make sure the procedure is documented in `docs/`.
+Create a folder with a unique `fmf-` name, use that name and a task-specific
+`description` in the YAML frontmatter, link the steps to the document, and
+add a row (with its source document) to the guide. From this checkout, run `opencode debug skill --pure` and look for the
 new name and its path under this repository. Restart OpenCode after editing a
 skill. If discovery fails, check the folder, filename (`SKILL.md`), and
 frontmatter, then use the direct link in the guide.
