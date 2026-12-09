@@ -70,6 +70,21 @@ cd dotfiles
 nix run .#campground      # the documentation site, offline, in your browser
 ```
 
+## Repository agent skills
+
+[AGENTS.md](AGENTS.md) lists the repository rules and task-specific skills.
+The skills live in `.agents/skills/<name>/SKILL.md`, outside the published OKF
+bundles. Keep system behavior in the existing docs and link to it from the
+skills. Claude imports the guide through `CLAUDE.md`; use the guide's direct
+links in clients that do not discover `.agents/skills/`.
+
+To add a skill, create a folder with a unique `fmf-` name, use that name and
+a task-specific `description` in the YAML frontmatter, and add a row to the
+guide. From this checkout, run `opencode debug skill --pure` and look for the
+new name and its path under this repository. Restart OpenCode after editing a
+skill. If discovery fails, check the folder, filename (`SKILL.md`), and
+frontmatter, then use the direct link in the guide.
+
 ## Features
 
 Here's an overview of what my Nix configuration offers:
