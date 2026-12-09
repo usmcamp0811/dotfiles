@@ -2,7 +2,26 @@
 , lib
 , pkgs
 , ...
-}: {
+}:
+let
+  # Backport PyKCS11 3c1bec64 (SWIG 4.5 removed the PyInt_FromLong alias).
+  # Keep the workaround local to Secrets and only for the affected release.
+  secrets = pkgs.gnome-secrets.overridePythonAttrs (old: {
+    dependencies = map
+      (dep:
+        if (dep.pname or null) == "pykcs11" && dep.version == "1.5.18" then
+          dep.overridePythonAttrs
+            (attrs: {
+              postPatch = (attrs.postPatch or "") + ''
+                substituteInPlace src/pykcs11.i \
+                  --replace-fail 'PyInt_FromLong' 'PyLong_FromLong'
+              '';
+            })
+        else dep)
+      old.dependencies;
+  });
+in
+{
   options.fmf.suites.mobile-apps.enable = lib.mkEnableOption "the adaptive mobile application suite";
 
   config = lib.mkIf config.fmf.suites.mobile-apps.enable {
@@ -29,7 +48,7 @@
       gnome-calculator
       nautilus
       gnome-text-editor
-      gnome-secrets
+      secrets
       loupe
       amberol
       gnome-podcasts
