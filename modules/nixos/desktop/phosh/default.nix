@@ -44,6 +44,9 @@ in
       gnome-settings-daemon.enable = true;
     };
     systemd.packages = [ pkgs.gnome-session ];
+    # gnome-session reads phosh.session from XDG_DATA_DIRS. GNOME's core-os-services
+    # links all of /share; with it disabled, link only the session definitions.
+    environment.pathsToLink = [ "/share/gnome-session" ];
     environment.systemPackages = [ pkgs.adwaita-icon-theme pkgs.phosh-mobile-settings pkgs.wlr-randr ];
 
     hardware.graphics.enable = lib.mkDefault true;
