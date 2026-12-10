@@ -49,6 +49,11 @@ in
     environment.pathsToLink = [ "/share/gnome-session" ];
     environment.systemPackages = [ pkgs.adwaita-icon-theme pkgs.phosh-mobile-settings pkgs.wlr-randr ];
 
+    # Phoc runs without XWayland by default, so Chromium and Electron apps must use
+    # Wayland. nixpkgs' wrappers read this to add --ozone-platform-hint=auto and the
+    # Wayland input method (on-screen keyboard).
+    environment.sessionVariables.NIXOS_OZONE_WL = lib.mkDefault "1";
+
     hardware.graphics.enable = lib.mkDefault true;
     hardware.bluetooth.enable = lib.mkDefault true;
     i18n.inputMethod.enable = true;

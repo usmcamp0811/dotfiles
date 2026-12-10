@@ -30,6 +30,22 @@ in
   options.fmf.apps.brave = with types; {
     enable = mkBoolOpt false "Whether or not to enable Brave.";
     cac = mkBoolOpt false "Enable CAC Support";
+    mobile = {
+      enable = mkBoolOpt false "Whether to turn on the touch and on-screen-keyboard settings below by default (for fmf.archetypes.mobile hosts).";
+      onScreenKeyboard = mkOption {
+        type = bool;
+        default = cfg.mobile.enable;
+        defaultText = literalExpression "config.fmf.apps.brave.mobile.enable";
+        description = "Use the Wayland text-input-v3 protocol, so Phosh's on-screen keyboard opens for web page text fields.";
+      };
+      pullToRefresh = mkOption {
+        type = bool;
+        default = cfg.mobile.enable;
+        defaultText = literalExpression "config.fmf.apps.brave.mobile.enable";
+        description = "Reload a page by pulling down at its top. Active only for touchscreen input.";
+      };
+    };
+    commandLineArgs = mkOpt (listOf str) [ ] "Extra Brave command-line switches.";
   };
 
   config = mkIf cfg.enable {
@@ -39,6 +55,13 @@ in
       programs.brave = {
         enable = true;
         package = pkgs.brave;
+        # The nixpkgs wrapper already adds Wayland and --enable-wayland-ime when
+        # NIXOS_OZONE_WL is set (fmf.desktop.phosh sets it).
+        commandLineArgs =
+          optional cfg.mobile.onScreenKeyboard "--wayland-text-input-version=3"
+          # 2 = enabled for touchscreen input only, so a mouse does not trigger it.
+          ++ optional cfg.mobile.pullToRefresh "--pull-to-refresh=2"
+          ++ cfg.commandLineArgs;
         extensions = [
           { id = "cjpalhdlnbpafiamejdnhcphjbkeiagm"; } # uBlock Origin
           { id = "nngceckbapebfimnlniiiahkandclblb"; } # Bitwarden
