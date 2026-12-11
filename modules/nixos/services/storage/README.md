@@ -10,7 +10,7 @@ File and object storage, synchronization, and backups. Put relational engines in
 
 ## Modules
 
-- `borgbackup`
+- [`borgbackup`](borgbackup/README.md)
 - `file-share`
 - `garage`
 - [`glusterfs`](glusterfs/README.md)

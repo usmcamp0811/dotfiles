@@ -5,6 +5,41 @@ let
   cfg = config.fmf.services.storage.borgbackup;
   fileExporterDir = config.fmf.services.observability.prometheus.fileExporterDir;
 
+  # ---- Alerts (cfg.alerts) ----------------------------------------------------------------------
+  host = config.networking.hostName;
+  # <job>.last-success: mtime = end of the last successful run (borgbackup-succeeded@).
+  # <job>.missed-alerted: mtime = when the missed check last posted for that job.
+  alertStateDir = "/var/lib/borgbackup-alerts";
+  # Local copy of the webhook URL, like the passphrase: alerts do not need Vault at run time.
+  webhookFile = name: "/var/lib/vault/${name}-webhook-url";
+
+  # Posts one message for one job. Exits non-zero when it cannot post, so the calling unit
+  # fails and shows in `systemctl --failed`; the message is in that unit's journal.
+  postAlert = pkgs.writeShellApplication {
+    name = "borgbackup-alert-post";
+    runtimeInputs = [ pkgs.coreutils pkgs.curl pkgs.jq ];
+    text = ''
+      job="$1"
+      message="$2"
+      url_file="${webhookFile "$job"}"
+      if [ ! -s "$url_file" ]; then
+        echo "cannot post the alert for $job: $url_file is missing or empty (set key webhook_url in Vault ${cfg.vault-path})" >&2
+        echo "alert text: $message" >&2
+        exit 1
+      fi
+      # The URL is a credential: pass it in a curl config on a pipe, not on the command line.
+      if ! jq -nc --arg text "$message" '{text: $text}' \
+        | curl --fail --silent --show-error --max-time 30 --retry 3 \
+            --config <(printf 'url = "%s"\n' "$(cat "$url_file")") \
+            --header 'Content-Type: application/json' --data @- --output /dev/null; then
+        echo "posting the alert for $job to the webhook failed" >&2
+        echo "alert text: $message" >&2
+        exit 1
+      fi
+      echo "posted: $message"
+    '';
+  };
+
 in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
   options.fmf.services.storage.borgbackup = with types; {
     enable = mkBoolOpt false "Whether or not to enable Borg Backups.";
@@ -154,9 +189,19 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       default = config.fmf.services.identity.vault-agent.settings.vault.address;
       description = "The address of your Vault";
     };
+
+    alerts = {
+      enable = mkBoolOpt false ''
+        Post to a Mattermost (or Slack-compatible) incoming webhook when a job fails, and when a
+        job has had no successful run for `alerts.missedAfterHours`. The webhook URL is the key
+        `webhook_url` of the secret at `vault-path`. See README.md next to this module.
+      '';
+      missedAfterHours = mkOpt ints.positive 26
+        "Hours without a successful run after which a job counts as missed. Set it above the job interval (26 suits daily jobs).";
+    };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.enable (mkMerge [ {
     services.borgbackup.jobs =
       lib.mapAttrs' (name: jobConfig: nameValuePair name jobConfig) cfg.jobs;
     systemd.services = lib.genAttrs (lib.attrNames cfg.jobs) (name: {
@@ -166,6 +211,8 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       script = ''
         mkdir -p /var/lib/vault
         cp /tmp/detsys-vault/${name}-borg-passphrase /var/lib/vault/${name}-borg-passphrase
+      '' + optionalString cfg.alerts.enable ''
+        cp /tmp/detsys-vault/${name}-webhook-url ${webhookFile name}
       '';
       wantedBy = [ "multi-user.target" ];
     });
@@ -195,9 +242,106 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
                 permissions = "0600";
                 change-action = "restart";
               };
+            } // optionalAttrs cfg.alerts.enable {
+              # Same secret as the passphrase, so the job's Vault policy does not change.
+              # Renders empty when the key is missing; borgbackup-alert-post then says so.
+              "${name}-webhook-url" = {
+                text = ''
+                  {{ with secret "${cfg.vault-path}" }}{{ if eq "${cfg.kvVersion}" "v1" }}{{ with .Data.webhook_url }}{{ . }}{{ end }}{{ else }}{{ with .Data.data.webhook_url }}{{ . }}{{ end }}{{ end }}{{ end }}
+                '';
+                permissions = "0600";
+                change-action = "restart";
+              };
             };
           };
         };
       });
-  };
+  }
+
+  (mkIf cfg.alerts.enable {
+    # Each job: a failure posts an alert, a success records the time for the missed check.
+    systemd.services = mapAttrs' (name: _: nameValuePair "borgbackup-job-${name}" {
+      onFailure = [ "borgbackup-failed@${name}.service" ];
+      onSuccess = [ "borgbackup-succeeded@${name}.service" ];
+    }) cfg.jobs // {
+      "borgbackup-failed@" = {
+        description = "Post the failure of Borg Backup job %i to the alerts webhook";
+        serviceConfig.Type = "oneshot";
+        path = [ config.systemd.package ];
+        scriptArgs = "%i";
+        script = ''
+          job="$1"
+          unit="borgbackup-job-$job.service"
+          # Only the lines of the failed run.
+          id=$(systemctl show --property InvocationID --value "$unit")
+          log=$(journalctl "_SYSTEMD_INVOCATION_ID=$id" --lines 15 --output cat --no-pager 2>&1) \
+            || log="(could not read the journal: $log)"
+          ${postAlert}/bin/borgbackup-alert-post "$job" "$(printf '%s\n%s\n```\n%s\n```' \
+            ":x: Borg backup FAILED on ${host}: job $job" \
+            "Full log on ${host}: journalctl -u $unit" \
+            "$log")"
+        '';
+      };
+
+      "borgbackup-succeeded@" = {
+        description = "Record the last success of Borg Backup job %i";
+        serviceConfig.Type = "oneshot";
+        scriptArgs = "%i";
+        script = ''touch ${alertStateDir}/"$1".last-success'';
+      };
+
+      # Catches every way a job can stop succeeding without failing: the timer did not fire
+      # (host off at the scheduled time, timer missing), or the job hangs.
+      borgbackup-missed-check = {
+        description = "Alert on Borg Backup jobs without a success in ${toString cfg.alerts.missedAfterHours} hours";
+        serviceConfig.Type = "oneshot";
+        path = [ pkgs.coreutils ];
+        script = ''
+          hours=${toString cfg.alerts.missedAfterHours}
+          now=$(date +%s)
+          status=0
+          for job in ${escapeShellArgs (attrNames cfg.jobs)}; do
+            stamp=${alertStateDir}/$job.last-success
+            alerted=${alertStateDir}/$job.missed-alerted
+            if [ ! -e "$stamp" ]; then
+              # New job, or the state directory was lost. Start the window now instead of
+              # alerting at once; a job that never succeeds is reported after $hours hours.
+              echo "$job: no success recorded; starting the $hours-hour window now"
+              touch "$stamp"
+              continue
+            fi
+            last=$(stat --format %Y "$stamp")
+            age=$(( (now - last) / 3600 ))
+            if [ "$age" -lt "$hours" ]; then
+              continue
+            fi
+            if [ "$alerted" -nt "$stamp" ]; then
+              echo "$job: last success $age hours ago; alert already posted"
+              continue
+            fi
+            echo "$job: last success $age hours ago; posting an alert"
+            if ${postAlert}/bin/borgbackup-alert-post "$job" "$(printf '%s\n%s' \
+                ":warning: Borg backup MISSED on ${host}: job $job has not succeeded for $age hours (last success $(date --date "@$last" '+%F %R %Z'))." \
+                "Check on ${host}: systemctl status borgbackup-job-$job; systemctl list-timers borgbackup-job-$job")"; then
+              touch "$alerted"
+            else
+              status=1
+            fi
+          done
+          exit "$status"
+        '';
+      };
+    };
+
+    systemd.timers.borgbackup-missed-check = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "hourly";
+        Persistent = true;
+      };
+    };
+
+    systemd.tmpfiles.rules = [ "d ${alertStateDir} 0700 root root -" ];
+  })
+  ]);
 }
