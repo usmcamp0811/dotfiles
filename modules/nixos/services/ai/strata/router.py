@@ -50,6 +50,22 @@ def systemctl(*args):
     )
 
 
+def stop_each(units):
+    """Stops the units with one `systemctl stop` per unit and returns the failures as "unit: reason" strings.
+
+    One call per unit is required. Since systemd 262, `systemctl stop a b` sends one EnqueueUnitJobMany call, and its
+    polkit check carries no `unit` detail. The polkit rule in default.nix allows the strata user only named model
+    units, so polkit refuses the batched call ("Failed to enqueue jobs: Access denied") and systemctl does not retry
+    per unit.
+    """
+    failed = []
+    for unit in units:
+        r = systemctl("stop", unit)
+        if r.returncode != 0:
+            failed.append(f"{unit}: {r.stderr.strip() or r.returncode}")
+    return failed
+
+
 def read_client_key():
     try:
         return open(CFG["key_file"]).read().strip()
@@ -119,10 +135,10 @@ class Switch:
         others = [m["unit"] for m in MODELS.values() if m["id"] != wanted]
         started = time.monotonic()
         log(f"switching to {wanted}")
-        if others:
-            r = systemctl("stop", *others)
-            if r.returncode != 0:
-                raise Unavailable(f"could not stop the other models: {r.stderr.strip() or r.returncode}")
+        failed = stop_each(others)
+        if failed:
+            # A model that may still hold the GPU and pinned RAM makes the start unsafe: do not start the wanted one.
+            raise Unavailable(f"could not stop the other models, so {wanted} was not started: {'; '.join(failed)}")
         r = systemctl("start", MODELS[wanted]["unit"])
         if r.returncode != 0:
             raise Unavailable(f"could not start {MODELS[wanted]['unit']}: {r.stderr.strip() or r.returncode}")
@@ -274,9 +290,8 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     units = [m["unit"] for m in MODELS.values()]
     # Instances left over from before this start hold a key nobody knows any more, and may hold the GPU.
-    r = systemctl("stop", *units)
-    if r.returncode != 0:
-        log(f"warning: could not stop the instances at start: {r.stderr.strip() or r.returncode}")
+    for failure in stop_each(units):
+        log(f"warning: could not stop an instance at start: {failure}")
     path = CFG["backend_key_file"]
     tmp = f"{path}.new"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

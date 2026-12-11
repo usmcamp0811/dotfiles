@@ -112,7 +112,10 @@ unit (the router has none). `OpenCode`'s `/models` then really switches the mode
 How the units are controlled: the router runs as the `strata` user and a polkit rule lets that user start and stop
 exactly the `strata-<id>` units, nothing else (`security.polkit` is enabled). The model units are `PartOf` the
 router: stopping or restarting it (a deploy, a rotated key) stops the running model too, and the router also stops
-every model unit when it starts. **Keys:** the model units never see the client's key. The router writes a random
+every model unit when it starts. The router stops units with one `systemctl stop <unit>` call per unit: since
+systemd 262, a `systemctl stop` of several units is one `EnqueueUnitJobMany` call, whose polkit check carries no
+unit name, so the per-unit rule refuses it (`Failed to enqueue jobs: Access denied`). If any other model unit cannot
+be stopped, the router answers 502 with the unit's name and does not start the requested model. **Keys:** the model units never see the client's key. The router writes a random
 key to `/run/strata/backend-key` (readable by the `strata` user only) at each start and sends it on every forwarded
 request, so rotating the client key needs only a restart of `strata`, which Vault's change action already does.
 
@@ -120,7 +123,8 @@ Logs: `journalctl -u strata` is the router (one line per switch), `journalctl -u
 
 What is tested: `checks.strata-config` (units, ports, polkit rule, refusals) and `checks.strata-router-vm`, which runs
 the real router, units and polkit with the server's mock engine: switching, streaming, key isolation, and that the
-router can stop a model unit but not another unit. **Not tested:** a switch between real engines on a GPU, and
+router can stop a model unit but not another unit; a switch that stops two other model units; and a model unit that
+cannot be stopped blocking the switch. **Not tested:** a switch between real engines on a GPU, and
 whether the cold loads of the large sets fit the time limits (`router.upstreamTimeoutSeconds`, and the proxy's).
 
 ## Server
@@ -241,6 +245,8 @@ cold load.
 | 503 on a request | `minFreeVramMiB` not met: llama.cpp or the desktop holds the VRAM. Wait for llama.cpp's 300 s unload, or lower the threshold. |
 | Start-limit hit | Five failed starts in 15 min. Fix the cause, then `systemctl reset-failed strata`. |
 | `needs NVIDIA driver 580 or newer` at build | Pin a newer `hardware.nvidia.package`. |
+| 502 `could not stop the other models, so <id> was not started: strata-<id>.service: …` | A model unit could not be stopped. Read the reason after the unit name and `journalctl -u strata-<id>`. `Access denied` means that polkit refused the `strata` user: check that the unit is in the rule in `/etc/polkit-1/rules.d/10-nixos.rules`. |
+| `could not stop the other models: Failed to enqueue jobs: Access denied` (no unit name) | The router predates the one-unit-per-call fix and runs on systemd 262 or later. Update FMF and redeploy the host. |
 | 401 | Wrong or missing key. The client's key is `/var/lib/vault/users/<user>/strata_api_key`. |
 
 ## Validation
@@ -249,6 +255,7 @@ cold load.
 nix build .#checks.x86_64-linux.strata-config     # module/unit/run-config/credential/refusal assertions (eval only)
 nix build .#checks.x86_64-linux.strata-opencode   # provider JSON, preserved providers, no weights on clients (eval only)
 nix build .#checks.x86_64-linux.strata-vm         # real pinned server under the real unit, mock engine: auth, streaming, failure modes
+nix build .#checks.x86_64-linux.strata-router-vm  # router, model units and polkit, mock engine: switching, stop failures, keys
 nix build .#strata.engine                         # the CUDA engine (long; use the farm)
 # on the GPU host, after deploying (not run by CI):
 strata-status

@@ -113,7 +113,8 @@ in
       assert ask("${q8}")["model"] == "${q8}"
       assert active("${q8}") == "active" and active("${q4}") == "inactive" and active("${q6}") == "inactive"
 
-      # naming another model stops this one (the GPU is free for it) and starts the other
+      # naming another model stops this one (the GPU is free for it) and starts the other. Two other units are
+      # stopped here: systemd 262+ refuses one `systemctl stop a b` from the strata user (see stop_each in router.py)
       assert ask("${q4}")["model"] == "${q4}"
       assert active("${q4}") == "active" and active("${q8}") == "inactive" and active("${q6}") == "inactive"
       assert ask("${q6}")["model"] == "${q6}"
@@ -165,6 +166,31 @@ in
       assert new_backend_key != backend_key, "the models' key was not renewed"
       assert ask("${q8}")["model"] == "${q8}"
       assert active("${q8}") == "active"
+      # the cleanup at each router start stopped every model unit without a polkit refusal
+      server.fail("journalctl -u strata.service | grep 'at start'")
+
+      # a model unit that cannot be stopped blocks the switch: the router names it and does not start the wanted
+      # model. A rule read before the module's one refuses the strata user that unit only.
+      server.succeed("""cat > /etc/polkit-1/rules.d/00-test-deny.rules <<'EOF'
+      polkit.addRule(function(action, subject) {
+        if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "strata" &&
+            action.lookup("unit") == "strata-${q6}.service") {
+          return polkit.Result.NO;
+        }
+      });
+      EOF""")
+      server.wait_until_fails("runuser -u strata -- systemctl --no-ask-password stop strata-${q6}.service")
+      body = json.dumps({"model": "${q4}", "messages": [{"role": "user", "content": "hi"}]})
+      out = server.succeed(f"curl -s -w '\\n%{{http_code}}' {auth} -H 'Content-Type: application/json' -d '{body}' {url}/v1/chat/completions")
+      answer, code = out.rsplit("\n", 1)
+      assert code == "502", out
+      assert "strata-${q6}.service" in answer and "${q4} was not started" in answer, answer
+      assert active("${q4}") == "inactive", active("${q4}")
+      # once the unit can be stopped again, the next request switches normally
+      server.succeed("rm /etc/polkit-1/rules.d/00-test-deny.rules")
+      server.wait_until_succeeds("runuser -u strata -- systemctl --no-ask-password stop strata-${q6}.service")
+      assert ask("${q4}")["model"] == "${q4}"
+      assert active("${q4}") == "active" and active("${q6}") == "inactive" and active("${q8}") == "inactive"
 
       # stopping the router frees every model
       server.succeed("systemctl stop strata.service")
