@@ -9,7 +9,7 @@ in
   options.fmf.archetypes.mobile = {
     enable = lib.mkEnableOption "the mobile NixOS archetype";
     desktop = lib.mkOption {
-      type = lib.types.enum [ "phosh" ];
+      type = lib.types.enum [ "phosh" "plasma-mobile" ];
       default = "phosh";
       description = "Mobile desktop environment to use.";
     };

@@ -1,11 +1,11 @@
 ---
 type: Guide
-title: Mobile NixOS with Phosh
+title: Mobile NixOS with Phosh or Plasma Mobile
 description: Configure a mobile Wayland endpoint, preserve user data, and optionally run Android applications.
-tags: [mobile, phosh, waydroid]
+tags: [mobile, phosh, plasma-mobile, waydroid]
 ---
 
-# Mobile NixOS with Phosh
+# Mobile NixOS with Phosh or Plasma Mobile
 
 Use the mobile archetype for a touch-first Wayland session, including on a development board with only a monitor, keyboard and mouse. It does not select a kernel, bootloader, device tree, user, disk layout, VPN, fleet agent, or builder. It does not use `suites.common` or the desktop and laptop suites.
 
@@ -20,7 +20,7 @@ In a host that imports the FMF NixOS modules, add:
 }
 ```
 
-Do not also enable a different desktop or login manager. `fmf.desktop.phosh.enable = true;` selects just the session; `fmf.suites.mobile-apps.enable = true;` selects just the applications. To use the archetype without the application suite, set `fmf.suites.mobile-apps.enable = false;`.
+`desktop` is `"phosh"` (the default) or `"plasma-mobile"` ([Plasma Mobile](#plasma-mobile)). Do not also enable a different desktop or login manager. `fmf.desktop.phosh.enable = true;` selects just the session; `fmf.suites.mobile-apps.enable = true;` selects just the applications. To use the archetype without the application suite, set `fmf.suites.mobile-apps.enable = false;`.
 
 Phosh provides the app grid, lock screen, notifications and quick settings. The pinned NixOS Phosh module supplies Phoc, Stevia (the on-screen keyboard), IBus, feedbackd, portals and Phosh PAM. FMF replaces the upstream automatic tty1 session with greetd and a keyboard-operated tuigreet prompt. Set up a local Unix password at runtime for login and locking; do not enable autologin or use a public default password. GNOME session infrastructure and schemas are dependencies, but GNOME Desktop and GDM are not enabled. PAM/logind manage seat access; do not add users to `input` or `video` for normal operation. Phosh uses GNOME Keyring/Secret Service, NetworkManager, BlueZ and PipeWire. The existing FMF audio module is not enabled: its desktop HDMI/HDA and idle-power overrides are inappropriate as mobile defaults.
 
@@ -29,6 +29,16 @@ Use Phosh Mobile Settings for shell preferences and quick settings for rotation.
 The suite includes Authenticator, Web (Epiphany), Contacts, Calendar, Maps, Clocks, Calculator, Files (Nautilus), Text Editor, Console (via the FMF terminal module), Secrets (KeePass-compatible), Loupe, Amberol, Podcasts and NewsFlash. These are available in pinned nixpkgs ARM64 metadata; actual narrow-screen layout and graphics performance need a device test. Maps works for manual map browsing; turn-by-turn and live positioning are not promised. GNOME Online Accounts and Evolution Data Server provide optional account and contact/calendar integration. Snapshot is available on ARM64, but install it only on hosts with a tested camera pipeline. Choose a different terminal via `fmf.desktop.addons.term.pkg`; the suite does not replace the shell or Home Manager editor setup.
 
 Phoc runs without XWayland, so the Phosh module sets `NIXOS_OZONE_WL=1`: nixpkgs' Chromium, Brave and Electron wrappers then run natively on Wayland with the Wayland input method. For Brave, `fmf.apps.brave.mobile.enable = true;` also turns on `onScreenKeyboard` (`--wayland-text-input-version=3`, which Phosh's keyboard needs) and `pullToRefresh` (`--pull-to-refresh=2`, touchscreen only). Each can be set separately; `fmf.apps.brave.commandLineArgs` adds other switches. Check the effective switches on the device at `brave://version` ("Command Line").
+
+## Plasma Mobile
+
+`desktop = "plasma-mobile";` enables `fmf.desktop.plasma-mobile` (`modules/nixos/desktop/plasma-mobile/default.nix`). Plasma Mobile is KDE's phone shell on top of Plasma 6. The module enables the stock NixOS Plasma 6 module (KWin, plasma-workspace, the plasma-keyboard on-screen keyboard, KDE portals, KWallet PAM) and adds the `plasma-mobile` session. It uses the same greetd and tuigreet prompt as Phosh, not SDDM. The application suite is unchanged; the GNOME apps run in Plasma Mobile.
+
+The module patches one path in the package. Plasma Mobile's environment manager points KWin at `/usr/share/applications/org.kde.plasma.keyboard.desktop` for the on-screen keyboard, and NixOS has no `/usr/share`. The patch uses the file in the `plasma-keyboard` store path. Remove the patch when nixpkgs fixes the path: the build then fails at `substituteInPlace --replace-fail`.
+
+Plasma Mobile does not read `services.desktopManager.phosh.phocConfig`. Set the display rotation and scale in the session, for example `kscreen-doctor output.<connector>.rotation.right output.<connector>.scale.3`. Run `kscreen-doctor -o` first to get the connector name. KWin stores the result in `~/.config/kwinoutputconfig.json`, so it survives a new login. It is user state, not Nix configuration.
+
+Plasma Mobile writes its settings to `~/.config/plasma-mobile/` at each login (`plasma-mobile-envmanager`). Do not edit those files; use Settings. If the session does not start, use the recovery steps below and check `journalctl --user -b` for `kwin_wayland` and `plasmashell` errors.
 
 ## Authentication and persistence
 
