@@ -139,7 +139,10 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       mkIf cfg.oidc-auth (mkForce "${pkgs.writeShellScript "paperless-web-oidc" hacked-web-script}");
     virtualisation.oci-containers.containers.gotenberg = {
       user = "gotenberg:gotenberg";
-      image = "gotenberg/gotenberg:7.8.1";
+      # Fully qualified: podman refuses short names ("short-name ... did not resolve to an alias")
+      # when no registries.conf names a search registry, so a short name only works while the
+      # image is already in local storage.
+      image = "docker.io/gotenberg/gotenberg:7.8.1";
 
       cmd = [
         "gotenberg"
@@ -151,7 +154,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     };
 
     virtualisation.oci-containers.containers.tika = {
-      image = "apache/tika:2.4.0";
+      image = "docker.io/apache/tika:2.4.0";
 
       ports = ["127.0.0.1:${cfg.tikaPort}:9998"];
     };
