@@ -11,6 +11,7 @@ Follow higher-priority and environment instructions first. This guide sets repos
 | Add a user to a host | [fmf-add-user](.agents/skills/fmf-add-user/SKILL.md) | `docs/MULTI-USER-HOSTS.md` |
 | Add or change a module, suite, or archetype | [fmf-add-module](.agents/skills/fmf-add-module/SKILL.md) | `docs/HOW-FMF-WORKS.md`, `modules/nixos/services/README.md` |
 | Give a host Vault secrets, change or rotate access | [fmf-vault-access](.agents/skills/fmf-vault-access/SKILL.md) | `docs/VAULT-RUNBOOK.md` |
+| Run standalone NetBird, bootstrap access, or verify a relay | [fmf-netbird-standalone](.agents/skills/fmf-netbird-standalone/SKILL.md) | `modules/nixos/services/networking/netbird-standalone/README.md` |
 | Change k3s bootstrap, Argo CD, or Kubernetes GitOps | [fmf-gitops](.agents/skills/fmf-gitops/SKILL.md) | `packages/kubernetes-gitops/*.md` |
 | Write or verify OKF documentation or its indexes | [fmf-okf-docs](.agents/skills/fmf-okf-docs/SKILL.md) | `docs/OKF.md` |
 | Independently review a GitLab merge request or branch | [fmf-review-merge-request](.agents/skills/fmf-review-merge-request/SKILL.md) | `AGENTS.md` |
