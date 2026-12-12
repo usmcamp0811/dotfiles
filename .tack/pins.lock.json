@@ -174,9 +174,9 @@
     "type": "gitlab",
     "owner": "usmcamp0811",
     "repo": "campground-nvim",
-    "rev": "1a60a751a822dd3360c7af9328e41729ce461244",
-    "narHash": "sha256-w8Z9SNdwC2GdQYmlI3UcMPre4F4UutJr5T2vu5zSrJM=",
-    "lastModified": 1797085997
+    "rev": "2f19116f0727e7d62183a3790443bbc722ec7d6d",
+    "narHash": "sha256-AN8lV4LtjQai0nwCR0syd+jIikAj3j2b0nAVn2yTs70=",
+    "lastModified": 1797090651
   },
   "campground-packages": {
     "type": "gitlab",
