@@ -32,7 +32,7 @@ Phoc runs without XWayland, so the Phosh module sets `NIXOS_OZONE_WL=1`: nixpkgs
 
 ## Plasma Mobile
 
-`desktop = "plasma-mobile";` enables `fmf.desktop.plasma-mobile` (`modules/nixos/desktop/plasma-mobile/default.nix`). Plasma Mobile is KDE's phone shell on top of Plasma 6. The module enables the stock NixOS Plasma 6 module (KWin, plasma-workspace, the plasma-keyboard on-screen keyboard, KDE portals, KWallet PAM) and adds the `plasma-mobile` session. It uses the same greetd and tuigreet prompt as Phosh, not SDDM. The application suite is unchanged; the GNOME apps run in Plasma Mobile.
+`desktop = "plasma-mobile";` enables `fmf.desktop.plasma-mobile` (`modules/nixos/desktop/plasma-mobile/default.nix`). Plasma Mobile is KDE's phone shell on top of Plasma 6. The module enables the stock NixOS Plasma 6 module (KWin, plasma-workspace, the plasma-keyboard on-screen keyboard, KDE portals, KWallet PAM) and adds the `plasma-mobile` session. It uses the same greetd and tuigreet prompt as Phosh, not SDDM. The application suite is unchanged; the GNOME apps run in Plasma Mobile. After you change `desktop` on a running host, run `sudo systemctl restart greetd`: NixOS does not restart greetd on `switch` (`restartIfChanged = false`), and greetd reads its configuration only at startup, so until the restart the prompt starts the previous desktop.
 
 The module patches one path in the package. Plasma Mobile's environment manager points KWin at `/usr/share/applications/org.kde.plasma.keyboard.desktop` for the on-screen keyboard, and NixOS has no `/usr/share`. The patch uses the file in the `plasma-keyboard` store path. Remove the patch when nixpkgs fixes the path: the build then fails at `substituteInPlace --replace-fail`.
 
