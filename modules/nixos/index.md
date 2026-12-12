@@ -4,7 +4,8 @@
 
 # Subdirectories
 
-* [hardware](hardware/) - 1 concept
+* [hardware](hardware/) - 2 concepts
+* [nfs](nfs/) - 1 concept
 * [router](router/) - Custom NixOS modules for easy router configuration with security hardening.
 * [security](security/) - 1 concept
 * [services](services/) - Find NixOS service implementations and option paths by category, and migrate from flat option names.
