@@ -22,6 +22,14 @@ with lib.fmf; let
     else cfg.address;
   probeUrl = "http://${probeHost}:${toString cfg.port}${wd.path}";
   server = "${cfg.package}/bin/opencode serve --hostname ${escapeShellArg cfg.address} --port ${toString cfg.port} ${escapeShellArgs cfg.extraArgs}";
+  home = config.users.users.${cfg.user}.home;
+  claudeStateDir = "${home}/.local/state/opencode-claude";
+  claude = import ./claude-agent.nix {
+    inherit pkgs;
+    inherit (cfg.claudeAgent) package;
+    stateDir = claudeStateDir;
+    credentialVars = attrNames cfg.environmentFiles;
+  };
 
   # The Vault Agent sidecar renders the password into an EnvironmentFile as OPENCODE_SERVER_PASSWORD
   # (the navidrome pattern). OpenCode 2 reads OPENCODE_PASSWORD; without one it invents a random
@@ -56,6 +64,12 @@ with lib.fmf; let
         fi
       '')
       cfg.environmentFiles)}
+
+    ${optionalString cfg.claudeAgent.enable ''
+      export CLAUDE_CONFIG_DIR=${escapeShellArg claudeStateDir}
+      export OPENCODE_CLAUDE_PATH=${claude}/bin/claude
+      ${pkgs.coreutils}/bin/install -d -m 0700 -- "$CLAUDE_CONFIG_DIR"
+    ''}
 
     exec ${
       if wd.enable
@@ -112,6 +126,16 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
 
     extraArgs = mkOpt (listOf str) [] "Extra arguments for `opencode serve`.";
 
+    claudeAgent = {
+      enable = mkEnableOption "server-side Claude Agent using the service user's Claude subscription login";
+      package = mkOption {
+        type = package;
+        default = pkgs.llm-agents.claude-code;
+        defaultText = literalExpression "pkgs.llm-agents.claude-code";
+        description = "Claude Code package used by the native OpenCode provider and for administrative sign-in.";
+      };
+    };
+
     watchdog = {
       enable =
         mkBoolOpt true
@@ -162,9 +186,24 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         assertion = cfg.username == "opencode";
         message = "fmf.services.ai.opencode-server: OpenCode 2 only accepts the basic-auth user `opencode`.";
       }
+    ] ++ optionals cfg.claudeAgent.enable [
+      {
+        assertion = hasPrefix "/" home && home != "/var/empty" && home != "/";
+        message = "fmf.services.ai.opencode-server.claudeAgent needs a persistent, writable service user home.";
+      }
+      {
+        assertion = versionAtLeast (getVersion cfg.package) "2.2.3";
+        message = "fmf.services.ai.opencode-server.claudeAgent requires OpenCode 2.2.3 or later.";
+      }
+      {
+        assertion = versionAtLeast (getVersion cfg.claudeAgent.package) "2.1.248";
+        message = "fmf.services.ai.opencode-server.claudeAgent requires Claude Code 2.1.248 or later.";
+      }
     ];
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];
+    # Operator login uses the same pinned Claude Code as the server.
+    environment.systemPackages = optional cfg.claudeAgent.enable cfg.claudeAgent.package;
 
     systemd.services.opencode-server = {
       description = "OpenCode headless server";
@@ -177,7 +216,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         "user-secrets-${cfg.user}.service"
       ];
       # rootDir may be a separate mount (virtiofs share, ...).
-      unitConfig.RequiresMountsFor = [cfg.rootDir];
+      unitConfig.RequiresMountsFor = [cfg.rootDir] ++ optional cfg.claudeAgent.enable home;
       serviceConfig =
         {
           User = cfg.user;

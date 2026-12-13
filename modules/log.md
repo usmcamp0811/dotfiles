@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-13
+* **OpenCode server**: added [opt-in Claude Agent support](nixos/services/ai/opencode-server/README.md#claude-subscription) for a service user's own subscription. Claude Code keeps the login in the persistent home; attached clients do not sign in to Anthropic.
+
 ## 2026-12-11
 * **Strata router**: stops model units with one `systemctl stop` per unit, at a switch and at start. systemd 262 sends a stop of several units as one `EnqueueUnitJobMany` call, which the per-unit polkit rule refuses (`Failed to enqueue jobs: Access denied`), so no switch worked. A switch now names a unit that cannot be stopped and does not start the requested model. `strata-router-vm` covers both cases.
 
