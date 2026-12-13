@@ -51,6 +51,12 @@ with lib.fmf; let
       exit 1
     fi
 
+    # OpenCode 2's TUI (OpenTUI) reads images from the Wayland clipboard by dlopen()ing
+    # libwayland-client.so.0. NixOS has no global library path, so without this, image paste fails
+    # (text paste through the terminal still works). Only the client process gets this; the agent's
+    # tools run on the server.
+    export LD_LIBRARY_PATH="${getLib pkgs.wayland}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
     exec ${attachLoop} "''${url%/}/api/info" -- ${cfg.package}/bin/opencode --server "$url" "''${args[@]}"
   '';
 in {
