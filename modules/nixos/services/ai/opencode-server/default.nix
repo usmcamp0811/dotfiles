@@ -23,7 +23,7 @@ with lib.fmf; let
   probeUrl = "http://${probeHost}:${toString cfg.port}${wd.path}";
   server = "${cfg.package}/bin/opencode serve --hostname ${escapeShellArg cfg.address} --port ${toString cfg.port} ${escapeShellArgs cfg.extraArgs}";
   home = config.users.users.${cfg.user}.home;
-  claudeStateDir = "${home}/.local/state/opencode-claude";
+  claudeStateDir = cfg.claudeAgent.configDir;
   claude = import ./claude-agent.nix {
     inherit pkgs;
     inherit (cfg.claudeAgent) package;
@@ -133,6 +133,16 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         default = pkgs.llm-agents.claude-code;
         defaultText = literalExpression "pkgs.llm-agents.claude-code";
         description = "Claude Code package used by the native OpenCode provider and for administrative sign-in.";
+      };
+      configDir = mkOption {
+        type = str;
+        readOnly = true;
+        default = "${config.users.users.${cfg.user}.home}/.local/state/opencode-claude";
+        defaultText = literalExpression ''"''${config.users.users.<user>.home}/.local/state/opencode-claude"'';
+        description = ''
+          Claude Code configuration directory (CLAUDE_CONFIG_DIR) that holds the server's Claude login.
+          Read-only: other services, such as fmf.services.ai.paseo-server, read it to share the same login.
+        '';
       };
     };
 

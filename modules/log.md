@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-13
+* **Paseo**: added [`fmf.services.ai.paseo-server`](nixos/services/ai/paseo-server/README.md) (the Paseo daemon with a Vault password, no relay, Claude Code, Codex and OpenCode as runtimes) and [`fmf.apps.paseo-remote`](nixos/apps/paseo-remote/README.md) (the CLI wrapper and optional desktop app). `opencode-server` now exposes its Claude login directory as the read-only `claudeAgent.configDir`. Check: `paseo-server`.
 * **OpenCode server**: added [opt-in Claude Agent support](nixos/services/ai/opencode-server/README.md#claude-subscription) for a service user's own subscription. Claude Code keeps the login in the persistent home; attached clients do not sign in to Anthropic.
 
 ## 2026-12-11
