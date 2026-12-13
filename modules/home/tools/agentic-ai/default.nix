@@ -299,6 +299,13 @@ in {
       mkBoolOpt false
       "Install Distill CLI (https://github.com/samuelfaj/distill).";
 
+    enableMcpNixos = mkBoolOpt false ''
+      Add the `nixos` MCP server (mcp-nixos, https://github.com/utensils/mcp-nixos) to OpenCode:
+      current NixOS, Home Manager and nix-darwin packages and options, Nix functions (Noogle), the
+      NixOS wiki, nix.dev and package version history. It runs locally and queries those public
+      sites, so it needs internet access and no credentials.
+    '';
+
     opencodeSkills = mkOpt (types.attrsOf types.path) {} ''
       Local skill directories to install into ~/.config/opencode/skills/<name>/.
       Each directory should contain SKILL.md.
@@ -342,6 +349,14 @@ in {
   };
 
   config = mkIf cfg.enable {
+    # A local (stdio) server, merged into `mcp` like any other entry. Store path: no PATH lookup,
+    # so `opencode serve` under systemd finds it too.
+    fmf.tools.agentic-ai.mcp.nixos = mkIf cfg.enableMcpNixos {
+      type = "local";
+      command = [(getExe pkgs.mcp-nixos)];
+      enabled = true;
+    };
+
     assertions = lib.mapAttrsToList (env: file: {
       assertion = lib.hasPrefix "/" file && !(lib.hasPrefix "/nix/store/" file);
       message = "fmf.tools.agentic-ai.runtimeEnvFiles.${env} must be an absolute path outside /nix/store.";

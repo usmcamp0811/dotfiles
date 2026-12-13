@@ -120,6 +120,9 @@
     };
   };
   m = opencodeJson multi;
+  # mcp-nixos (enableMcpNixos) shares the same opencode.json; checked here to avoid a second check file.
+  # Its command is a store path, so the text has string context; fromJSON refuses that, hence the discard.
+  nixMcp = builtins.fromJSON (builtins.unsafeDiscardStringContext (opencodeText (homeWith {fmf.tools.agentic-ai.enableMcpNixos = true;})));
 
   base = opencodeJson none;
   s = opencodeJson strataOnly;
@@ -192,6 +195,11 @@ in
   # --- no weights or other store paths are baked into the config ---
   assert builtins.getContext (opencodeText strataOnly) == {};
   assert !(lib.hasInfix "/nix/store" (opencodeText both));
+  # --- the nixos MCP server: absent by default, a local server started from the store when enabled ---
+  assert !((base.mcp or {}) ? nixos);
+  assert nixMcp.mcp.nixos.type == "local" && nixMcp.mcp.nixos.enabled;
+  assert lib.hasPrefix "/nix/store/" (builtins.head nixMcp.mcp.nixos.command);
+  assert lib.hasSuffix "/bin/mcp-nixos" (builtins.head nixMcp.mcp.nixos.command);
   # --- refusals ---
   assert refused storeKey;
   assert refused badModel;
