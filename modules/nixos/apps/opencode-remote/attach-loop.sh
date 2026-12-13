@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Keeps `opencode attach` alive across opencode-server outages.
+# Keeps the remote OpenCode client (`opencode --server`) alive across opencode-server outages.
 #
-#   attach-loop.sh <health-url> -- <attach command...>
+#   attach-loop.sh <health-url> -- <client command...>
 #
-# Credentials for the health probe come from OPENCODE_SERVER_USERNAME / OPENCODE_SERVER_PASSWORD (the same
-# variables `opencode attach` reads). OPENCODE_REMOTE_POLL sets the probe interval in seconds (default 5).
+# Credentials for the health probe come from OPENCODE_SERVER_USERNAME / OPENCODE_SERVER_PASSWORD, which the
+# wrapper exports next to the client's OPENCODE_PASSWORD. OPENCODE_REMOTE_POLL sets the probe interval in
+# seconds (default 5).
 #
 #  * The attach TUI runs in the foreground of this terminal (stdin/tty stay connected).
 #  * A watcher probes the server. When it stops answering it rings the terminal bell, sets the terminal title

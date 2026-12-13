@@ -23,9 +23,9 @@ with lib.fmf; let
   probeUrl = "http://${probeHost}:${toString cfg.port}${wd.path}";
   server = "${cfg.package}/bin/opencode serve --hostname ${escapeShellArg cfg.address} --port ${toString cfg.port} ${escapeShellArgs cfg.extraArgs}";
 
-  # The password reaches the process as OPENCODE_SERVER_PASSWORD, from the EnvironmentFile that
-  # the Vault Agent sidecar renders (the navidrome pattern). opencode treats an empty password
-  # as "no authentication", and systemd parses quotes/backslashes in env files, so the launcher
+  # The Vault Agent sidecar renders the password into an EnvironmentFile as OPENCODE_SERVER_PASSWORD
+  # (the navidrome pattern). OpenCode 2 reads OPENCODE_PASSWORD; without one it invents a random
+  # password the clients cannot know. systemd parses quotes/backslashes in env files, so the launcher
   # refuses to start unless the value is present, long enough and made of plain characters only.
   launcher = pkgs.writeShellScript "opencode-server-start" ''
     set -eu
@@ -44,6 +44,8 @@ with lib.fmf; let
         exit 1
         ;;
     esac
+    export OPENCODE_PASSWORD="$password"
+    # Used only by the watchdog probe; OpenCode 2's basic-auth user is always "opencode".
     export OPENCODE_SERVER_USERNAME=${escapeShellArg cfg.username}
 
     # Provider credentials read at process start (never from the Nix store). A missing file
@@ -87,7 +89,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     port = mkOpt port 4096 "TCP port to listen on.";
     openFirewall = mkBoolOpt false "Whether to open the firewall for the server port.";
 
-    username = mkOpt str "opencode" "HTTP basic auth user name (OPENCODE_SERVER_USERNAME).";
+    username = mkOpt str "opencode" "HTTP basic auth user name. OpenCode 2 fixes it to `opencode`; other values are rejected.";
     minPasswordLength = mkOpt ints.positive 16 "The server refuses to start with a shorter password.";
 
     environmentFiles = mkOption {
@@ -114,7 +116,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       enable =
         mkBoolOpt true
         "Restart the server when it is still running but no longer answering (a hang), which Restart=on-failure cannot see. systemd's watchdog, fed by an authenticated health probe.";
-      path = mkOpt str "/global/health" "Path probed. Any 2xx answer, with the server's own credentials, counts as healthy.";
+      path = mkOpt str "/api/info" "Path probed. Any 2xx answer, with the server's own credentials, counts as healthy (OpenCode 2 answers 503 while starting).";
       interval = mkOpt ints.positive 30 "Seconds between probes.";
       timeout = mkOpt ints.positive 15 "Seconds a probe may take before it counts as failed. Generous on purpose: a busy machine must not look like a dead server.";
       failures = mkOpt ints.positive 4 "Probes in a row that may fail before systemd restarts the server. With the defaults a hang is acted on after about three minutes.";
@@ -155,6 +157,10 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       {
         assertion = config.fmf.services.identity.vault-agent.enable;
         message = "fmf.services.ai.opencode-server requires fmf.services.identity.vault-agent.enable.";
+      }
+      {
+        assertion = cfg.username == "opencode";
+        message = "fmf.services.ai.opencode-server: OpenCode 2 only accepts the basic-auth user `opencode`.";
       }
     ];
 

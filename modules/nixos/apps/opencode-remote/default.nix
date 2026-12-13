@@ -8,8 +8,8 @@ with lib;
 with lib.fmf; let
   cfg = config.fmf.apps.opencode-remote;
 
-  # Keeps `opencode attach` alive across server outages: notifies when the server stops answering and
-  # reattaches when it is back (see attach-loop.sh).
+  # Keeps the remote client alive across server outages: notifies when the server stops answering and
+  # reconnects when it is back (see attach-loop.sh).
   attachLoop = pkgs.writeShellScript "opencode-remote-attach-loop"
     (builtins.replaceStrings ["@curl@"] ["${pkgs.curl}/bin/curl"] (builtins.readFile ./attach-loop.sh));
 
@@ -24,11 +24,13 @@ with lib.fmf; let
       echo "${cfg.command}: the Vault-rendered password is missing (check: systemctl status user-secrets-${cfg.user})" >&2
       exit 1
     fi
-    OPENCODE_SERVER_PASSWORD="$(< "$password_file")"
-    export OPENCODE_SERVER_PASSWORD
+    OPENCODE_PASSWORD="$(< "$password_file")"
+    # The client reads OPENCODE_PASSWORD; the health probe uses the two OPENCODE_SERVER_* names.
+    export OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD="$OPENCODE_PASSWORD"
     export OPENCODE_SERVER_USERNAME=${escapeShellArg cfg.username}
 
-    # Directory on the *server*. An explicit --dir from the caller wins.
+    # OpenCode 2 opens the client's working directory on the server, so the path must exist on
+    # both hosts. An explicit --dir from the caller wins.
     dir=${escapeShellArg cfg.rootDir}
     ${optionalString cfg.followCwd ''
       # The server sees this tree at the same path, so stay in the current project.
@@ -36,19 +38,24 @@ with lib.fmf; let
         "$dir"/*) dir="$PWD" ;;
       esac
     ''}
-    health="''${url%/}/global/health"
-
-    for arg in "$@"; do
-      case "$arg" in
-        --dir|--dir=*) exec ${attachLoop} "$health" -- ${cfg.package}/bin/opencode attach "$url" "$@" ;;
+    args=()
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --dir) dir="''${2:?${cfg.command}: --dir needs a directory}"; shift 2 ;;
+        --dir=*) dir="''${1#--dir=}"; shift ;;
+        *) args+=("$1"); shift ;;
       esac
     done
+    if ! cd "$dir" 2>/dev/null; then
+      echo "${cfg.command}: $dir must exist on this host at the same path as on the server" >&2
+      exit 1
+    fi
 
-    exec ${attachLoop} "$health" -- ${cfg.package}/bin/opencode attach "$url" --dir "$dir" "$@"
+    exec ${attachLoop} "''${url%/}/api/info" -- ${cfg.package}/bin/opencode --server "$url" "''${args[@]}"
   '';
 in {
   options.fmf.apps.opencode-remote = with types; {
-    enable = mkEnableOption "wrapper that attaches the OpenCode TUI to a remote opencode-server";
+    enable = mkEnableOption "wrapper that connects the OpenCode TUI to a remote opencode-server";
 
     package = mkOption {
       type = package;
@@ -68,9 +75,9 @@ in {
 
     url = mkOpt str "http://10.8.0.26:4096" "Server URL (vm-agent). The OPENCODE_REMOTE_URL environment variable overrides it per invocation.";
 
-    username = mkOpt str "opencode" "HTTP basic auth user name; must match the server.";
+    username = mkOpt str "opencode" "HTTP basic auth user name for the health probe; must match the server (always `opencode` in OpenCode 2).";
 
-    rootDir = mkOpt str "/home/${cfg.user}/code" "Directory *on the server* to open when the caller gives no --dir.";
+    rootDir = mkOpt str "/home/${cfg.user}/code" "Directory to open when the caller gives no --dir. OpenCode 2 sends the client's working directory, so it must exist at the same path here and on the server.";
 
     followCwd = mkBoolOpt false ''
       If the current directory is inside rootDir, open that directory instead. Only enable on

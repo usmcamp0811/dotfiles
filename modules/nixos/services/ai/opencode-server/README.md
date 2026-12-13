@@ -9,10 +9,15 @@ status: draft
 
 # OpenCode headless server (`fmf.services.ai.opencode-server`)
 
-Runs `opencode serve` for one user, protected by HTTP basic auth. The password is read from Vault by a
-vault-agent sidecar and handed to the process as `OPENCODE_SERVER_PASSWORD`; the launcher refuses to start
-with a missing, short, or awkward password, because an empty one means "no authentication". Clients attach
-with `fmf.apps.opencode-remote`.
+Runs OpenCode 2's `opencode serve` for one user, protected by HTTP basic auth (user `opencode`). The
+password is read from Vault by a vault-agent sidecar and handed to the process as `OPENCODE_PASSWORD`; the
+launcher refuses to start with a missing, short, or awkward password, because without one OpenCode invents a
+random password that clients cannot know. Clients connect with `fmf.apps.opencode-remote`
+(`opencode --server`).
+
+OpenCode 2 serves its web app without authentication at every path outside `/api`, `/auth` and
+`/openapi.json`, so a request to an unknown path answers `200`. Check authentication on an API route:
+`curl -s -o /dev/null -w '%{http_code}\n' http://<host>:<port>/api/info` must print `401`.
 
 ```nix
 fmf.services.ai.opencode-server = {
@@ -29,7 +34,7 @@ answering (a hung event loop, a wedged runtime), which looks fine to systemd and
 watchdog covers that case with systemd's own watchdog (`Type=notify`, `WatchdogSec`):
 
 1. A small supervisor (`supervise.sh`) runs the server and tells systemd it is **ready** only once an
-   authenticated `GET /global/health` answers 2xx, so a unit is not `active` before it serves anything.
+   authenticated `GET /api/info` answers 2xx, so a unit is not `active` before it serves anything.
 2. While serving, it probes every `interval` seconds. A healthy answer is a proof of life sent to systemd.
    No answer means no proof of life.
 3. After `failures` probes' worth of silence systemd restarts the unit (which also kills the frozen
@@ -41,7 +46,7 @@ A probe is a status code only; nothing from the response is read or logged.
 | Option | Default | Meaning |
 |---|---|---|
 | `watchdog.enable` | `true` | Turn the whole thing off to get the plain `exec` behaviour back. |
-| `watchdog.path` | `/global/health` | Path probed. Any 2xx counts. Change it if an older `opencode` has no such route. |
+| `watchdog.path` | `/api/info` | Path probed. Any 2xx counts. OpenCode 2 answers `503` while starting. OpenCode 1 used `/global/health`. |
 | `watchdog.interval` | `30` | Seconds between probes. |
 | `watchdog.timeout` | `15` | Seconds a probe may take. Generous on purpose. |
 | `watchdog.failures` | `4` | Probes that may fail in a row. With the defaults a hang is acted on after about three minutes (`(interval + timeout) * failures`). |

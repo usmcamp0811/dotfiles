@@ -1,7 +1,7 @@
 # The opencode-server watchdog under real systemd. The unit is built from the same helper the module
 # uses (modules/nixos/services/ai/opencode-server/watchdog.nix), and runs unprivileged like the real one,
 # but the server is a tiny stand-in that answers like `opencode serve` (401 without credentials, 200 on
-# /global/health with them), so it can be frozen and killed on demand.
+# /api/info with them), so it can be frozen and killed on demand.
 {
   pkgs,
   lib,
@@ -67,7 +67,7 @@
         ExecStart = pkgs.writeShellScript "start-${toString port}" ''
           export OPENCODE_SERVER_USERNAME=opencode OPENCODE_SERVER_PASSWORD=${password}
           ${env}
-          exec ${watchdog.wrap (params // {inherit startupGrace; url = "http://127.0.0.1:${toString port}/global/health";}) "${fake}/bin/opencode serve --hostname 127.0.0.1 --port ${toString port}"}
+          exec ${watchdog.wrap (params // {inherit startupGrace; url = "http://127.0.0.1:${toString port}/api/info";}) "${fake}/bin/opencode serve --hostname 127.0.0.1 --port ${toString port}"}
         '';
       }
       // watchdog.serviceConfig (params // {inherit startupGrace;});
@@ -87,7 +87,7 @@ in
 
     testScript = ''
       auth = "-u opencode:${password}"
-      health = f"curl -sf --max-time 3 {auth} http://127.0.0.1:4096/global/health"
+      health = f"curl -sf --max-time 3 {auth} http://127.0.0.1:4096/api/info"
 
 
       def restarts():
@@ -101,7 +101,7 @@ in
 
       machine.wait_for_unit("opencode-fake.service")  # Type=notify: active only once it answers
       machine.succeed(health + " | grep -q healthy")
-      machine.succeed("curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4096/global/health | grep -q 401")
+      machine.succeed("curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4096/api/info | grep -q 401")
       machine.succeed("systemctl show -p WatchdogUSec --value opencode-fake | grep -qx 8s")
       machine.succeed("systemctl show -p Type --value opencode-fake | grep -qx notify")
 

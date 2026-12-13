@@ -5,9 +5,9 @@
 #
 #   opencode-server-supervise --url URL --interval S --timeout S --startup-grace S -- COMMAND [ARG...]
 #
-# The probe is an authenticated GET; the credentials are the ones the server itself was given
-# (OPENCODE_SERVER_USERNAME / OPENCODE_SERVER_PASSWORD, already in the environment) and are handed to
-# curl on stdin, never on a command line. Any 2xx counts as healthy.
+# The probe is an authenticated GET; the credentials are the server's own (OPENCODE_SERVER_USERNAME /
+# OPENCODE_SERVER_PASSWORD, exported by the launcher) and are handed to curl on stdin, never on a
+# command line. Any 2xx counts as healthy.
 #
 # @curl@, @notify@ and @sleep@ are replaced with store paths when the module builds this script.
 set -u
