@@ -18,6 +18,7 @@ Follow higher-priority and environment instructions first. This guide sets repos
 
 ## Scope and safety
 
+- Work directly on `nixos` by default. Do not create, switch, or delete branches, create worktrees, or open merge requests unless the maintainer explicitly asks. If the checkout is not on `nixos`, ask before switching and preserve existing changes.
 - Exploration, diagnosis, and review are read-only unless the user authorizes edits. Confirm the worktree and branch before writing. Preserve existing changes; ask before changing the requested scope, shared defaults, or public compatibility. Commit, push, open a merge request, merge, or deploy only with explicit authorization. A push can trigger downstream updates, GitOps reconciliation, or deployment; check [CI rules](.gitlab-ci.yml) and the target branch first.
 - Fix reusable module behavior in FMF. Keep site-specific configuration in the downstream flake unless the task explicitly concerns an FMF-managed host or GitOps deployment. Use example addresses and names in public docs, tests, templates, and option descriptions; do not add site-specific defaults. Follow [Start here](docs/START-HERE.md) before copying host or archetype settings.
 - Never put secrets in Git, logs, examples, or the Nix store. Use the existing [secrets and Vault conventions](docs/SECRETS.md). If access to Vault or another host is unavailable, give the operator redacted, host-specific steps instead of trying to bypass access limits. Do not run generated Disko scripts as a check; they can erase disks.
