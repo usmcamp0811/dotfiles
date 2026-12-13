@@ -29,6 +29,9 @@ the server's `vault-path` before deploying, or the user-secrets render for that 
 
 The wrapper sets `PASEO_HOST` and `PASEO_PASSWORD` and passes every argument to `paseo`:
 
+With no arguments it runs `ls`. Do not run plain `paseo` with no arguments on a client: that starts Paseo's
+first-time setup and a daemon on the client itself.
+
 ```bash
 paseo-remote ls -a                                   # agents on the server
 paseo-remote run --provider claude --cwd /home/<user>/code/<project> "explain the README"
@@ -43,9 +46,11 @@ PASEO_REMOTE_HOST=other:6767 paseo-remote ls         # another server, this time
 
 The app stores hosts in its own settings and cannot be configured from Nix. Once per user:
 
-1. Start **Paseo**. By default the app also starts a daemon on this machine; agents started there run
-   locally, not on the server. Turn off the app's built-in daemon management in its settings if you only want
-   the server (stored as `daemon.manageBuiltInDaemon` in the app's `desktop-settings.json`).
+1. Start **Paseo** (`paseo-desktop`). Upstream's app starts its own daemon on the machine it runs on by
+   default, so agents would run locally. The installed launcher prevents that: it keeps the app's profile in
+   `~/.config/paseo-remote-desktop` and sets `daemon.manageBuiltInDaemon = false` in its
+   `desktop-settings.json` at every start. If a local host still appears from an earlier run, remove it in
+   the app, and stop a leftover local daemon with `paseo-remote daemon stop`.
 2. **Settings -> Add host -> Direct connection**: the server's address and port, **Use SSL** off, and the
    password (`cat /var/lib/vault/users/$USER/paseo_server_password`).
 

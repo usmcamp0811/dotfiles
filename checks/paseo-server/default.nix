@@ -21,6 +21,9 @@
     printf 'host=%s\npassword=%s\nhome=%s\nargs=%s\n' "$PASEO_HOST" "''${PASEO_PASSWORD:+set}" "''${PASEO_HOME-unset}" "$*"
   '';
   noop = name: pkgs.writeShellScriptBin name "exit 0";
+  fakeDesktop = pkgs.writeShellScriptBin "paseo-desktop" ''
+    printf 'profile=%s\nargs=%s\n' "$PASEO_ELECTRON_USER_DATA_DIR" "$*"
+  '';
 
   base = {
     system.stateVersion = "26.05";
@@ -99,6 +102,13 @@
   failed = cfg: map (a: a.message) (lib.filter (a: !a.assertion && lib.hasPrefix "fmf." a.message) cfg.assertions);
   extend = module: (withPaseo.extendModules {modules = [module];}).config;
   wrapper = lib.findFirst (p: (p.name or "") == "paseo-remote") null c.environment.systemPackages;
+  withDesktop = extend {
+    fmf.apps.paseo-remote.desktop = {
+      enable = true;
+      package = fakeDesktop;
+    };
+  };
+  desktopApp = lib.findFirst (p: (p.name or "") == "paseo-desktop-remote") null withDesktop.environment.systemPackages;
   template = c.fmf.services.identity.vault-agent.services.paseo-server.secrets.environment.templates.paseo-server.text;
 in
   # Two independent units on different ports; the firewall opens both.
@@ -162,6 +172,21 @@ in
       PASEO_HOME=/elsewhere "$wrapper" ls -a > out
       printf 'host=192.168.50.10:6767\npassword=set\nhome=unset\nargs=ls -a\n' | diff -u - out
       PASEO_REMOTE_HOST=other:1 "$wrapper" ls | grep -qx 'host=other:1'
+      # No arguments must never reach `paseo` bare: that would set up and start a local daemon.
+      "$wrapper" 2> /dev/null | grep -qx 'args=ls'
+
+      # The desktop app: its own profile, built-in daemon off, other settings kept, arguments passed.
+      export XDG_CONFIG_HOME="$PWD/xdg"
+      mkdir -p xdg/paseo-remote-desktop
+      echo '{"version":1,"settings":{"daemon":{"manageBuiltInDaemon":true},"updates":{"mode":"off"}}}' \
+        > xdg/paseo-remote-desktop/desktop-settings.json
+      ${desktopApp}/bin/paseo-desktop --x > out
+      printf 'profile=%s\nargs=--x\n' "$PWD/xdg/paseo-remote-desktop" | diff -u - out
+      jq -e '.settings.daemon.manageBuiltInDaemon == false and .settings.updates.mode == "off"' \
+        xdg/paseo-remote-desktop/desktop-settings.json
+      rm -r xdg
+      ${desktopApp}/bin/paseo-desktop > /dev/null
+      jq -e '.settings.daemon.manageBuiltInDaemon == false' xdg/paseo-remote-desktop/desktop-settings.json
 
       touch "$out"
     ''

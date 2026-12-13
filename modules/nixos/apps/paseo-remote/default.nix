@@ -25,8 +25,44 @@ with lib.fmf; let
     # The CLI refuses to choose when both a local home and a remote host are set.
     unset PASEO_HOME
 
+    # Bare `paseo` runs first-time setup and starts a daemon on THIS machine, not the remote one.
+    # With no arguments, list the remote agents instead.
+    if [ "$#" -eq 0 ]; then
+      echo "${cfg.command}: agents on $PASEO_HOST (run '${cfg.command} --help' for commands)" >&2
+      set -- ls
+    fi
     exec ${cfg.package}/bin/paseo "$@"
   '';
+
+  # The desktop app starts its own daemon on this machine unless `daemon.manageBuiltInDaemon` is false in
+  # desktop-settings.json (packages/desktop/src/settings/desktop-settings.ts upstream). This wrapper keeps the
+  # app's profile in its own directory and forces that setting off at every start, so agents only run on the
+  # hosts added in the app. Other settings the app writes are kept.
+  desktop = pkgs.symlinkJoin {
+    name = "paseo-desktop-remote";
+    paths = [cfg.desktop.package];
+    postBuild = ''
+      rm "$out/bin/paseo-desktop"
+      cat > "$out/bin/paseo-desktop" <<'EOF'
+      #!${pkgs.runtimeShell}
+      set -eu
+      profile="''${XDG_CONFIG_HOME:-$HOME/.config}/paseo-remote-desktop"
+      settings="$profile/desktop-settings.json"
+      mkdir -p -- "$profile"
+      [ -s "$settings" ] || echo '{"version":1,"settings":{}}' > "$settings"
+      if ${pkgs.jq}/bin/jq '.settings.daemon.manageBuiltInDaemon = false' "$settings" > "$settings.new"; then
+        mv -- "$settings.new" "$settings"
+      else
+        rm -f -- "$settings.new"
+        echo "paseo-desktop: $settings is not valid JSON; fix or remove it" >&2
+        exit 1
+      fi
+      export PASEO_ELECTRON_USER_DATA_DIR="$profile"
+      exec ${cfg.desktop.package}/bin/paseo-desktop "$@"
+      EOF
+      chmod +x "$out/bin/paseo-desktop"
+    '';
+  };
 in {
   options.fmf.apps.paseo-remote = with types; {
     enable = mkEnableOption "wrapper that connects the Paseo CLI to a remote paseo-server";
@@ -84,7 +120,7 @@ in {
       }
     ];
 
-    environment.systemPackages = [wrapper] ++ optional cfg.desktop.enable cfg.desktop.package;
+    environment.systemPackages = [wrapper] ++ optional cfg.desktop.enable desktop;
 
     # The established per-user secret path: the same Vault KV and AppRole policy this host
     # already uses for its other user secrets (secret/<mount>/users/<user>, key below).
