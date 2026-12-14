@@ -8,6 +8,7 @@
   inherit (phone) config;
   inherit (config.apps.prebuilt) FDroid;
 in
+  assert !(inputs.self.nixosConfigurations ? example-pixel-6-pro);
   assert config.device == "raven" && config.flavor == "grapheneos" && config.variant == "user";
   assert config.grapheneos.channel == "stable" && !config.grapheneos.officialBuild;
   assert config.fmf.suites.mobile.enable && FDroid.enable && FDroid.apk != null;

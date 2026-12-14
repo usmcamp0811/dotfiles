@@ -208,8 +208,8 @@
           description = "A new system config to get things started.";
         };
         android-phone = {
-          path = ./android/example-pixel-6-pro;
-          description = "A test-key Android device module for android/<name>/default.nix in an FMF-based flake.";
+          path = ./systems/android/example-pixel-6-pro;
+          description = "A test-key Android device module for systems/android/<name>/robotnix.nix in an FMF-based flake.";
         };
         flink-job = {
           path = ./templates/flink-job;

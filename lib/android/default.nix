@@ -14,18 +14,20 @@
     src,
     modules ? [],
   }: let
-    dir = src + "/android";
+    # Snowfall finds systems/<target>/<name>/default.nix and would treat an
+    # Android device there as NixOS. Only Robotnix reads these entry points.
+    dir = src + "/systems/android";
     entries =
       if builtins.pathExists dir
       then builtins.readDir dir
       else {};
     devices = lib.filterAttrs (name: kind:
-      kind == "directory" && builtins.pathExists (dir + "/${name}/default.nix"))
+      kind == "directory" && builtins.pathExists (dir + "/${name}/robotnix.nix"))
     entries;
   in
     builtins.mapAttrs (name: _: let
       evaluated = inputs.robotnix.lib.robotnixSystem {
-        imports = builtins.attrValues androidModules ++ modules ++ [(dir + "/${name}/default.nix")];
+        imports = builtins.attrValues androidModules ++ modules ++ [(dir + "/${name}/robotnix.nix")];
       };
     in {
       inherit (evaluated) config options img factoryImg bootImg ota releaseScript;

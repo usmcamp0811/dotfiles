@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-13
+* **Android system layout**: Device entry points now live at `systems/android/<name>/robotnix.nix`. This keeps Android alongside other systems without letting Snowfall discover phones as NixOS hosts. Downstream flakes must update their FMF pin when moving their device entries.
 * **Experimental Android configurations**: FMF inherits Robotnix's locked toolchain through Tack and exposes standalone Android outputs. See [Declarative Android with Robotnix](ANDROID.md) for the test-key Pixel 6 Pro example and release limitations.
 
 ## 2026-11-22

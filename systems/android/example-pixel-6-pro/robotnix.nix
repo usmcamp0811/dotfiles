@@ -1,5 +1,5 @@
 {
-  # Pixel 6 Pro. Test keys only; not for daily use.
+  # Pixel 6 Pro. Public test keys; not for daily use.
   device = "raven";
   flavor = "grapheneos";
   stateVersion = "3";

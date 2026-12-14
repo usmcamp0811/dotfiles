@@ -41,7 +41,7 @@ produces the flake outputs from it. You never write `nixosConfigurations.myhost 
 | `overlays/`, `lib/`, `shells/` | Overlays, helper functions, dev shells | `overlays`, `lib.fmf.*`, `devShells` |
 | `templates/` | Starting points (declared in `flake.nix`) | `nix flake init -t` |
 | `checks/` | Tests | `checks.<system>.<name>` |
-| `android/<name>/default.nix` | An Android device and release configuration | `androidConfigurations.<name>` |
+| `systems/android/<name>/robotnix.nix` | An Android device and release configuration | `androidConfigurations.<name>` |
 | `modules/android/` | Robotnix modules, separate from NixOS and Home Manager | `androidModules` |
 
 [Android](ANDROID.md) uses Robotnix's evaluator, not Snowfall's system evaluator.

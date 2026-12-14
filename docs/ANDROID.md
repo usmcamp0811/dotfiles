@@ -21,10 +21,11 @@ compatibility and cache identity.
 
 ## Discover devices and compose modules
 
-Add `android/<name>/default.nix` at the flake root. `<name>` is the flake
-output name, not necessarily the hardware codename. Do not put Android
-devices in `systems/`; the build host is `x86_64-linux` even for ARM phones.
-See the [Pixel 6 Pro example](../android/example-pixel-6-pro/default.nix).
+Add `systems/android/<name>/robotnix.nix` at the flake root. `<name>` is
+the flake output name, not necessarily the hardware codename. Do not name
+the entry point `default.nix`: Snowfall would treat it as a NixOS host.
+The build host is `x86_64-linux` even for ARM phones.
+See the [Pixel 6 Pro example](../systems/android/example-pixel-6-pro/robotnix.nix).
 It selects GrapheneOS's stable channel for the `raven` hardware codename.
 It has no production keys, updater, or MicroG. The phone archetype selects
 `user` and enables the mobile suite.
@@ -33,15 +34,16 @@ To copy the same module into an FMF-based flake after FMF publishes the
 template, run this from that flake's root:
 
 ```sh
-mkdir -p android/my-phone
-(cd android/my-phone && nix flake init -t gitlab:usmcamp0811/dotfiles/nixos#android-phone)
+mkdir -p systems/android/my-phone
+(cd systems/android/my-phone && nix flake init -t gitlab:usmcamp0811/dotfiles/nixos#android-phone)
 ```
 
 Change the device and flavor for your hardware; this is a device module,
 not a standalone flake.
 
-FMF's [`lib.fmf.mkAndroidConfigurations`](../lib/android/default.nix) finds
-the immediate device directories and calls `robotnix.lib.robotnixSystem`
+FMF's [`mkAndroidConfigurations`](../lib/android/default.nix) finds
+`robotnix.nix` in the immediate directories under `systems/android/` and
+calls `robotnix.lib.robotnixSystem`
 with one configuration module whose `imports` list contains the device,
 FMF modules, and optional shared downstream modules. Robotnix supplies
 `pkgs`, `lib`, `apks` and `robotnixlib` inside modules; it does not use
