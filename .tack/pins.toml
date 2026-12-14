@@ -645,6 +645,11 @@ uv2nix = "uv2nix"
 url = "github:pyproject-nix/pyproject.nix"
 group = "python"
 
+[inputs.robotnix]
+# Unmaintained upstream. Keep its tested toolchain inputs, not FMF's nixpkgs.
+url = "github:nix-community/robotnix/08685332dceb41bef8bc9210ce397dc73516567a"
+exclude_follow = ["*"]
+
 [inputs.sbomnix]
 url = "github:tiiuae/sbomnix/c0a07db80c1173c4f6a7957c5ea6ec416698fc3e"
 group = "sbom"

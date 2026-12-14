@@ -207,6 +207,10 @@
           path = ./templates/new-system;
           description = "A new system config to get things started.";
         };
+        android-phone = {
+          path = ./android/example-pixel-6-pro;
+          description = "A test-key Android device module for android/<name>/default.nix in an FMF-based flake.";
+        };
         flink-job = {
           path = ./templates/flink-job;
           description = "An example of how to use my mkPyFlinkDerivation";
@@ -255,5 +259,10 @@
     nixosModules = lib.mapAttrs' (name: lib.nameValuePair (publicModuleName name)) outputs.nixosModules;
   in
     assert builtins.length (builtins.attrNames nixosModules) == builtins.length (builtins.attrNames outputs.nixosModules);
-    outputs // {inherit nixosModules;};
+    outputs
+    // {
+      inherit nixosModules;
+      inherit (outputs.lib) androidModules;
+      androidConfigurations = outputs.lib.mkAndroidConfigurations {src = ./.;};
+    };
 }

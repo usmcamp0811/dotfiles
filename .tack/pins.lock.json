@@ -79,6 +79,7 @@
     "pyarrow": "github:nixos/nixpkgs/e8b4c13b8d206f4b01e95499aa7425765a79513e",
     "pyproject-build-systems": "github:pyproject-nix/build-system-pkgs",
     "pyproject-nix": "github:pyproject-nix/pyproject.nix",
+    "robotnix": "github:nix-community/robotnix/08685332dceb41bef8bc9210ce397dc73516567a",
     "sbomnix": "github:tiiuae/sbomnix/c0a07db80c1173c4f6a7957c5ea6ec416698fc3e",
     "scientific-fhs": "github:usmcamp0811/scientific-fhs/pass-python-env-in",
     "services-flake": "github:juspay/services-flake",
@@ -1109,6 +1110,15 @@
     "rev": "d43f0e74444c1f266c640fc49ce6ce6fb69d33c3",
     "narHash": "sha256-NUMabnvaL/0Ah9WM9pBMXEp+dQjMSYjezZ/fNjXouLQ=",
     "lastModified": 1793820880,
+    "public": true
+  },
+  "robotnix": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "robotnix",
+    "rev": "08685332dceb41bef8bc9210ce397dc73516567a",
+    "narHash": "sha256-2MrlKX0W55T1Q17GvBQZLHH3tri7/OzOir8WP5DZYVg=",
+    "lastModified": 1796911484,
     "public": true
   },
   "rust-analyzer": {

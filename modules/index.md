@@ -8,5 +8,6 @@ okf_version: "0.2"
 
 # Subdirectories
 
+* [android](android/) - 4 concepts
 * [home](home/) - Welcome to the directory for user-specific configurations, designed exclusively for use with home-manager.
 * [nixos](nixos/) - Welcome to the directory for system-wide configurations, designed to manage applications and services that affect the entire system.

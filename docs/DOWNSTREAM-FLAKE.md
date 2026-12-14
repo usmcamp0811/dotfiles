@@ -142,6 +142,10 @@ The first evaluation downloads every input and can take several minutes. The sec
 
 ## 4. Add machines
 
+Android devices use a separate evaluator and do not need a NixOS host or
+Home Manager profile. See [Declarative Android with Robotnix](ANDROID.md)
+for the downstream flake output and device layout.
+
 Every machine is a directory. Follow [Add a system to your flake](NEW-SYSTEM.md); to install one on blank
 hardware, [Install NixOS on a new machine](INSTALL-NIXOS.md). A second user on a host is a second `homes/`
 folder: [More than one user on a host](MULTI-USER-HOSTS.md).
