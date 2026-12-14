@@ -111,7 +111,7 @@ wanted (`codex logout`, `claude auth logout`, then the directories). An OpenCode
 ## Test
 
 ```bash
-nix build -j0 --no-link .#checks.x86_64-linux.paseo-server
+nix build --no-link .#checks.x86_64-linux.paseo-server
 ```
 
 The check evaluates this module next to `opencode-server` and both remote clients, and proves that enabling

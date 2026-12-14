@@ -26,5 +26,5 @@ Follow higher-priority and environment instructions first. This guide sets repos
 ## Verification
 
 - Verify effective config by evaluation, not by reading assignments alone. Ensure new files required by Nix are tracked before evaluating Git-backed flakes. Match the check and system architecture to the change; see [Common tasks](docs/COMMON-TASKS.md).
-- Use configured builders and caches with `-j0` for build-capable Nix commands. If the farm is unavailable, report the blocker; do not retry with local build slots. Build and activation are separate operations.
+- When you, the agent, run build-capable Nix commands, use configured builders and caches with `-j0`. Do not put `-j0` in commands for the maintainer or in docs, READMEs and runbooks; humans use their normal Nix settings. Skills may keep `-j0` because agents run them. If the farm is unavailable, report the blocker; do not retry with local build slots. Build and activation are separate operations.
 - Use `distill` for large non-interactive output when it is available and the input is safe to summarize. Ask a narrow question. Keep machine-readable output, exact evidence, and preflight results raw. A summary is not proof: check the underlying exit status and report failed, blocked, or unrun checks. If `distill` does not work, report that and inspect bounded raw output.

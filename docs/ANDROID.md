@@ -129,10 +129,10 @@ make sure new source files are included in Git-backed flake evaluation
 (use `git add -N` for local validation), then run:
 
 ```sh
-nix eval -j0 --json .#androidConfigurations --apply builtins.attrNames
-nix eval -j0 --raw .#checks.x86_64-linux.android-example.drvPath
-nix eval -j0 --raw .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles.drvPath
-nix build -j0 --dry-run .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles
+nix eval --json .#androidConfigurations --apply builtins.attrNames
+nix eval --raw .#checks.x86_64-linux.android-example.drvPath
+nix eval --raw .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles.drvPath
+nix build --dry-run .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles
 ```
 
 The check instantiates the example, including preload policy and build
@@ -141,9 +141,9 @@ After an operator has reserved a compatible builder, build only the
 needed output:
 
 ```sh
-nix build -j0 .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles -o android-targets
-nix build -j0 .#androidConfigurations.example-pixel-6-pro.img -o android-test-img
-nix build -j0 .#androidConfigurations.example-pixel-6-pro.ota -o android-test-ota
+nix build .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles -o android-targets
+nix build .#androidConfigurations.example-pixel-6-pro.img -o android-test-img
+nix build .#androidConfigurations.example-pixel-6-pro.ota -o android-test-ota
 ```
 
 `unsignedTargetFiles` is a directory containing the pre-release
@@ -175,7 +175,7 @@ Pinning alone does not prove bitwise reproducibility: compare clean builds
 on independent builders before claiming it. Do not add Android builds to
 general-purpose CI; measure wall time, peak disk/RAM and cache traffic
 first. For a missing builder or source, check the farm's features or
-pinned source availability. Never retry with local build slots.
+pinned source availability.
 
 ## Release separately
 
@@ -184,7 +184,7 @@ describes the separate AVB, APK/APEX and OTA keys. Build `releaseScript`
 on the farm client, not on the signer:
 
 ```sh
-nix build -j0 .#androidConfigurations.example-pixel-6-pro.releaseScript -o android-release-script
+nix build .#androidConfigurations.example-pixel-6-pro.releaseScript -o android-release-script
 ```
 
 This builds the example's signing entry point and its dependencies; it

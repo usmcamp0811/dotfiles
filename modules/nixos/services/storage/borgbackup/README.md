@@ -108,5 +108,5 @@ To silence alerts, set `alerts.enable = false` and deploy. To reset the missed s
 row of the table above. Run it on the build farm:
 
 ```sh
-nix build -j0 --no-link -L .#checks.x86_64-linux.borgbackup-alerts
+nix build --no-link -L .#checks.x86_64-linux.borgbackup-alerts
 ```

@@ -73,7 +73,7 @@ Subscription usage limits and any account-level paid extra usage settings still 
 Run the credential-handling regression check with:
 
 ```bash
-nix build -j0 --no-link .#checks.x86_64-linux.opencode-claude-agent
+nix build --no-link .#checks.x86_64-linux.opencode-claude-agent
 ```
 
 ## Watchdog
