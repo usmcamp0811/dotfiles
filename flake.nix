@@ -262,6 +262,9 @@
     outputs
     // {
       inherit nixosModules;
+      # Every check under checks/ tests NixOS or Linux packages. Snowfall still creates them for
+      # aarch64-darwin, where they fail to evaluate (Linux-only packages) and break `nix flake show`.
+      checks = builtins.removeAttrs outputs.checks ["aarch64-darwin"];
       inherit (outputs.lib) androidModules;
       androidConfigurations = outputs.lib.mkAndroidConfigurations {src = ./.;};
     };

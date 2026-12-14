@@ -352,7 +352,12 @@
 
   bad = lib.attrNames (lib.filterAttrs (_: v: v != true) tests);
 in
-  assert lib.assertMsg (bad == []) "circuit-breaker module tests failed: ${builtins.toJSON bad}; baseline assertion failures: ${builtins.toJSON (failed ok)}";
-    pkgs.runCommand "circuit-breaker-module-check" {} ''
+  # The assertion is inside the build script, not around the derivation. Some tests
+  # read generated config files (import-from-derivation), and `nix flake show` forbids
+  # that; a top-level assert would make every check unlistable. The tests still run
+  # whenever this check is instantiated or built.
+  pkgs.runCommand "circuit-breaker-module-check" {} (
+    assert lib.assertMsg (bad == []) "circuit-breaker module tests failed: ${builtins.toJSON bad}; baseline assertion failures: ${builtins.toJSON (failed ok)}"; ''
       echo "${toString (lib.length (lib.attrNames tests))} module tests passed" | tee $out
     ''
+  )
