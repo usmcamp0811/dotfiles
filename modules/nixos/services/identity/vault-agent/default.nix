@@ -7,6 +7,10 @@
 with lib;
 with lib.fmf; let
   cfg = config.fmf.services.identity.vault-agent;
+  # The DetSys vault-service module wires up every service it is given and ignores
+  # their `enable`, so a disabled service still got an agent unit and a partial
+  # target unit. Pass on only the enabled ones.
+  enabledServices = filterAttrs (_: service: service.enable) cfg.services;
 
   # nixos-vault-service places generated files here:
   # https://github.com/DeterminateSystems/nixos-vault-service/blob/45e65627dff5dc4bb40d0f2595916f37e78959c1/module/helpers.nix#L4
@@ -142,7 +146,7 @@ in
         mkIf value.secrets.environment.force {
           serviceConfig.EnvironmentFile = mkForce value.secrets.environment.paths;
         })
-      cfg.services;
+      enabledServices;
 
     detsys.vaultAgent = {
       defaultAgentConfig = cfg.settings;
@@ -193,7 +197,7 @@ in
                   value.secrets.file.files;
             };
           })
-          cfg.services;
+          enabledServices;
     };
   };
 }

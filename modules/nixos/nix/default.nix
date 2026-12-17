@@ -74,7 +74,10 @@ in {
     };
 
     # TODO: Figure out if I can just use it straigh from the /tmp/detsys-vault/netrc location
-    systemd.services.copyNETRC = mkIf config.fmf.services.identity.vault-agent.enable {
+    # Only when the copyNETRC vault-agent service below is enabled: a host that turns it off
+    # (no netrc secret in its Vault) would otherwise fail this unit at every boot.
+    systemd.services.copyNETRC = mkIf (config.fmf.services.identity.vault-agent.enable
+      && config.fmf.services.identity.vault-agent.services.copyNETRC.enable) {
       description = "Copy the NETRC file to the correct spot";
       serviceConfig = {
         Type = "oneshot";
