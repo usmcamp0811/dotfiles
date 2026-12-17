@@ -9,7 +9,7 @@
     "catppuccin": "github:catppuccin/nix/release-25.11",
     "comma": "github:nix-community/comma",
     "compose2nix": "github:aksiksi/compose2nix",
-    "crystal-forge": "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=dev",
+    "crystal-forge": "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=TASK-558-entra-email-verified",
     "darwin": "github:lnl7/nix-darwin",
     "deploy-rs": "github:serokell/deploy-rs",
     "devshell": "github:numtide/devshell",
@@ -225,10 +225,10 @@
   "crystal-forge": {
     "type": "git",
     "url": "https://gitlab.com/crystal-forge/crystal-forge.git",
-    "ref": "refs/heads/dev",
-    "rev": "4af1396a723bbab159bbe30c1e3ddef21e54bf2a",
-    "narHash": "sha256-IKUYhWQwoNInyuxFK1v5lN10jdC/ZOKno8ncJ6G/l5Q=",
-    "lastModified": 1797049192
+    "ref": "refs/heads/TASK-558-entra-email-verified",
+    "rev": "3df5c707d349076aa27045bf24f2c63ec16e75d5",
+    "narHash": "sha256-u90OYnA+f7yI/a3iwcmwL+OQp5/dw5emBnw/36c507s=",
+    "lastModified": 1797474924
   },
   "darwin": {
     "type": "github",
