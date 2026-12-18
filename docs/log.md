@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 * **NixOS on Android-bootloader phones**: new modules `fmf.system.android-boot` (builds the Android `boot.img`; `nixos-rebuild switch` writes it to the boot partition of the running slot) and `fmf.system.mobile-root` (root on the `userdata` partition: production profile ext4 in LUKS2 with the unl0kr touch unlock, bring-up profile plain ext4, both as installable images). `fmf.desktop.phosh.greeter = "phrog"` selects a touch greeter instead of tuigreet. MOBILE.md has the installation procedure. Evaluated with Campground's Fairphone 6 host; not yet built or booted, so treat the procedure as untested.
+* **USB phone installer**: `system.build.installBundle` (boot image, root image, `install.json`) and the `phone-install` command (`packages/scripts/phone-install`). It checks the model (`fastboot getvar product`), the unlock state, fastboot mode, the active slot and the partition layout (`fmf.system.android-boot.install.*`), saves `getvar all`, asks for `erase <serial>`, builds the LUKS2 or bring-up userdata image with the passphrase and password hash entered locally, and flashes only `boot_<slot>`, `userdata` and the erase list. It never changes slots or locks the bootloader. Checked with shellcheck and with a fake fastboot in `--check` mode; not yet run against a phone.
+* **borgbackup `sshKeyFromVault`**: a job can render its own SSH key from the field `<name>_ssh_key` of its Vault secret (see the module README).
 
 ## 2026-12-13
 * **Android system layout**: Device entry points now live at `systems/android/<name>/robotnix.nix`. This keeps Android alongside other systems without letting Snowfall discover phones as NixOS hosts. Downstream flakes must update their FMF pin when moving their device entries.

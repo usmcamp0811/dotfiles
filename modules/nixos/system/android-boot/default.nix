@@ -129,6 +129,36 @@ in
       default = "boot";
       description = "GPT label of the boot partition without the slot suffix (`_a` or `_b`).";
     };
+
+    # Read by the `phone-install` command (packages/scripts/phone-install) from the
+    # install bundle (system.build.installBundle in fmf.system.mobile-root).
+    install = {
+      products = lib.mkOption {
+        type = lib.types.nonEmptyListOf lib.types.str;
+        example = [ "FP6" ];
+        description = "Accepted values of `fastboot getvar product`. The installer refuses any other device.";
+      };
+      requiredPartitions = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        example = [ "boot_a" "boot_b" "userdata" "modemst1" "modemst2" "fsg" "persist" ];
+        description = ''
+          Partitions that must exist (`fastboot getvar partition-size:<name>`) before the installer
+          writes anything. Use it to confirm the expected partition layout, including the
+          calibration and modem partitions that the installer must not touch.
+        '';
+      };
+      erase = lib.mkOption {
+        type = lib.types.listOf (lib.types.enum [ "dtbo" "vbmeta" ]);
+        default = [ ];
+        example = [ "dtbo" ];
+        description = ''
+          Android OS partitions to erase in the active slot (`<name>_<slot>`) during installation,
+          for example `dtbo`, whose overlays do not match a mainline device tree. Only these
+          slotted OS partitions, which a stock factory image restores, are allowed.
+        '';
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {

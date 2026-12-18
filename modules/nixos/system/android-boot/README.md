@@ -28,6 +28,11 @@ There is one boot image, not a boot menu. To roll back, activate an older genera
 | `offsets.{base,kernel,ramdisk,tags,dtb}` | `mkbootimg` addresses, as strings such as `"0x00008000"`. |
 | `extraArgs` | Extra `mkbootimg` arguments, for example `--os_version` and `--os_patch_level`. |
 | `partitionLabel` | Boot partition label without the slot suffix. Default `"boot"`. |
+| `install.products` | Accepted `fastboot getvar product` values. The installer refuses other devices. Required. |
+| `install.requiredPartitions` | Partitions that must exist before the installer writes anything (layout check). |
+| `install.erase` | Slotted OS partitions (`dtbo`, `vbmeta`) that the installer erases in the active slot. |
+
+The `install.*` options go into the install bundle (`system.build.installBundle` of `fmf.system.mobile-root`) for the [`phone-install`](../../../../packages/scripts/phone-install/README.md) command.
 
 Copy the header version, page size, offsets and extra arguments from the device's postmarketOS `deviceinfo` file (`deviceinfo_header_version`, `deviceinfo_flash_pagesize`, `deviceinfo_flash_offset_*`, `deviceinfo_bootimg_custom_args`). Header versions 3 and 4 are not supported.
 

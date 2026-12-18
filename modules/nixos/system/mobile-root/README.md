@@ -24,6 +24,7 @@ A phone has a fixed partition table from its vendor. This module puts the whole 
 ## Outputs
 
 - `system.build.rootfsImage`: an ext4 image of the system closure, sized to its contents. It holds no secrets. The installation procedure adds the LUKS2 container and local secret files on the installing computer, outside the Nix store.
+- `system.build.installBundle`: `boot.img`, `rootfs.img` and `install.json` for the [`phone-install`](../../../../packages/scripts/phone-install/README.md) command. Needs `fmf.system.android-boot` and a `/dev/disk/by-partlabel/` `device`.
 - The image registers its store paths and creates the system profile on first boot (`fmf-register-nix-paths.service`). The file system grows to fill the partition (`autoResize`). In the production profile the LUKS2 data segment already fills the partition.
 
 ## Safety check

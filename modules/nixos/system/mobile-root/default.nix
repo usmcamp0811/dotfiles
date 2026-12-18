@@ -85,6 +85,43 @@ in
       volumeLabel = "nixos";
     };
 
+    # Everything the `phone-install` command (packages/scripts/phone-install) needs: the boot
+    # image, the root image and install.json, which describes the device and the profile.
+    # The boot image is also the recovery image (`fastboot boot boot.img`).
+    system.build.installBundle =
+      let
+        boot = config.fmf.system.android-boot;
+        plan = {
+          formatVersion = 1;
+          host = config.networking.hostName;
+          profile = cfg.encryption;
+          products = boot.install.products;
+          requiredPartitions = boot.install.requiredPartitions;
+          erase = boot.install.erase;
+          bootPartition = boot.partitionLabel;
+          userdataPartition = lib.removePrefix "/dev/disk/by-partlabel/" cfg.device;
+          luksSectorSize = 4096;
+          # Written into the image on the installing computer, never into the store.
+          hashedPasswordFile = config.fmf.user.hashedPasswordFile;
+          system = config.system.build.toplevel;
+        };
+      in
+      pkgs.runCommand "${config.networking.hostName}-install-${cfg.encryption}" { } ''
+        mkdir $out
+        ln -s ${config.system.build.androidBootImage} $out/boot.img
+        ln -s ${config.system.build.rootfsImage} $out/rootfs.img
+        cp ${pkgs.writeText "install.json" (builtins.toJSON plan)} $out/install.json
+      '';
+
+    assertions = [{
+      assertion = config.fmf.system.android-boot.enable;
+      message = "fmf.system.mobile-root needs fmf.system.android-boot (the install bundle contains its boot image).";
+    }
+    {
+      assertion = lib.hasPrefix "/dev/disk/by-partlabel/" cfg.device;
+      message = "fmf.system.mobile-root.device must be a /dev/disk/by-partlabel/ path; the installer flashes that partition by name.";
+    }];
+
     # The same configuration with the bring-up (unencrypted) profile.
     system.build.bringUp = (extendModules {
       modules = [{ fmf.system.mobile-root.encryption = lib.mkForce "none"; }];

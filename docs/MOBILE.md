@@ -81,74 +81,39 @@ The host supplies the kernel, firmware, device tree, boot image settings and ini
 
 Never put the LUKS2 passphrase, a key file or a password hash in Git or the Nix store. The procedure below adds them on the installing computer, to an image file outside the store.
 
+### Install bundles and the installer
+
+`system.build.installBundle` of the host is a directory with everything that an install needs:
+
+| File | Contents |
+| --- | --- |
+| `boot.img` | The boot image. It is also the recovery image: `fastboot boot boot.img` starts it without writing flash. |
+| `rootfs.img` | ext4 image of the system closure. No secrets. |
+| `install.json` | Profile, accepted `fastboot getvar product` values, required partitions, partitions to erase, password hash path. |
+
+`system.build.bringUp.installBundle` is the bring-up (unencrypted) bundle of the same host. Both are `aarch64-linux` builds; an `x86_64-linux` computer builds them on its configured `aarch64-linux` remote builder (`builders` in `nix.conf`, or `--builders 'ssh-ng://<user>@<builder> aarch64-linux'`).
+
+The `phone-install` command ([README](../packages/scripts/phone-install/README.md)) installs a bundle over USB with `adb` and `fastboot`. It checks the device model, the bootloader lock state, the active slot and the partition layout first, asks you to type `erase <serial>`, creates the userdata image (asking for the LUKS2 passphrase and the login password), and flashes only `boot_<slot>`, `userdata` and the erase list. It never changes the active slot or locks the bootloader. A downstream flake wraps it with its host's bundles; Campground's `docs/FIELD-PHONE.md` is an example.
+
 ### Prerequisites
 
 - The phone's bootloader is unlocked, by the vendor's procedure. Unlocking erases the phone.
-- A Linux computer with `sudo`, `cryptsetup`, `fastboot` (`android-tools`) and the ability to build `aarch64-linux` (a remote builder or binfmt emulation).
-- A USB cable. The phone is in fastboot mode (the key combination is device-specific).
-- Free disk space for about three times the size of the system closure.
+- A Linux computer with Nix, `sudo` and an `aarch64-linux` builder. The installer brings its own `adb`, `fastboot`, `cryptsetup` and `openssl`.
+- A USB data cable. The phone is in fastboot mode, or booted into Android with USB debugging on.
+- Free disk space in `$TMPDIR` (or `--workdir`) for the root image plus 32 MiB, in addition to the Nix store.
 
-### Build the images
+### Install
 
-Run on the installing computer, in the flake checkout. Replace `<host>` with the host name. For the bring-up profile, insert `.bringUp` after `system.build` in both commands.
-
-```sh
-nix build .#nixosConfigurations.<host>.config.system.build.androidBootImage -o boot.img
-nix build .#nixosConfigurations.<host>.config.system.build.rootfsImage -o rootfs.img
-```
-
-Use the boot image and root image from the same commit and profile. The boot image contains the store path of the system that the root image holds.
-
-### Prepare the userdata image (production profile)
-
-The commands create `userdata.img`, a LUKS2 container with the root file system inside it, and write the login password hash. `cryptsetup luksFormat` asks for the new passphrase. `openssl passwd -6` asks for the new login password. Replace `<hashedPasswordFile>` with the host's `fmf.user.hashedPasswordFile`.
+Run on the installing computer, in the flake checkout. Replace `<installer>` with the wrapper of the host and profile (for example `field-phone-install-production`).
 
 ```sh
-size=$(( $(stat -L -c %s rootfs.img) + 32 * 1024 * 1024 ))
-truncate -s "$size" userdata.img
-sudo cryptsetup luksFormat --type luks2 --sector-size 4096 userdata.img
-sudo cryptsetup open userdata.img fmf-install
-sudo dd if=rootfs.img of=/dev/mapper/fmf-install bs=4M conv=fsync status=progress
-mnt=$(mktemp -d)
-sudo mount /dev/mapper/fmf-install "$mnt"
-hash=$(nix shell nixpkgs#openssl -c openssl passwd -6)
-sudo install -d -m 0700 "$mnt$(dirname <hashedPasswordFile>)"
-printf '%s\n' "$hash" | sudo install -m 0600 /dev/stdin "$mnt<hashedPasswordFile>"
-unset hash
-sudo umount "$mnt" && rmdir "$mnt"
-sudo cryptsetup close fmf-install
+nix run .#<installer> -- --check
+nix run .#<installer>
 ```
 
-Expect no errors. `sudo cryptsetup luksDump userdata.img` shows `Version: 2`. Keep the passphrase in your password manager: there is no recovery key. If a command fails, run `sudo umount "$mnt"` and `sudo cryptsetup close fmf-install` as necessary, delete `userdata.img` and start again.
+`--check` runs every check against the phone and writes nothing. The second command does the install. **It erases the `userdata` partition**, including any Android data, after the confirmation. Keep the LUKS2 passphrase in your password manager: there is no recovery key.
 
-### Prepare the userdata image (bring-up profile)
-
-```sh
-cp --sparse=always rootfs.img userdata.img
-chmod u+w userdata.img
-mnt=$(mktemp -d)
-sudo mount -o loop userdata.img "$mnt"
-hash=$(nix shell nixpkgs#openssl -c openssl passwd -6)
-sudo install -d -m 0700 "$mnt$(dirname <hashedPasswordFile>)"
-printf '%s\n' "$hash" | sudo install -m 0600 /dev/stdin "$mnt<hashedPasswordFile>"
-unset hash
-sudo umount "$mnt" && rmdir "$mnt"
-```
-
-### Flash and start
-
-**This erases the `userdata` partition**, including any Android data. Run on the installing computer with the phone in fastboot mode:
-
-```sh
-fastboot devices
-fastboot flash boot boot.img
-fastboot flash userdata userdata.img
-fastboot reboot
-```
-
-`fastboot devices` must list exactly one device. `fastboot flash boot` writes the boot partition of the active slot. fastboot sends a large image in sparse parts; this is normal. Some devices need more steps (for example erasing `dtbo`); see the host's own guide.
-
-In the production profile, unl0kr asks for the LUKS2 passphrase. Then the greeter starts. Log in with the password from the userdata step. Over SSH, check the first-boot steps:
+In the production profile, unl0kr asks for the LUKS2 passphrase. Then the greeter starts. Log in with the password from the install. Over SSH, check the first-boot steps:
 
 ```sh
 systemctl status fmf-register-nix-paths --no-pager
