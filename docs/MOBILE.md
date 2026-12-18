@@ -22,7 +22,7 @@ In a host that imports the FMF NixOS modules, add:
 
 `desktop` is `"phosh"` (the default) or `"plasma-mobile"` ([Plasma Mobile](#plasma-mobile)). Do not also enable a different desktop or login manager. `fmf.desktop.phosh.enable = true;` selects just the session; `fmf.suites.mobile-apps.enable = true;` selects just the applications. To use the archetype without the application suite, set `fmf.suites.mobile-apps.enable = false;`.
 
-Phosh provides the app grid, lock screen, notifications and quick settings. The pinned NixOS Phosh module supplies Phoc, Stevia (the on-screen keyboard), IBus, feedbackd, portals and Phosh PAM. FMF replaces the upstream automatic tty1 session with greetd and a keyboard-operated tuigreet prompt. Set up a local Unix password at runtime for login and locking; do not enable autologin or use a public default password. GNOME session infrastructure and schemas are dependencies, but GNOME Desktop and GDM are not enabled. PAM/logind manage seat access; do not add users to `input` or `video` for normal operation. Phosh uses GNOME Keyring/Secret Service, NetworkManager, BlueZ and PipeWire. The existing FMF audio module is not enabled: its desktop HDMI/HDA and idle-power overrides are inappropriate as mobile defaults.
+Phosh provides the app grid, lock screen, notifications and quick settings. The pinned NixOS Phosh module supplies Phoc, Stevia (the on-screen keyboard), IBus, feedbackd, portals and Phosh PAM. FMF replaces the upstream automatic tty1 session with greetd and a keyboard-operated tuigreet prompt. On a phone without a keyboard, set `fmf.desktop.phosh.greeter = "phrog";`: greetd then runs phrog, a touch greeter built on Phosh, with the Stevia on-screen keyboard. Set its display scale with `services.displayManager.phrog.phocConfig."output:<connector>".scale`. phrog starts the session from Phosh's session file (`phosh-session`), not from the FMF tuigreet launcher. Set up a local Unix password at runtime for login and locking; do not enable autologin or use a public default password. GNOME session infrastructure and schemas are dependencies, but GNOME Desktop and GDM are not enabled. PAM/logind manage seat access; do not add users to `input` or `video` for normal operation. Phosh uses GNOME Keyring/Secret Service, NetworkManager, BlueZ and PipeWire. The existing FMF audio module is not enabled: its desktop HDMI/HDA and idle-power overrides are inappropriate as mobile defaults.
 
 Use Phosh Mobile Settings for shell preferences and quick settings for rotation. From the session, `wlr-randr` lists connector names and modes. Persist board-specific display settings using `services.desktopManager.phosh.phocConfig.outputs.<connector>.scale` and `.rotate`; for rotation the option accepts strings such as `"90"`. Test before committing fixed values. Touchscreens use the kernel input stack and Phoc; no touch hardware is required.
 
@@ -70,9 +70,102 @@ Check Android's shared storage after the first boot with `sudo waydroid shell --
 - Android's FUSE passthrough and FUSE-BPF expect Android kernel patches. Add `persist.sys.fuse.passthrough.enable=false` and `persist.sys.fuse.bpf.enable=false` to `waydroid_base.prop`.
 - On CPUs without 32-bit support, Waydroid uses the `waydroid_arm64_only` images, whose vendor manifest declares an OMX codec service (`android.hardware.media.omx@1.0::IOmxStore`) that is not in the image. Android waits for it forever, which blocks the media service and therefore storage; logcat repeats `IOmxStore/default is not registered`. Place a copy of `/vendor/etc/vintf/manifest.xml` without the `android.hardware.media.omx` `<hal>` block at `/var/lib/waydroid/overlay/vendor/etc/vintf/manifest.xml` (requires `mount_overlays = True` in `/var/lib/waydroid/waydroid.cfg`), then restart `waydroid-container`. Campground's `docs/KRULAK-MOBILE.md` has the exact commands.
 
+## Install on an Android-bootloader phone
+
+Two FMF modules install NixOS on a phone whose Android bootloader is unlocked (postmarketOS calls these "mainline" devices):
+
+- [`fmf.system.android-boot`](../modules/nixos/system/android-boot/README.md) builds the Android `boot.img` and rewrites it on each `nixos-rebuild switch` or `boot`.
+- [`fmf.system.mobile-root`](../modules/nixos/system/mobile-root/README.md) puts the root filesystem on the `userdata` partition, in the production profile (ext4 in LUKS2, unl0kr touch unlock) or the bring-up profile (plain ext4).
+
+The host supplies the kernel, firmware, device tree, boot image settings and initrd drivers. Campground's `docs/FIELD-PHONE.md` is a complete example for the Fairphone (Gen. 6).
+
+Never put the LUKS2 passphrase, a key file or a password hash in Git or the Nix store. The procedure below adds them on the installing computer, to an image file outside the store.
+
+### Prerequisites
+
+- The phone's bootloader is unlocked, by the vendor's procedure. Unlocking erases the phone.
+- A Linux computer with `sudo`, `cryptsetup`, `fastboot` (`android-tools`) and the ability to build `aarch64-linux` (a remote builder or binfmt emulation).
+- A USB cable. The phone is in fastboot mode (the key combination is device-specific).
+- Free disk space for about three times the size of the system closure.
+
+### Build the images
+
+Run on the installing computer, in the flake checkout. Replace `<host>` with the host name. For the bring-up profile, insert `.bringUp` after `system.build` in both commands.
+
+```sh
+nix build .#nixosConfigurations.<host>.config.system.build.androidBootImage -o boot.img
+nix build .#nixosConfigurations.<host>.config.system.build.rootfsImage -o rootfs.img
+```
+
+Use the boot image and root image from the same commit and profile. The boot image contains the store path of the system that the root image holds.
+
+### Prepare the userdata image (production profile)
+
+The commands create `userdata.img`, a LUKS2 container with the root file system inside it, and write the login password hash. `cryptsetup luksFormat` asks for the new passphrase. `openssl passwd -6` asks for the new login password. Replace `<hashedPasswordFile>` with the host's `fmf.user.hashedPasswordFile`.
+
+```sh
+size=$(( $(stat -L -c %s rootfs.img) + 32 * 1024 * 1024 ))
+truncate -s "$size" userdata.img
+sudo cryptsetup luksFormat --type luks2 --sector-size 4096 userdata.img
+sudo cryptsetup open userdata.img fmf-install
+sudo dd if=rootfs.img of=/dev/mapper/fmf-install bs=4M conv=fsync status=progress
+mnt=$(mktemp -d)
+sudo mount /dev/mapper/fmf-install "$mnt"
+hash=$(nix shell nixpkgs#openssl -c openssl passwd -6)
+sudo install -d -m 0700 "$mnt$(dirname <hashedPasswordFile>)"
+printf '%s\n' "$hash" | sudo install -m 0600 /dev/stdin "$mnt<hashedPasswordFile>"
+unset hash
+sudo umount "$mnt" && rmdir "$mnt"
+sudo cryptsetup close fmf-install
+```
+
+Expect no errors. `sudo cryptsetup luksDump userdata.img` shows `Version: 2`. Keep the passphrase in your password manager: there is no recovery key. If a command fails, run `sudo umount "$mnt"` and `sudo cryptsetup close fmf-install` as necessary, delete `userdata.img` and start again.
+
+### Prepare the userdata image (bring-up profile)
+
+```sh
+cp --sparse=always rootfs.img userdata.img
+chmod u+w userdata.img
+mnt=$(mktemp -d)
+sudo mount -o loop userdata.img "$mnt"
+hash=$(nix shell nixpkgs#openssl -c openssl passwd -6)
+sudo install -d -m 0700 "$mnt$(dirname <hashedPasswordFile>)"
+printf '%s\n' "$hash" | sudo install -m 0600 /dev/stdin "$mnt<hashedPasswordFile>"
+unset hash
+sudo umount "$mnt" && rmdir "$mnt"
+```
+
+### Flash and start
+
+**This erases the `userdata` partition**, including any Android data. Run on the installing computer with the phone in fastboot mode:
+
+```sh
+fastboot devices
+fastboot flash boot boot.img
+fastboot flash userdata userdata.img
+fastboot reboot
+```
+
+`fastboot devices` must list exactly one device. `fastboot flash boot` writes the boot partition of the active slot. fastboot sends a large image in sparse parts; this is normal. Some devices need more steps (for example erasing `dtbo`); see the host's own guide.
+
+In the production profile, unl0kr asks for the LUKS2 passphrase. Then the greeter starts. Log in with the password from the userdata step. Over SSH, check the first-boot steps:
+
+```sh
+systemctl status fmf-register-nix-paths --no-pager
+findmnt / && df -h /
+```
+
+Expect the unit `active (exited)`, `/` on `/dev/mapper/cryptroot` (production) or the userdata partition (bring-up), and a size close to the partition size.
+
+### Update and roll back
+
+Deploy changes from a computer with the usual `nixos-rebuild --target-host` command, or run `sudo nixos-rebuild switch --flake .#<host>` on the phone. Each switch rewrites the boot image of the running slot. A switch between profiles fails on purpose (see the module README); reinstall instead.
+
+If a new generation does not start, enter fastboot mode and start a known good boot image without writing it: `fastboot boot boot.img`, using an image built from the previous working commit. Then, on the phone, run `sudo nixos-rebuild switch --rollback` to make that generation permanent. Rollback does not revert user data.
+
 ## Phone hardware and recovery
 
-For a future Fairphone, first validate the model-specific boot chain, kernel/device tree, firmware, DRM/KMS, touchscreen and encrypted storage. Replace the host's hardware definition, not the archetype. Select features separately: `networking.modemmanager.enable` and NetworkManager profiles for mobile broadband, GNOME Calls and Chatty for telephony/SMS, `services.mmsd` where a carrier needs MMS, geoclue or gpsd for positioning, libcamera and Snapshot for supported cameras, and `hardware.sensor.iio.enable` for accelerometer-driven rotation. UPower and feedbackd can be useful without a battery or vibration motor; power profiles, suspend/resume, audio routing and modem wake must be qualified on the actual phone. Do not copy site-specific auto-unlock, builders or server workloads to a phone by default. The current login prompt needs a keyboard; a phone without one needs a tested touch-capable greeter before deployment.
+For a new phone, first validate the model-specific boot chain, kernel/device tree, firmware, DRM/KMS, touchscreen and encrypted storage. Replace the host's hardware definition, not the archetype. Select features separately: `networking.modemmanager.enable` and NetworkManager profiles for mobile broadband, GNOME Calls and Chatty for telephony/SMS, `services.mmsd` where a carrier needs MMS, geoclue or gpsd for positioning, libcamera and Snapshot for supported cameras, and `hardware.sensor.iio.enable` for accelerometer-driven rotation. UPower and feedbackd can be useful without a battery or vibration motor; power profiles, suspend/resume, audio routing and modem wake must be qualified on the actual phone. Do not copy site-specific auto-unlock, builders or server workloads to a phone by default. The tuigreet prompt needs a keyboard; on a phone use `fmf.desktop.phosh.greeter = "phrog"` and test it on the device.
 
 If the session fails, use Ctrl+Alt+F2 and log in, or use existing SSH access. Inspect `journalctl -b -u greetd` and `journalctl --user -b`. From a recovery console, stop greetd with `sudo systemctl stop greetd` if necessary. For a failed test activation, reboot to the unchanged default generation; after a persistent activation, boot the previous generation or run `sudo nixos-rebuild switch --rollback`. Rollback does not revert mutable user data.
 

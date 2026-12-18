@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-17
+* **NixOS on Android-bootloader phones**: new modules `fmf.system.android-boot` (builds the Android `boot.img`; `nixos-rebuild switch` writes it to the boot partition of the running slot) and `fmf.system.mobile-root` (root on the `userdata` partition: production profile ext4 in LUKS2 with the unl0kr touch unlock, bring-up profile plain ext4, both as installable images). `fmf.desktop.phosh.greeter = "phrog"` selects a touch greeter instead of tuigreet. MOBILE.md has the installation procedure. Evaluated with Campground's Fairphone 6 host; not yet built or booted, so treat the procedure as untested.
+
 ## 2026-12-13
 * **Android system layout**: Device entry points now live at `systems/android/<name>/robotnix.nix`. This keeps Android alongside other systems without letting Snowfall discover phones as NixOS hosts. Downstream flakes must update their FMF pin when moving their device entries.
 * **Experimental Android configurations**: FMF inherits Robotnix's locked toolchain through Tack and exposes standalone Android outputs. See [Declarative Android with Robotnix](ANDROID.md) for the test-key Pixel 6 Pro example and release limitations.

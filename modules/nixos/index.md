@@ -11,5 +11,5 @@
 * [security](security/) - 1 concept
 * [services](services/) - Find NixOS service implementations and option paths by category, and migrate from flat option names.
 * [suites](suites/) - 2 concepts
-* [system](system/) - 7 concepts
+* [system](system/) - 9 concepts
 * [theming](theming/) - 1 concept

@@ -15,7 +15,18 @@ let
   '';
 in
 {
-  options.fmf.desktop.phosh.enable = lib.mkEnableOption "the Phosh mobile Wayland desktop";
+  options.fmf.desktop.phosh = {
+    enable = lib.mkEnableOption "the Phosh mobile Wayland desktop";
+    greeter = lib.mkOption {
+      type = lib.types.enum [ "tuigreet" "phrog" ];
+      default = "tuigreet";
+      description = ''
+        greetd login prompt. `"tuigreet"` is a text prompt that needs a hardware
+        keyboard. `"phrog"` is a touch greeter built on Phosh with an on-screen
+        keyboard, for phones.
+      '';
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     services.desktopManager.phosh.enable = true;
@@ -28,10 +39,17 @@ in
       serviceConfig = lib.mkForce { };
     };
     services.displayManager.defaultSession = "phosh";
-    services.greetd = {
+    services.greetd = lib.mkIf (cfg.greeter == "tuigreet") {
       enable = true;
       useTextGreeter = true;
       settings.default_session.command = "${lib.getExe pkgs.tuigreet} --cmd ${session}";
+    };
+    # phrog configures greetd itself and starts the session from Phosh's session
+    # file (phosh-session), not from the tuigreet launcher above.
+    services.displayManager.phrog = lib.mkIf (cfg.greeter == "phrog") {
+      enable = true;
+      # The same on-screen keyboard as the Phosh session.
+      osk.package = lib.mkDefault pkgs.stevia;
     };
 
     # Phosh uses GNOME session infrastructure, but not the GNOME desktop or
