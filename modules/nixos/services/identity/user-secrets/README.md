@@ -47,6 +47,74 @@ vault kv patch -mount=secret/campground users/alice api_key=@./api_key   # patch
 | `vault-address`, `role-id`, `secret-id` | from `fmf.services.identity.vault-agent.settings.vault` | Vault address and AppRole credential files. |
 
 Field names cannot contain a period (`.`): the Vault template fails and the error is hard to trace.
+Use only letters, digits and `_`, like the existing fields (`id_ed25519`, `passwords`).
+
+## Add a secret and enable it on a host
+
+Prerequisites: a Vault token that can write `secret/campground/users/<user>` (`vault login`), and a repo
+checkout of the flake that defines the host. `<vault-dir>` is the directory that `vault-access` writes to
+(fmf: `systems/x86_64-linux/daly/vault/`, Campground: `systems/x86_64-linux/vm-vault/vault/`).
+
+1. **Write the field to Vault first.** Deploy only after the field exists; until then the user's render
+   does not produce the file correctly. Check if the user's secret already exists (this shows versions,
+   not values):
+
+   ```bash
+   vault kv metadata get -mount=secret/campground users/<user>
+   ```
+
+   If it exists, use `patch`. `put` replaces the whole secret and deletes every other field of the user.
+
+   ```bash
+   # A file (SSH key, kubeconfig):
+   vault kv patch -mount=secret/campground users/<user> <field>=@<path-to-file>
+   # A typed value, kept out of shell history:
+   read -rs value && printf %s "$value" | vault kv patch -mount=secret/campground users/<user> <field>=- ; unset value
+   ```
+
+   Use `vault kv put` with the same arguments only when the metadata command reports that no secret
+   exists at that path.
+
+2. **Add the field to the host.** In the host's `default.nix`, add `<field>` to
+   `fmf.services.identity.user-secrets.users.<user>.files`. If the host does not have the module yet,
+   add the block from [Configuration](#configuration). The user must exist on the host (the copy service
+   runs `chown <user>`).
+
+3. **Regenerate the Vault policies.** From the repo root (in a downstream flake:
+   `nix run --inputs-from . fmf#vault-access`):
+
+   ```bash
+   vault-access --show <host>   # the host's policies; writes nothing
+   vault-access                 # updates <vault-dir>/policies/svc-*.hcl and generated/*.nix
+   git diff <vault-dir>
+   ```
+
+   - A new field for a user that the host already renders: no diff. The policy grants the whole
+     per-user secret, not single fields. Go to step 5.
+   - A user or host that is new to this module: a new or renamed `svc-user-secrets-<user>--*` policy and
+     a changed `generated/service-policies.nix`. Commit them with the host change.
+
+4. **Apply the policy change** (only when step 3 made a diff). Deploy the Vault host, or apply now with
+   `vault-access --fix --apply`, as in the
+   [Vault runbook](../../../../../docs/VAULT-RUNBOOK.md#converge-live-vault-with-the-repo). If the host
+   has no AppRole credentials yet, first follow
+   [Add a host](../../../../../docs/VAULT-RUNBOOK.md#add-a-host-or-a-service-that-needs-secrets),
+   steps 3 to 5.
+
+5. **Deploy the host.** Every switch fetches all fields again, so no manual restart is needed.
+
+6. **Verify** on the host, without printing the value:
+
+   ```bash
+   systemctl status 'user-secrets-<user>' '*vaultAgent*user-secrets-<user>*' --no-pager
+   sudo ls -l /var/lib/vault/users/<user>/                # <field> is present, mode 0400, owner <user>
+   sudo test -s /var/lib/vault/users/<user>/<field> && echo non-empty
+   ```
+
+To change a value later, repeat step 1 and switch the host again (or restart the two units, see
+[Troubleshooting](#troubleshooting)). To remove a field, delete it from `files` and switch; the
+[Cleanup](#cleanup) deletes the file. Rollback: revert the host change and switch; the old generation's
+`files` list applies again. The value in Vault is not changed by a rollback.
 
 ## How it works
 
