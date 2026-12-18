@@ -77,7 +77,7 @@ Two FMF modules install NixOS on a phone whose Android bootloader is unlocked (p
 - [`fmf.system.android-boot`](../modules/nixos/system/android-boot/README.md) builds the Android `boot.img` and rewrites it on each `nixos-rebuild switch` or `boot`.
 - [`fmf.system.mobile-root`](../modules/nixos/system/mobile-root/README.md) puts the root filesystem on the `userdata` partition, in the production profile (ext4 in LUKS2, unl0kr touch unlock) or the bring-up profile (plain ext4).
 
-The host supplies the kernel, firmware, device tree, boot image settings and initrd drivers. Campground's `docs/FIELD-PHONE.md` is a complete example for the Fairphone (Gen. 6).
+The host supplies the kernel, firmware, device tree, boot image settings and initrd drivers. Campground's `docs/FIELD-PHONE.md` is a complete example for the Fairphone (Gen. 6). For a first install, follow the step-by-step tutorial [Put NixOS on a phone for the first time](PHONE-FIRST-INSTALL.md); this section is the reference.
 
 Never put the LUKS2 passphrase, a key file or a password hash in Git or the Nix store. The procedure below adds them on the installing computer, to an image file outside the store.
 

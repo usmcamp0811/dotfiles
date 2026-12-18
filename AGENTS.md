@@ -8,6 +8,7 @@ Follow higher-priority and environment instructions first. This guide sets repos
 | Install or reinstall NixOS on disks | [fmf-install-nixos](.agents/skills/fmf-install-nixos/SKILL.md) | `docs/INSTALL-NIXOS.md` |
 | Add a MicroVM or hypervisor | [fmf-add-microvm](.agents/skills/fmf-add-microvm/SKILL.md) | `docs/FLEET-TUTORIAL-VMS.md`, `docs/FLEET-RUNBOOK.md` |
 | Change addresses, ports, zones, or move/retire/convert a VM | [fmf-fleet-operations](.agents/skills/fmf-fleet-operations/SKILL.md) | `docs/FLEET-RUNBOOK.md` |
+| Onboard, install, update or recover a phone | [fmf-mobile-phone](.agents/skills/fmf-mobile-phone/SKILL.md) | `docs/PHONE-FIRST-INSTALL.md`, `docs/MOBILE.md` |
 | Add a user to a host | [fmf-add-user](.agents/skills/fmf-add-user/SKILL.md) | `docs/MULTI-USER-HOSTS.md` |
 | Add or change a module, suite, or archetype | [fmf-add-module](.agents/skills/fmf-add-module/SKILL.md) | `docs/HOW-FMF-WORKS.md`, `modules/nixos/services/README.md` |
 | Give a host Vault secrets, change or rotate access | [fmf-vault-access](.agents/skills/fmf-vault-access/SKILL.md) | `docs/VAULT-RUNBOOK.md` |
