@@ -16,7 +16,46 @@ tags: [services, storage, backups, borg, vault, mattermost, alerts]
   at `vault-path` (default `secret/campground/borg`), and copies it to
   `/var/lib/vault/<name>-borg-passphrase`. Point `encryption.passCommand` at that file;
 - writes `borg_backup_success` and `borg_backup_last_run` to `<fileExporterDir>/borg-backup-<name>.prom`
-  (the default `postHook`) for the Prometheus node exporter.
+  (the default `postHook`) for the Prometheus node exporter;
+- with `sshKeyFromVault = true`, also renders the job's SSH private key (see below).
+
+## SSH key from Vault (`sshKeyFromVault`)
+
+A job that logs in to its repository server over SSH should use a key that does only that. Do not
+use the host's SSH host key (it proves the host's identity to SSH clients) or a person's key.
+
+With `jobs.<name>.sshKeyFromVault = true`:
+
+- the job's vault-agent service renders the field `<name>_ssh_key` of the secret at `vault-path`. It
+  is the same secret as the passphrase, so the job's Vault policy does not change;
+- the copy unit `<name>.service` installs it as `/var/lib/vault/<name>-ssh-key`, mode 0600. If the
+  rendered file holds no private key (the field is missing), the unit fails and its journal names the
+  field to set.
+
+Point the job's `BORG_RSH` at the file. Pin the server's host key instead of
+`StrictHostKeyChecking=no`:
+
+```nix
+jobs.example_local = {
+  sshKeyFromVault = true;
+  environment.BORG_RSH = "ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=<file with the server's host key> -i /var/lib/vault/example_local-ssh-key";
+  # ...
+};
+```
+
+Create the key on a workstation with Vault access. Keep the private key on a tmpfs and out of shell
+history. `kv patch` adds the field and keeps the other fields. Replace `<vault-path>` and `<name>`:
+
+```sh
+umask 077; d=$(mktemp -d -p /dev/shm)
+ssh-keygen -q -t ed25519 -N '' -C '<name>' -f "$d/key"
+vault kv patch <vault-path> <name>_ssh_key=@"$d/key"
+cat "$d/key.pub"        # authorize this public key on the repository server
+rm -rf "$d"
+```
+
+To replace a key, run the same commands, authorize the new public key, deploy the server, then run
+`sudo systemctl restart <name>.service` on the client (or wait for vault-agent to re-render it).
 
 ## Alerts
 

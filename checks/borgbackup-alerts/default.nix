@@ -9,6 +9,8 @@
 #     until the job succeeds and goes stale again, and stays quiet for a job that is not stale
 #   - a job never seen before starts its window instead of alerting at once
 #   - when the webhook URL is missing, the alert unit fails and says why
+#   - sshKeyFromVault: the copy unit's script installs the job's SSH key with mode 0600, and fails
+#     and names the Vault field when the rendered key is empty
 {
   pkgs,
   lib,
@@ -73,9 +75,11 @@ in
         # No Vault in the test: no agents, and no copy units (they copy what an agent rendered).
         services.good.enable = false;
         services.broken.enable = false;
+        services.keyed.enable = false;
       };
       systemd.services.good.wantedBy = lib.mkForce [];
       systemd.services.broken.wantedBy = lib.mkForce [];
+      systemd.services.keyed.wantedBy = lib.mkForce [];
 
       fmf.services.storage.borgbackup = {
         enable = true;
@@ -84,6 +88,8 @@ in
           good = job ["/var/lib/borg-test/source"];
           # borg reports the missing path, and the job fails (failOnWarnings).
           broken = job ["/var/lib/borg-test/does-not-exist"];
+          # Only its copy unit is tested; the job itself is never started.
+          keyed = job ["/var/lib/borg-test/source"] // {sshKeyFromVault = true;};
         };
       };
 
@@ -103,7 +109,11 @@ in
       };
     };
 
-    testScript = ''
+    testScript = {nodes, ...}: let
+      # The copy unit joins its vault-agent's /tmp namespace (JoinsNamespaceOf), and that agent
+      # cannot run without Vault. Run the unit's script directly instead, against the host /tmp.
+      copyKeyed = nodes.machine.systemd.services.keyed.serviceConfig.ExecStart;
+    in ''
       import json
 
       state = "/var/lib/borgbackup-alerts"
@@ -171,5 +181,19 @@ in
           machine.fail("systemctl start borgbackup-failed@broken")
           machine.succeed("journalctl -u borgbackup-failed@broken | grep -q 'webhook-url is missing or empty'")
           assert len(posts()) == 3, posts()
+
+      with subtest("sshKeyFromVault: the copy unit installs the key, or names the missing Vault field"):
+          # Stand in for what the job's vault-agent renders.
+          machine.succeed("mkdir -p /tmp/detsys-vault")
+          machine.succeed("echo test-passphrase > /tmp/detsys-vault/keyed-borg-passphrase")
+          machine.succeed("echo ${webhookUrl} > /tmp/detsys-vault/keyed-webhook-url")
+          machine.succeed("${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N ''' -f /tmp/detsys-vault/keyed-ssh-key")
+          machine.succeed("${copyKeyed}")
+          machine.succeed("test \"$(stat -c %a /var/lib/vault/keyed-ssh-key)\" = 600")
+          machine.succeed("${pkgs.openssh}/bin/ssh-keygen -y -f /var/lib/vault/keyed-ssh-key")
+          # A missing Vault field renders as a blank line.
+          machine.succeed("echo > /tmp/detsys-vault/keyed-ssh-key")
+          machine.fail("${copyKeyed} 2> /tmp/keyed.err")
+          machine.succeed("grep -q 'set the field keyed_ssh_key of the Vault secret' /tmp/keyed.err")
     '';
   }

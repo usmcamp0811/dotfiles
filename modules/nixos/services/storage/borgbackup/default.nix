@@ -3,7 +3,8 @@ with lib;
 with lib.fmf;
 let
   cfg = config.fmf.services.storage.borgbackup;
-  fileExporterDir = config.fmf.services.observability.prometheus.fileExporterDir;
+  prometheusCfg = config.fmf.services.observability.prometheus;
+  fileExporterDir = prometheusCfg.fileExporterDir;
 
   # ---- Alerts (cfg.alerts) ----------------------------------------------------------------------
   host = config.networking.hostName;
@@ -64,6 +65,12 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
                   description = "encryptiong key";
                 };
               };
+              sshKeyFromVault = mkBoolOpt false ''
+                Render this job's SSH private key from the field `<name>_ssh_key` of the secret at
+                `vault-path` and copy it to `/var/lib/vault/<name>-ssh-key` (mode 0600). Point
+                `environment.BORG_RSH` at that file. The job already reads that secret, so its Vault
+                policy does not change. See README.md next to this module.
+              '';
               environment = {
                 BORG_RSH = lib.mkOption {
                   type = lib.types.str;
@@ -202,10 +209,18 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
   };
 
   config = lib.mkIf cfg.enable (mkMerge [ {
+    # Each job's readWritePaths includes fileExporterDir (the metrics postHook writes there), and
+    # systemd does not start a unit whose ReadWritePaths entry is missing (226/NAMESPACE). The
+    # prometheus module creates the directory only when the exporter is on, so create it otherwise.
+    systemd.tmpfiles.rules =
+      optional (!(prometheusCfg.enable || prometheusCfg.exporter-enable))
+        "d ${fileExporterDir} 0755 root root -";
+
+    # sshKeyFromVault is this module's own option; the NixOS job does not know it.
     services.borgbackup.jobs =
-      lib.mapAttrs' (name: jobConfig: nameValuePair name jobConfig) cfg.jobs;
+      lib.mapAttrs (name: jobConfig: removeAttrs jobConfig [ "sshKeyFromVault" ]) cfg.jobs;
     systemd.services = lib.genAttrs (lib.attrNames cfg.jobs) (name: {
-      description = "Copy the passphrase for ${name} Borg Backup job";
+      description = "Copy the Vault secrets for ${name} Borg Backup job";
       serviceConfig.Type = "oneshot";
       serviceConfig.User = "root";
       script = ''
@@ -213,6 +228,14 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         cp /tmp/detsys-vault/${name}-borg-passphrase /var/lib/vault/${name}-borg-passphrase
       '' + optionalString cfg.alerts.enable ''
         cp /tmp/detsys-vault/${name}-webhook-url ${webhookFile name}
+      '' + optionalString cfg.jobs.${name}.sshKeyFromVault ''
+        key=/tmp/detsys-vault/${name}-ssh-key
+        # The template renders an empty file when the Vault field is missing.
+        if ! grep -q 'PRIVATE KEY' "$key"; then
+          echo "$key holds no private key: set the field ${name}_ssh_key of the Vault secret ${cfg.vault-path}" >&2
+          exit 1
+        fi
+        install -m 0600 "$key" /var/lib/vault/${name}-ssh-key
       '';
       wantedBy = [ "multi-user.target" ];
     });
@@ -248,6 +271,15 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
               "${name}-webhook-url" = {
                 text = ''
                   {{ with secret "${cfg.vault-path}" }}{{ if eq "${cfg.kvVersion}" "v1" }}{{ with .Data.webhook_url }}{{ . }}{{ end }}{{ else }}{{ with .Data.data.webhook_url }}{{ . }}{{ end }}{{ end }}{{ end }}
+                '';
+                permissions = "0600";
+                change-action = "restart";
+              };
+            } // optionalAttrs cfg.jobs.${name}.sshKeyFromVault {
+              # Same secret again, so the job's Vault policy does not change.
+              "${name}-ssh-key" = {
+                text = ''
+                  {{ with secret "${cfg.vault-path}" }}{{ if eq "${cfg.kvVersion}" "v1" }}{{ with .Data.${name}_ssh_key }}{{ . }}{{ end }}{{ else }}{{ with .Data.data.${name}_ssh_key }}{{ . }}{{ end }}{{ end }}{{ end }}
                 '';
                 permissions = "0600";
                 change-action = "restart";
