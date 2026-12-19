@@ -189,6 +189,38 @@ rg -o --no-filename 'role-id\s*=\s*"/var/lib/vault/([^/"$]+)/role-id"' -r '$1' s
 A host that builds its path from a variable (for example `vm-airflow-worker-*` via `nodeName`) will not
 appear in this list; check those by hand.
 
+### Pre-push hook
+
+The drift checks (`checks/vault-access`, `checks/fleet` in the downstream flake) only help if somebody
+runs them. `lib.mkGitHooks` ([`lib/git-hooks`](../lib/git-hooks/default.nix)) gives a downstream flake a
+git-hooks.nix pre-push hook, `generated-files`, that builds those checks for the commit being pushed and
+blocks the push when one fails. It checks the pushed commit (`git+file://<repo>?rev=<sha>`), not the
+working tree. A check that the flake does not define is skipped, so the hook is harmless in a flake
+without Vault or fleet files.
+
+Wire it into the downstream flake's default dev shell (`shells/default/default.nix` with Snowfall):
+
+```nix
+{mkShell, inputs, pkgs, ...}: let
+  hooks = inputs.fmf.lib.mkGitHooks {
+    inherit pkgs;
+    src = inputs.self;
+    # checks = ["vault-access" "fleet"];   # the default
+  };
+in
+  mkShell {
+    packages = hooks.enabledPackages;
+    shellHook = hooks.shellHook;
+  }
+```
+
+Entering the shell installs the hook into that clone: `.git/hooks/pre-push`, a `.pre-commit-config.yaml`
+symlink (add it to `.gitignore`), and `core.hooksPath`. A hook cannot install itself: each clone has to
+enter the shell once. An `.envrc` with `use flake` and `direnv allow` makes that automatic on every `cd`.
+
+Limits: one pushed ref is checked per push (a pre-commit/prek rule), and `git push --no-verify` skips
+the hook. Campground's procedure, with troubleshooting, is its `docs/PRE-PUSH-CHECKS.md`.
+
 ## Client addresses behind a proxy
 
 Vault records, and checks `token_bound_cidrs` / `secret_id_bound_cidrs` against, the address of whatever
@@ -371,6 +403,8 @@ host runs services A, B, C                    ------->  role <host> carries svc-
      files. This is what catches a downstream-only change (a host or service enabled in Campground),
      which does not trigger the fmf pipeline. It evaluates every host, so budget about a minute and
      several GB; it skips itself while the locked fmf predates the feature.
+   - **A pre-push hook** in the downstream clone runs the drift check before the commit leaves the
+     machine. See [Pre-push hook](#pre-push-hook) below.
    - **By hand**, when the check fails: run `vault-access` and commit.
 2. **Naming.** `svc-` plus the vault-agent service name, **lowercased**: Vault lowercases policy names,
    and the module's `remove-unknown-policies` compares names literally, so a mixed-case file name
