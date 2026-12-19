@@ -19,6 +19,14 @@ revision in `.tack/pins.toml`, then run `tack update robotnix` from FMF.
 Do not drop the follow exclusion: changing its toolchain changes both
 compatibility and cache identity.
 
+Robotnix devices are the flake output `robotnixConfigurations.<name>`
+(built by `lib.fmf.mkRobotnixConfigurations`, modules in
+`robotnixModules`). Before 2026-12-19 these names were
+`androidConfigurations`, `mkAndroidConfigurations` and `androidModules`;
+`androidConfigurations` now holds nix-android devices. To manage apps and
+settings on a phone that already runs Android, without building an image,
+see [Manage apps and settings with nix-android](NIX-ANDROID.md).
+
 ## Discover devices and compose modules
 
 Add `systems/android/<name>/robotnix.nix` at the flake root. `<name>` is
@@ -41,14 +49,14 @@ mkdir -p systems/android/my-phone
 Change the device and flavor for your hardware; this is a device module,
 not a standalone flake.
 
-FMF's [`mkAndroidConfigurations`](../lib/android/default.nix) finds
+FMF's [`mkRobotnixConfigurations`](../lib/android/default.nix) finds
 `robotnix.nix` in the immediate directories under `systems/android/` and
 calls `robotnix.lib.robotnixSystem`
 with one configuration module whose `imports` list contains the device,
 FMF modules, and optional shared downstream modules. Robotnix supplies
 `pkgs`, `lib`, `apks` and `robotnixlib` inside modules; it does not use
 NixOS special arguments or FMF's NixOS overlays or `pkgs`. Use
-`androidModules` to inspect FMF's shared module paths. To extend FMF, add
+`robotnixModules` to inspect FMF's shared module paths. To extend FMF, add
 a gated module under `modules/android/` and register it in the helper.
 Group features under `fmf.suites.*` and roles under `fmf.archetypes.*`.
 Keep device facts and flavor selection in the device entry point.
@@ -58,10 +66,10 @@ overlays, and flavor-specific knobs rather than duplicating them in FMF.
 A downstream flake that already gets `fmf` through Tack adds this **flake
 output**, not another pin. `src` is the downstream flake root. `modules`
 is optional; per-device extra modules can instead be `imports` in the
-device's `default.nix`.
+device's `robotnix.nix`.
 
 ```nix
-androidConfigurations = fmf.lib.mkAndroidConfigurations {
+robotnixConfigurations = fmf.lib.mkRobotnixConfigurations {
   src = ./.;
 };
 ```
@@ -129,10 +137,10 @@ make sure new source files are included in Git-backed flake evaluation
 (use `git add -N` for local validation), then run:
 
 ```sh
-nix eval --json .#androidConfigurations --apply builtins.attrNames
-nix eval --raw .#checks.x86_64-linux.android-example.drvPath
-nix eval --raw .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles.drvPath
-nix build --dry-run .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles
+nix eval --json .#robotnixConfigurations --apply builtins.attrNames
+nix eval --raw .#checks.x86_64-linux.robotnix-example.drvPath
+nix eval --raw .#robotnixConfigurations.example-pixel-6-pro.unsignedTargetFiles.drvPath
+nix build --dry-run .#robotnixConfigurations.example-pixel-6-pro.unsignedTargetFiles
 ```
 
 The check instantiates the example, including preload policy and build
@@ -141,9 +149,9 @@ After an operator has reserved a compatible builder, build only the
 needed output:
 
 ```sh
-nix build .#androidConfigurations.example-pixel-6-pro.unsignedTargetFiles -o android-targets
-nix build .#androidConfigurations.example-pixel-6-pro.img -o android-test-img
-nix build .#androidConfigurations.example-pixel-6-pro.ota -o android-test-ota
+nix build .#robotnixConfigurations.example-pixel-6-pro.unsignedTargetFiles -o android-targets
+nix build .#robotnixConfigurations.example-pixel-6-pro.img -o android-test-img
+nix build .#robotnixConfigurations.example-pixel-6-pro.ota -o android-test-ota
 ```
 
 `unsignedTargetFiles` is a directory containing the pre-release
@@ -184,7 +192,7 @@ describes the separate AVB, APK/APEX and OTA keys. Build `releaseScript`
 on the farm client, not on the signer:
 
 ```sh
-nix build .#androidConfigurations.example-pixel-6-pro.releaseScript -o android-release-script
+nix build .#robotnixConfigurations.example-pixel-6-pro.releaseScript -o android-release-script
 ```
 
 This builds the example's signing entry point and its dependencies; it
@@ -227,8 +235,10 @@ proprietary modem, bootloader, GPU or other firmware.
 
 Keep provisioning independent of the ROM. Start with an inventory and
 read/compare/apply/verify steps keyed by device and Android user, with
-explicit consent and a log that contains no secrets. No provisioning
-agent or ADB workflow is enabled by FMF.
+explicit consent and a log that contains no secrets. FMF's ADB workflow
+for this is nix-android ([NIX-ANDROID.md](NIX-ANDROID.md)): it works the
+same on a Robotnix build and on a stock ROM. No provisioning agent runs on
+the phone.
 
 | Mechanism | Scope and limits |
 | --- | --- |

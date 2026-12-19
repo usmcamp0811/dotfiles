@@ -211,6 +211,10 @@
           path = ./systems/android/example-pixel-6-pro;
           description = "A test-key Android device module for systems/android/<name>/robotnix.nix in an FMF-based flake.";
         };
+        nix-android-phone = {
+          path = ./systems/android/example-eos-phone;
+          description = "A nix-android phone (apps and settings over adb) for systems/android/<name>/ in an FMF-based flake.";
+        };
         flink-job = {
           path = ./templates/flink-job;
           description = "An example of how to use my mkPyFlinkDerivation";
@@ -265,7 +269,11 @@
       # Every check under checks/ tests NixOS or Linux packages. Snowfall still creates them for
       # aarch64-darwin, where they fail to evaluate (Linux-only packages) and break `nix flake show`.
       checks = builtins.removeAttrs outputs.checks ["aarch64-darwin"];
-      inherit (outputs.lib) androidModules;
-      androidConfigurations = outputs.lib.mkAndroidConfigurations {src = ./.;};
+      # Android: Robotnix builds the operating system (docs/ANDROID.md); nix-android manages apps and
+      # settings on a phone that already runs Android (docs/NIX-ANDROID.md). Both discover devices in
+      # systems/android/<name>/, from robotnix.nix and nix-android.nix respectively.
+      inherit (outputs.lib) robotnixModules nixAndroidModules;
+      robotnixConfigurations = outputs.lib.mkRobotnixConfigurations {src = ./.;};
+      androidConfigurations = outputs.lib.mkNixAndroidConfigurations {src = ./.;};
     };
 }

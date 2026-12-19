@@ -425,6 +425,16 @@ url = "github:nixified-ai/flake?rev=7d73ee2fdadc716d7f961b3e466443cf04961cc4"
 group = "ai"
 dir = "flags/container-tests/disabled"
 
+# Declarative app and settings management for stock Android phones over adb (docs/NIX-ANDROID.md).
+# Pinned to an exact revision: the CLI's safety behavior is part of the reviewed contract, so update
+# it deliberately (`tack update nix-android` after editing the rev) and re-run checks/nix-android.
+# Keep upstream's own locked inputs. Its signer checks parse `apksigner` output, and the newer
+# apksigner in FMF's unstable prints "V3.0 Signer:" lines that this revision does not recognize, so
+# following FMF's nixpkgs makes every APK fail verification.
+[inputs.nix-android]
+url = "github:devindudeman/nix-android/321707a4cb38496e7d513390ef325b43ff8df741"
+exclude_follow = ["*"]
+
 # tack itself (the pin manager for this repo); used by the flake-update alias. No nixpkgs follow,
 # so the build matches what cache.manic.systems holds.
 [inputs.tack]

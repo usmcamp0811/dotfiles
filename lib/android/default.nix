@@ -3,14 +3,16 @@
   inputs,
   ...
 }: rec {
-  androidModules = {
+  # Robotnix: build Android OS images (docs/ANDROID.md). For managing apps and settings on a phone
+  # that already runs Android, see lib/nix-android (docs/NIX-ANDROID.md).
+  robotnixModules = {
     apps = ../../modules/android/apps;
     fdroid = ../../modules/android/fdroid;
     "suites/mobile" = ../../modules/android/suites/mobile;
     "archetypes/phone" = ../../modules/android/archetypes/phone;
   };
 
-  mkAndroidConfigurations = {
+  mkRobotnixConfigurations = {
     src,
     modules ? [],
   }: let
@@ -27,7 +29,7 @@
   in
     builtins.mapAttrs (name: _: let
       evaluated = inputs.robotnix.lib.robotnixSystem {
-        imports = builtins.attrValues androidModules ++ modules ++ [(dir + "/${name}/robotnix.nix")];
+        imports = builtins.attrValues robotnixModules ++ modules ++ [(dir + "/${name}/robotnix.nix")];
       };
     in {
       inherit (evaluated) config options img factoryImg bootImg ota releaseScript;

@@ -1,0 +1,51 @@
+{
+  "abi": "arm64-v8a",
+  "lockedAt": 1797661449,
+  "packages": {
+    "org.fdroid.fdroid": {
+      "versionCode": 2000053,
+      "versionName": "2.0.3",
+      "url": "https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk",
+      "sha256": "dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959",
+      "repoFingerprint": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+      "signerSha256": [
+        "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
+      ],
+      "preferredSigner": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+      "size": 12774751,
+      "mirrors": [
+        "https://fdroid.tetaneutral.net/fdroid/repo/org.fdroid.fdroid_2000053.apk",
+        "https://ftp.agdsn.de/fdroid/repo/org.fdroid.fdroid_2000053.apk",
+        "https://ftp.fau.de/fdroid/repo/org.fdroid.fdroid_2000053.apk",
+        "https://ftp.gwdg.de/pub/android/fdroid/repo/org.fdroid.fdroid_2000053.apk"
+      ]
+    },
+    "org.futo.inputmethod.latin": {
+      "versionCode": 11751,
+      "versionName": "0.1.30",
+      "url": "https://app.futo.org/fdroid/repo/keyboard-11751.apk",
+      "sha256": "0f7bca8365a13cea1cb2c21fb3c96b6fd73fbd64c3b7bd247b764f3e11ed8eba",
+      "repoFingerprint": "39d47869d29cbfce4691d9f7e6946a7b6d7e6ff4883497e6e675744ecdfa6d6d",
+      "signerSha256": [
+        "743fad5864abc426500b2dc2c47c8ad324cbcd16033f8016994841356374f995"
+      ],
+      "preferredSigner": "743fad5864abc426500b2dc2c47c8ad324cbcd16033f8016994841356374f995",
+      "source": "fdroid:https://app.futo.org/fdroid/repo",
+      "size": 140230562
+    },
+    "dev.imranr.obtainium.fdroid": {
+      "versionCode": 3364,
+      "versionName": "1.7.6",
+      "url": "https://github.com/ImranR98/Obtainium/releases/download/v1.7.6/app-fdroid-release.apk",
+      "sha256": "39129aa70a7f39b3256924c0e3f58aa0b0310a6ed7b36fdb567c1065da4bc4c3",
+      "signerSha256": [
+        "b353601f6a1d5fd6603ae2f50be80cf301367b86b6ab8b1f66243da96cd57362"
+      ],
+      "source": "github:ImranR98/Obtainium"
+    }
+  },
+  "repoTimestamps": {
+    "https://f-droid.org/repo": 1797442303038,
+    "https://app.futo.org/fdroid/repo": 1797603249000
+  }
+}

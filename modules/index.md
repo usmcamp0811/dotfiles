@@ -10,4 +10,5 @@ okf_version: "0.2"
 
 * [android](android/) - 4 concepts
 * [home](home/) - Welcome to the directory for user-specific configurations, designed exclusively for use with home-manager.
+* [nix-android](nix-android/) - 1 concept
 * [nixos](nixos/) - Welcome to the directory for system-wide configurations, designed to manage applications and services that affect the entire system.

@@ -1,0 +1,51 @@
+{
+  lib,
+  inputs,
+  ...
+}: rec {
+  # nix-android: declare apps and settings on a phone that already runs Android, and converge it
+  # over adb (docs/NIX-ANDROID.md). Robotnix, which builds Android itself, is in lib/android.
+  nixAndroidModules = {
+    futo-keyboard = ../../modules/nix-android/futo-keyboard;
+  };
+
+  # Finds systems/android/<name>/nix-android.nix and returns one nix-android device per directory,
+  # for the flake output `androidConfigurations`. Each device's app lock is the apps.lock.json beside
+  # it. `system` is the controller that runs adb (gray, sledge: x86_64-linux), not the phone.
+  mkNixAndroidConfigurations = {
+    src,
+    modules ? [],
+    system ? "x86_64-linux",
+  }: let
+    dir = src + "/systems/android";
+    entries =
+      if builtins.pathExists dir
+      then builtins.readDir dir
+      else {};
+    devices = lib.filterAttrs (name: kind:
+      kind == "directory" && builtins.pathExists (dir + "/${name}/nix-android.nix"))
+    entries;
+  in
+    builtins.mapAttrs (name: _:
+      inputs.nix-android.lib.mkDevice {
+        inherit system;
+        modules =
+          builtins.attrValues nixAndroidModules
+          ++ modules
+          ++ [
+            # The generation history (~/.local/state/nix-android/<device.name>) follows the output name.
+            {device.name = lib.mkDefault name;}
+            (dir + "/${name}/nix-android.nix")
+          ];
+        lockFile = let
+          lock = dir + "/${name}/apps.lock.json";
+        in
+          if builtins.pathExists lock
+          then lock
+          else
+            throw ''
+              nix-android: systems/android/${name}/apps.lock.json is missing. Create an empty lock, add it to Git, then run `android-rebuild update`:
+                printf '%s\n' '{"abi":"arm64-v8a","lockedAt":0,"packages":{}}' > systems/android/${name}/apps.lock.json'';
+      })
+    devices;
+}

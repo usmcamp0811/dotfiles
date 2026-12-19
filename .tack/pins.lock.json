@@ -42,6 +42,7 @@
     "niks3": "github:Mic92/niks3",
     "nix-ai": "github:nixified-ai/flake",
     "nix-ai-enable-container-tests": "github:nixified-ai/flake?rev=7d73ee2fdadc716d7f961b3e466443cf04961cc4",
+    "nix-android": "github:devindudeman/nix-android/321707a4cb38496e7d513390ef325b43ff8df741",
     "nix-grpc-store": "github:Mic92/nix-grpc-store",
     "nix-ld": "github:nix-community/nix-ld/",
     "nix-ld-rs": "github:nix-community/nix-ld-rs/8af5fc9add315c251edea8f659b56fc7836a163f",
@@ -716,6 +717,15 @@
     "rev": "7d73ee2fdadc716d7f961b3e466443cf04961cc4",
     "narHash": "sha256-FixdJLLa+OTjKjLTbxzAL5ucEzrnxEcRNEkyFMoG3IU=",
     "lastModified": 1795540388,
+    "public": true
+  },
+  "nix-android": {
+    "type": "github",
+    "owner": "devindudeman",
+    "repo": "nix-android",
+    "rev": "321707a4cb38496e7d513390ef325b43ff8df741",
+    "narHash": "sha256-5dB5WvL5mNT/AX3xSb8OHSgX8ZqxxG0vv0n9Gn/fm7E=",
+    "lastModified": 1794436059,
     "public": true
   },
   "nix-github-actions": {

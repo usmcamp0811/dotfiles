@@ -41,10 +41,12 @@ produces the flake outputs from it. You never write `nixosConfigurations.myhost 
 | `overlays/`, `lib/`, `shells/` | Overlays, helper functions, dev shells | `overlays`, `lib.fmf.*`, `devShells` |
 | `templates/` | Starting points (declared in `flake.nix`) | `nix flake init -t` |
 | `checks/` | Tests | `checks.<system>.<name>` |
-| `systems/android/<name>/robotnix.nix` | An Android device and release configuration | `androidConfigurations.<name>` |
-| `modules/android/` | Robotnix modules, separate from NixOS and Home Manager | `androidModules` |
+| `systems/android/<name>/robotnix.nix` | An Android operating system image (Robotnix) | `robotnixConfigurations.<name>` |
+| `modules/android/` | Robotnix modules, separate from NixOS and Home Manager | `robotnixModules` |
+| `systems/android/<name>/nix-android.nix` | Apps and settings of a phone that runs Android (nix-android), with its `apps.lock.json` | `androidConfigurations.<name>` |
+| `modules/nix-android/` | nix-android device modules | `nixAndroidModules` |
 
-[Android](ANDROID.md) uses Robotnix's evaluator, not Snowfall's system evaluator.
+[Robotnix](ANDROID.md) and [nix-android](NIX-ANDROID.md) use their own evaluators, not Snowfall's system evaluator.
 
 Two names matter. The **namespace** is `fmf`: it is the prefix of every option
 (`fmf.services.networking.openssh`) and of the helper library (`lib.fmf`). It stands for the Fleet Marine Force, a

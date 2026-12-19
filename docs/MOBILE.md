@@ -79,6 +79,8 @@ Two FMF modules install NixOS on a phone whose Android bootloader is unlocked (p
 
 The host supplies the kernel, firmware, device tree, boot image settings and initrd drivers. Campground's `docs/FIELD-PHONE.md` is a complete example for the Fairphone (Gen. 6). For a first install, follow the step-by-step tutorial [Put NixOS on a phone for the first time](PHONE-FIRST-INSTALL.md); this section is the reference.
 
+To keep the phone on Android instead, and still manage its apps and settings from the flake, use [nix-android](NIX-ANDROID.md). Both configurations can stay in the flake for the same phone; [A NixOS phone and an Android phone on the same hardware](NIX-ANDROID.md#a-nixos-phone-and-an-android-phone-on-the-same-hardware) describes changing between them.
+
 Never put the LUKS2 passphrase, a key file or a password hash in Git or the Nix store. The procedure below adds them on the installing computer, to an image file outside the store.
 
 ### Install bundles and the installer

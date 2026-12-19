@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-12-19
+* **nix-android: apps and settings on a phone that runs Android**: new pin `nix-android` (exact revision, upstream's own nixpkgs), `lib.fmf.mkNixAndroidConfigurations` (one `androidConfigurations.<name>` per `systems/android/<name>/nix-android.nix` and its `apps.lock.json`), the device module `fmf.apps.futo-keyboard`, the example `example-eos-phone` (template `nix-android-phone`), and the `android-rebuild` command. The command is upstream's CLI with FMF rules: an explicit `--serial` (no `ANDROID_SERIAL`), a typed confirmation of the plan before `switch` and `bootstrap`, and `--allow-uninstall` for `apps.cleanup = "uninstall"`. See [NIX-ANDROID.md](NIX-ANDROID.md). Checked by `checks/nix-android` and by building the example's manifest (APKs fetched and signers verified); not yet applied to a phone, and /e/OS is not an upstream-tested target.
+* **Robotnix outputs renamed** (breaking for downstream flakes): `androidConfigurations` → `robotnixConfigurations`, `lib.fmf.mkAndroidConfigurations` → `mkRobotnixConfigurations`, `androidModules` → `robotnixModules`, `checks.<system>.android-example` → `robotnix-example`. The device files (`systems/android/<name>/robotnix.nix`) and the builds are unchanged. A downstream flake replaces its `androidConfigurations = fmf.lib.mkAndroidConfigurations {...}` with `robotnixConfigurations = fmf.lib.mkRobotnixConfigurations {...}` when it updates its FMF pin.
+
 ## 2026-12-18
 * **Phone first-install tutorial**: [Put NixOS on a phone for the first time](PHONE-FIRST-INSTALL.md) walks through describing a new phone host (from its postmarketOS port), the `phoneImages` and installer wrappers, and the install itself, with the installer's prompts and expected output at each step. Agent skill `fmf-mobile-phone` covers onboarding, installing and updating phones. Written from the module, installer source and Campground's field-phone host; no phone has been installed with it yet.
 
