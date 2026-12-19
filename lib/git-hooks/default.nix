@@ -8,8 +8,6 @@
   # The pre-push hook `generated-files` builds the downstream flake's drift checks for the commit being
   # pushed, and blocks the push when one fails. Those checks compare committed generated files with
   # what the host configs imply (Campground: `checks/vault-access` -> vault-access, `checks/fleet` -> fleet).
-  # A check that the downstream flake does not define is skipped, so a repo without Vault or fleet
-  # files gets a hook that does nothing.
   #
   # Use it in the downstream flake's default devShell; entering the shell (`nix develop`, or direnv
   # with `use flake`) installs the hooks into the clone:
@@ -22,14 +20,22 @@
   mkGitHooks = {
     pkgs,
     src,
-    # flake checks (attributes of checks.<system>) that guard committed generated files
-    checks ? ["vault-access" "fleet"],
+    # Flake checks (attributes of checks.<system>) to build. null: build whichever of vault-access and
+    # fleet the flake defines, found at push time (one extra evaluation of the flake's checks; a repo
+    # without them gets a hook that does nothing). A list: build exactly these, with no lookup. Faster;
+    # use it when you know your checks.
+    checks ? null,
     # Python regex (pre-commit/prek `files`). The hook runs only when the pushed commits change a
-    # matching path. The checks evaluate host configs, so: any Nix file, the input pins (tack, or a
-    # flake.lock), and the generated policy files themselves. A docs-only push skips the hook.
+    # matching path. The default is broad because fmf cannot know a downstream layout: any Nix or HCL
+    # file and the input pins. Pass a narrower one that lists only what feeds the host configs.
     files ? ''(\.nix|\.hcl|(^|/)flake\.lock|^\.tack/pins\.(toml|lock\.json))$'',
   }: let
     system = pkgs.stdenv.hostPlatform.system;
+    detect = checks == null;
+    names =
+      if detect
+      then ["vault-access" "fleet"]
+      else checks;
     generatedFilesCheck = pkgs.writeShellApplication {
       name = "check-generated-files";
       # `nix` is not listed on purpose: use the caller's nix, which matches their daemon and settings.
@@ -40,23 +46,29 @@
         rev="''${PRE_COMMIT_TO_REF:-$(git rev-parse HEAD)}"
         repo="$(git rev-parse --show-toplevel)"
         # The pushed commit, not the working tree: uncommitted edits neither hide nor cause a failure.
-        flake="git+file://$repo?rev=$rev"
         # --no-write-lock-file: the hook must not change the checkout (prek fails a hook that does).
+        flake="git+file://$repo?rev=$rev"
 
-        defined="$(nix eval --no-write-lock-file --raw "$flake#checks.${system}" \
-          --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)')"
-        targets=()
-        names=()
-        for check in ${lib.escapeShellArgs checks}; do
-          if [[ " $defined " == *" $check "* ]]; then
-            targets+=("$flake#checks.${system}.$check")
-            names+=("$check")
+        names=(${lib.escapeShellArgs names})
+        if ${lib.boolToString detect}; then
+          defined="$(nix eval --no-write-lock-file --raw "$flake#checks.${system}" \
+            --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)')"
+          found=()
+          for check in "''${names[@]}"; do
+            if [[ " $defined " == *" $check "* ]]; then
+              found+=("$check")
+            fi
+          done
+          if [ "''${#found[@]}" -eq 0 ]; then
+            echo "generated-files: this flake defines none of: ''${names[*]}; nothing to check"
+            exit 0
           fi
-        done
-        if [ "''${#targets[@]}" -eq 0 ]; then
-          echo "generated-files: this flake defines none of: ${toString checks}; nothing to check"
-          exit 0
+          names=("''${found[@]}")
         fi
+        targets=()
+        for check in "''${names[@]}"; do
+          targets+=("$flake#checks.${system}.$check")
+        done
 
         echo "generated-files: building ''${names[*]} for ''${rev:0:12} (evaluates every host; a minute or more)"
         if ! nix build --no-write-lock-file --no-link --print-build-logs "''${targets[@]}"; then
@@ -80,7 +92,7 @@
       inherit src;
       hooks.generated-files = {
         enable = true;
-        name = "generated files are up to date (${toString checks})";
+        name = "generated files are up to date (${toString names})";
         entry = lib.getExe generatedFilesCheck;
         stages = ["pre-push"];
         # Only when the push changes a matching file; then once for the whole flake, not per file.

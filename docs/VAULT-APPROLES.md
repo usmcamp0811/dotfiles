@@ -195,11 +195,20 @@ The drift checks (`checks/vault-access`, `checks/fleet` in the downstream flake)
 runs them. `lib.mkGitHooks` ([`lib/git-hooks`](../lib/git-hooks/default.nix)) gives a downstream flake a
 git-hooks.nix pre-push hook, `generated-files`, that builds those checks for the commit being pushed and
 blocks the push when one fails. It checks the pushed commit (`git+file://<repo>?rev=<sha>`), not the
-working tree. A check that the flake does not define is skipped, so the hook is harmless in a flake
-without Vault or fleet files. The hook runs only when the pushed commits change a file that can affect
-the checks: the `files` argument, by default any `*.nix` or `*.hcl` file, a `flake.lock`, or
-`.tack/pins.toml` / `.tack/pins.lock.json`. A docs-only push prints `(no files to check)Skipped`.
-The comparison is the net change over the whole push range.
+working tree.
+
+Two arguments control the cost, because each run evaluates every host (a minute or more):
+
+- `checks`: the checks to build. The default (`null`) builds whichever of `vault-access` and `fleet`
+  the flake defines, found by one extra evaluation of the flake's checks at push time; a flake with
+  neither gets a hook that does nothing. Pass a list (`["vault-access" "fleet"]`) to skip that lookup.
+- `files`: a Python regex. The hook runs only when the pushed commits change a matching path (the
+  net change over the whole push range); otherwise it prints `(no files to check)Skipped`. The default
+  is broad because fmf cannot know the downstream layout: any `*.nix` or `*.hcl` file, a `flake.lock`,
+  or `.tack/pins.toml` / `.tack/pins.lock.json`. Pass a narrower regex that lists only what feeds the
+  NixOS host configs (Campground's in its `shells/default/default.nix` leaves out `packages/`,
+  `overlays/` and `systems/android/`). A path left out of the regex can make the committed files stale
+  without the hook noticing, so leave out only paths that cannot reach a host config.
 
 Wire it into the downstream flake's default dev shell (`shells/default/default.nix` with Snowfall):
 
@@ -208,8 +217,8 @@ Wire it into the downstream flake's default dev shell (`shells/default/default.n
   hooks = inputs.fmf.lib.mkGitHooks {
     inherit pkgs;
     src = inputs.self;
-    # checks = ["vault-access" "fleet"];   # the default
-    # files = "...";                       # regex of paths that trigger the hook; see lib/git-hooks
+    # checks = ["vault-access" "fleet"];   # skip the lookup (default null: detect at push time)
+    # files = "...";                       # regex of paths that trigger the hook (see below)
   };
 in
   mkShell {
