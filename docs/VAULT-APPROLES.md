@@ -196,7 +196,10 @@ runs them. `lib.mkGitHooks` ([`lib/git-hooks`](../lib/git-hooks/default.nix)) gi
 git-hooks.nix pre-push hook, `generated-files`, that builds those checks for the commit being pushed and
 blocks the push when one fails. It checks the pushed commit (`git+file://<repo>?rev=<sha>`), not the
 working tree. A check that the flake does not define is skipped, so the hook is harmless in a flake
-without Vault or fleet files.
+without Vault or fleet files. The hook runs only when the pushed commits change a file that can affect
+the checks: the `files` argument, by default any `*.nix` or `*.hcl` file, a `flake.lock`, or
+`.tack/pins.toml` / `.tack/pins.lock.json`. A docs-only push prints `(no files to check)Skipped`.
+The comparison is the net change over the whole push range.
 
 Wire it into the downstream flake's default dev shell (`shells/default/default.nix` with Snowfall):
 
@@ -206,6 +209,7 @@ Wire it into the downstream flake's default dev shell (`shells/default/default.n
     inherit pkgs;
     src = inputs.self;
     # checks = ["vault-access" "fleet"];   # the default
+    # files = "...";                       # regex of paths that trigger the hook; see lib/git-hooks
   };
 in
   mkShell {

@@ -24,6 +24,10 @@
     src,
     # flake checks (attributes of checks.<system>) that guard committed generated files
     checks ? ["vault-access" "fleet"],
+    # Python regex (pre-commit/prek `files`). The hook runs only when the pushed commits change a
+    # matching path. The checks evaluate host configs, so: any Nix file, the input pins (tack, or a
+    # flake.lock), and the generated policy files themselves. A docs-only push skips the hook.
+    files ? ''(\.nix|\.hcl|(^|/)flake\.lock|^\.tack/pins\.(toml|lock\.json))$'',
   }: let
     system = pkgs.stdenv.hostPlatform.system;
     generatedFilesCheck = pkgs.writeShellApplication {
@@ -79,8 +83,8 @@
         name = "generated files are up to date (${toString checks})";
         entry = lib.getExe generatedFilesCheck;
         stages = ["pre-push"];
-        # Run once per push, whatever files changed: the checks look at the whole flake.
-        always_run = true;
+        # Only when the push changes a matching file; then once for the whole flake, not per file.
+        inherit files;
         pass_filenames = false;
         require_serial = true;
       };
