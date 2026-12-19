@@ -83,10 +83,13 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
 
   config = let
     vCfg = config.fmf.services.nix.crystal-forge;
-    # Only the host that runs the Crystal Forge server needs the cache encryption key. Every host with
-    # a Crystal Forge client has `fmf.services.nix.crystal-forge.enable` (suites.common sets it), so the
-    # key must not be keyed on that: it would grant every such host read access to the secret.
+    # The cache encryption key is needed by the server and by every builder: the upstream
+    # crystal-forge-builder start script exits if the key file is missing. Every host with a Crystal
+    # Forge client has `fmf.services.nix.crystal-forge.enable` (suites.common sets it), so the key must
+    # not be keyed on that: it would grant every such host read access to the secret.
     isServer = config.services.crystal-forge.server.enable or false;
+    isBuilder = config.services.crystal-forge.build.enable or false;
+    needsCacheKey = isServer || isBuilder;
     vaultAgentOn = config.fmf.services.identity.vault-agent.enable or false;
     # KV field holding the cache encryption key. The `<host>-builder` and `<host>` fields are
     # builder and agent keys, not this key.
@@ -119,7 +122,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     };
 
     fmf.services.identity.vault-agent.services."crystal-forge-setup" = lib.mkIf
-      (vaultAgentOn && isServer) {
+      (vaultAgentOn && needsCacheKey) {
       settings = {
         vault.address = vCfg.vault-address;
         auto_auth = {
@@ -155,8 +158,8 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       description = "Copy vault-rendered Crystal Forge secrets to service paths";
       after = ["postgresql.service" "network-online.target"];
       wants = ["network-online.target"];
-      before = ["crystal-forge-server.service" "crystal-forge-hardening.service"];
-      wantedBy = ["crystal-forge-server.service" "crystal-forge-hardening.service"];
+      before = ["crystal-forge-server.service" "crystal-forge-builder.service" "crystal-forge-hardening.service"];
+      wantedBy = ["crystal-forge-server.service" "crystal-forge-builder.service" "crystal-forge-hardening.service"];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
