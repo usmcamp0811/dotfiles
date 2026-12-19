@@ -65,7 +65,10 @@ in
     # gnome-session reads phosh.session from XDG_DATA_DIRS. GNOME's core-os-services
     # links all of /share; with it disabled, link only the session definitions.
     environment.pathsToLink = [ "/share/gnome-session" ];
-    environment.systemPackages = [ pkgs.adwaita-icon-theme pkgs.phosh-mobile-settings pkgs.wlr-randr ];
+    # phosh-session starts `$PHOSH_SESSION_BIN`, default `gnome-session` from PATH.
+    # GNOME core-shell (disabled above) would normally put it there. Without it a
+    # login from phrog fails with phoc "Failed to execute child process gnome-session".
+    environment.systemPackages = [ pkgs.gnome-session pkgs.adwaita-icon-theme pkgs.phosh-mobile-settings pkgs.wlr-randr ];
 
     # Phoc runs without XWayland by default, so Chromium and Electron apps must use
     # Wayland. nixpkgs' wrappers read this to add --ozone-platform-hint=auto and the

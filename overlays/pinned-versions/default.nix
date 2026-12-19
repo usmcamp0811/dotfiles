@@ -13,6 +13,29 @@ in {
   # QEMU from main nixpkgs
   qemu = nixpkgs.legacyPackages.${system}.qemu;
 
+  # Stevia (the Phosh on-screen keyboard) 0.56+ requires the ext-data-control-v1
+  # Wayland protocol, which phoc 0.54 does not provide. Without it stevia exits with
+  # "Failed to find all Wayland globals" and Phosh and the phrog greeter have no
+  # keyboard. Keep stevia at phoc's release; Phosh, phoc and stevia release together.
+  # The pin turns itself off once nixpkgs ships phoc 0.56 or newer; then delete it.
+  stevia =
+    if prev.lib.versionOlder prev.phoc.version "0.56" && prev.lib.versionAtLeast prev.stevia.version "0.56"
+    then prev.stevia.overrideAttrs (finalAttrs: old: {
+      version = "0.54.0";
+      # 0.54 has no govarnam build option (added later).
+      mesonFlags = builtins.filter (flag: flag != "-Dgovarnam=disabled") old.mesonFlags;
+      src = prev.fetchFromGitLab {
+        domain = "gitlab.gnome.org";
+        owner = "World/Phosh";
+        repo = "stevia";
+        tag = "v${finalAttrs.version}";
+        hash = "sha256-eCM2PSn0sDnL7iDbgt6phQsGmdeBfkVjOkxt42WxyXo=";
+        # Same workaround as nixpkgs' stevia (NixOS/nixpkgs#485701).
+        forceFetchGit = true;
+      };
+    })
+    else prev.stevia;
+
   # Pin opencode to v1.3.13 inside llm-agents
   # llm-agents = prev.llm-agents // {
   #   opencode = prev.llm-agents.opencode.overrideAttrs (_old:
