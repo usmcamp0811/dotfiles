@@ -62,10 +62,43 @@ let
     runtimeInputs = [ mkBootImage pkgs.util-linux pkgs.coreutils pkgs.gnused ];
     text = ''
       toplevel=$1
+
+      # Qualcomm ABL keeps each slot's state in GPT attribute bits 48-55 of its boot
+      # partition; bit 50 is "active". Read-only: sfdisk --part-attrs only prints them.
+      slot_from_partition_table() {
+        active=()
+        for s in a b; do
+          part=$(readlink -f "/dev/disk/by-partlabel/${cfg.partitionLabel}_$s")
+          if [ ! -b "$part" ]; then
+            echo "error: ${cfg.partitionLabel}_$s does not exist" >&2
+            exit 1
+          fi
+          disk="/dev/$(lsblk -no PKNAME "$part")"
+          number=$(cat "/sys/class/block/$(basename "$part")/partition")
+          bits=$(sfdisk --part-attrs "$disk" "$number" | sed -n 's/.*GUID://p')
+          echo "${cfg.partitionLabel}_$s ($part): GPT attribute bits [$bits]" >&2
+          case ",$bits," in
+            *,50,*) active+=("_$s") ;;
+          esac
+        done
+        if [ "''${#active[@]}" -ne 1 ]; then
+          echo "error: expected exactly one active slot (GPT bit 50), found ''${#active[@]}: ''${active[*]}" >&2
+          exit 1
+        fi
+        echo "''${active[0]}"
+      }
+
       suffix=$(sed -n 's/.*androidboot\.slot_suffix=\([^ ]*\).*/\1/p' /proc/cmdline)
+      ${lib.optionalString cfg.slotFromPartitionTable ''
+        if [ -z "$suffix" ]; then
+          suffix=$(slot_from_partition_table)
+          echo "androidboot.slot_suffix is not in /proc/cmdline; active slot from the partition table: $suffix" >&2
+        fi
+      ''}
       if [ -z "$suffix" ]; then
         echo "error: androidboot.slot_suffix is not in /proc/cmdline." >&2
         echo "This hook supports only A/B devices started by their Android bootloader." >&2
+        echo "On a Qualcomm device whose bootloader omits it, set fmf.system.android-boot.slotFromPartitionTable." >&2
         exit 1
       fi
       partition="/dev/disk/by-partlabel/${cfg.partitionLabel}$suffix"
@@ -122,6 +155,18 @@ in
       default = [ ];
       example = [ "--os_version" "99.87.36" "--os_patch_level" "2099-12-31" ];
       description = "Extra mkbootimg arguments.";
+    };
+
+    slotFromPartitionTable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        When the kernel command line has no `androidboot.slot_suffix` (some bootloaders,
+        for example the Fairphone 6's, never pass it), find the active slot from the
+        "active" GPT attribute (bit 50) of `<partitionLabel>_a` and `_b`. This is the
+        Qualcomm ABL convention; enable it only on Qualcomm devices. The hook stops if
+        neither or both slots are marked active. It only reads the attributes.
+      '';
     };
 
     partitionLabel = lib.mkOption {
