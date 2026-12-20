@@ -105,8 +105,10 @@ name=${flakeref#*#}
 pending=()
 find_pending_files() {
   local files source target want have
-  files=$(nix eval --impure --json "$flake#androidConfigurations.$name.config.fmf.files") \
-    || refuse "cannot read fmf.files of '$flake#androidConfigurations.$name'"
+  # Building fmfFiles (lib/nix-android) puts every source file into the local store.
+  files=$(nix build --impure --no-link --print-out-paths "$flake#androidConfigurations.$name.fmfFiles") \
+    || refuse "cannot build the fmf.files list of '$flake#androidConfigurations.$name'"
+  files=$(cat "$files")
   while IFS=$'\t' read -r source target; do
     [ -n "$source" ] || continue
     want=$(sha256sum "$source" | cut -d' ' -f1)

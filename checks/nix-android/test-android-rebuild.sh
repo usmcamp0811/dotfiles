@@ -15,7 +15,9 @@ mkdir -p "$work/bin"
   # The build sandbox has no /usr/bin/env.
   printf '#!%s\n' "$(command -v bash)"
   # shellcheck disable=SC2016
-  printf '%s\n' 'case "$*" in *fmf.files*) echo "${STUB_FILES:-[]}" ;; *) echo "${STUB_CLEANUP:-none}" ;; esac'
+  # `nix build ...fmfFiles` prints the path of a JSON file; `nix eval ...cleanup` prints the value.
+  # shellcheck disable=SC2016
+  printf '%s\n' 'case "$*" in *fmfFiles*) echo "${STUB_FILES:-[]}" >"$STUB_LOG.files"; echo "$STUB_LOG.files" ;; *) echo "${STUB_CLEANUP:-none}" ;; esac'
 } >"$work/bin/nix"
 chmod +x "$work/bin/nix"
 export PATH=$work/bin:$PATH

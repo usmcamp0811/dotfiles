@@ -13,6 +13,10 @@
   # Finds systems/android/<name>/nix-android.nix and returns one nix-android device per directory,
   # for the flake output `androidConfigurations`. Each device's app lock is the apps.lock.json beside
   # it. `system` is the controller that runs adb (gray, sledge: x86_64-linux), not the phone.
+  #
+  # Each device is upstream's mkDevice result plus `fmfFiles`: a JSON file listing the device's
+  # fmf.files with every `source` as a store path. FMF's android-rebuild builds it, which puts the
+  # files into the local store (a path inside a flake source is not always on disk).
   mkNixAndroidConfigurations = {
     src,
     modules ? [],
@@ -26,9 +30,10 @@
     devices = lib.filterAttrs (name: kind:
       kind == "directory" && builtins.pathExists (dir + "/${name}/nix-android.nix"))
     entries;
+    pkgs = inputs.nix-android.inputs.nixpkgs.legacyPackages.${system};
   in
-    builtins.mapAttrs (name: _:
-      inputs.nix-android.lib.mkDevice {
+    builtins.mapAttrs (name: _: let
+      device = inputs.nix-android.lib.mkDevice {
         inherit system;
         modules =
           builtins.attrValues nixAndroidModules
@@ -47,6 +52,15 @@
             throw ''
               nix-android: systems/android/${name}/apps.lock.json is missing. Create an empty lock, add it to Git, then run `android-rebuild update`:
                 printf '%s\n' '{"abi":"arm64-v8a","lockedAt":0,"packages":{}}' > systems/android/${name}/apps.lock.json'';
+      };
+    in
+      device
+      // {
+        fmfFiles = pkgs.writeText "${name}-fmf-files.json" (builtins.toJSON (map (file: {
+            source = "${file.source}";
+            inherit (file) target;
+          })
+          device.config.fmf.files));
       })
     devices;
 }

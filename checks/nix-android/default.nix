@@ -131,6 +131,7 @@ in
     assert keyboardVoice.android.permissions.${futo}.grant == ["android.permission.RECORD_AUDIO"];
     assert keyboardVoice.android.inputMethod.default == null && !(defaults.android.permissions ? ${futo});
     assert defaults.fmf.files == [];
+    assert example ? fmfFiles && lib.isDerivation example.fmfFiles;
     assert lib.assertMsg (filesAccepted "/sdcard/Pictures/Wallpapers/home.jpg") "a valid fmf.files target was rejected";
     assert lib.all (target: lib.assertMsg (!(filesAccepted target)) "fmf.files accepted ${target}") [
       "/data/local/tmp/x"
