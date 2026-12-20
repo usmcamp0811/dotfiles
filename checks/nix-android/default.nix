@@ -80,7 +80,11 @@
   stubUpstream = pkgs.writeShellScriptBin "android-rebuild" ''
     printf 'ANDROID_SERIAL=%s\n' "''${ANDROID_SERIAL-unset}" >>"$STUB_LOG"
     printf '%s\n' "$@" >>"$STUB_LOG"
-    if [ "$1" = plan ]; then exit "''${STUB_PLAN_STATUS:-0}"; fi
+    if [ "$1" = plan ]; then
+      for p in ''${STUB_UNDECLARED:-}; do echo "note: undeclared third-party package: $p (apps.cleanup = \"report\")" >&2; done
+      exit "''${STUB_PLAN_STATUS:-0}"
+    fi
+    if [ "$1" = switch ]; then exit "''${STUB_SWITCH_STATUS:-0}"; fi
   '';
   # A fake phone for fmf.files: shared storage is the directory $FAKE_PHONE.
   fakeAdb = pkgs.writeShellScript "adb" ''
@@ -89,6 +93,7 @@
     "shell sha256sum") [ -f "$FAKE_PHONE$3" ] && ${pkgs.coreutils}/bin/sha256sum "$FAKE_PHONE$3" ;;
     "shell mkdir") ${pkgs.coreutils}/bin/mkdir -p "$FAKE_PHONE$4" ;;
     push*) ${pkgs.coreutils}/bin/cp "$2" "$FAKE_PHONE$3" ;;
+    "uninstall --user") echo "$4" >>"$FAKE_PHONE/uninstalled" ;;
     *) echo "fake adb: unexpected: $*" >&2; exit 1 ;;
     esac
   '';

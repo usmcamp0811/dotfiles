@@ -27,6 +27,8 @@ Every option and exit code is upstream's (`android-rebuild --help`). The wrapper
 
 The wrapper also adds one feature: the files in the configuration's [`fmf.files`](../../../modules/nix-android/files/README.md). `plan` lists each file that is missing on the phone or differs from the flake (`copy <name> -> <target>`), and `switch` and `bootstrap` copy them with `adb push` after you type `yes`, before upstream runs. Files are never deleted. The wrapper's `adb` is the same package that upstream uses, because two adb versions restart each other's server.
 
+`switch` also lists the apps that its plan reports as `undeclared third-party package` (with `apps.cleanup = "report"`) and asks which to uninstall: numbers such as `1 3`, `all`, or Enter for none, followed by a `yes` confirmation, because uninstalling deletes app data. The chosen apps are uninstalled (`adb uninstall --user 0`) only after the switch succeeds. The list is read from upstream's plan notes: if their wording changes, nothing is offered and nothing is removed. The configuration's `apps.cleanup` stays `"report"`, so an app you install by hand is never removed unless you choose it.
+
 Refusals print `android-rebuild (FMF): ...` and exit 2, like upstream's refused preflight. Upstream's exit codes pass through: 0 in sync or applied, 1 error, 2 usage or refused, 3 pending changes, 4 blocked on apps a person must install.
 
 The wrapper runs `nix eval` once before `switch` and `bootstrap` to read `apps.cleanup`, so it needs `nix` on `PATH`, like upstream.

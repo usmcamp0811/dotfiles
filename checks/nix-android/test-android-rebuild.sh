@@ -157,6 +157,29 @@ if script -qec true /dev/null >/dev/null 2>&1; then
 fi
 unset STUB_FILES
 
+# switch offers to uninstall the apps the plan reports as undeclared.
+# answer INPUT: run a confirmed switch, typing INPUT at the prompts; prints what was uninstalled.
+answer() {
+  rm -f "$FAKE_PHONE/uninstalled"
+  : >"$STUB_LOG"
+  printf '%b' "$1" | script -qec "$wrapper switch --flake .#phone --serial SERIAL-A" /dev/null >"$work/err" 2>&1 || true
+  sort "$FAKE_PHONE/uninstalled" 2>/dev/null | paste -sd' ' -
+}
+if script -qec true /dev/null >/dev/null 2>&1; then
+  export STUB_UNDECLARED="org.example.one org.example.two org.example.three"
+  [ "$(answer 'yes\n\n')" = "" ] || fail "Enter (none) uninstalled something"
+  grep -qx switch "$STUB_LOG" || fail "the switch did not run when no app was chosen"
+  [ "$(answer 'yes\n1 3\nyes\n')" = "org.example.one org.example.three" ] || fail "'1 3' did not uninstall exactly apps 1 and 3"
+  [ "$(answer 'yes\nall\nyes\n')" = "org.example.one org.example.three org.example.two" ] || fail "'all' did not uninstall every listed app"
+  [ "$(answer 'yes\nall\nno\n')" = "" ] || fail "an unconfirmed removal uninstalled something"
+  [ "$(answer 'yes\n9\n2\nyes\n')" = "org.example.two" ] || fail "an invalid number was not asked again"
+  grep -Fq "Enter numbers from 1 to 3" "$work/err" || fail "no hint after an invalid number"
+  [ "$(STUB_SWITCH_STATUS=1 answer 'yes\nall\nyes\n')" = "" ] || fail "apps were uninstalled after a failed switch"
+  [ "$(answer 'no\nall\nyes\n')" = "" ] || fail "a refused plan uninstalled something"
+  unset STUB_UNDECLARED
+  [ "$(answer 'yes\n')" = "" ] || fail "uninstalled without any undeclared app"
+fi
+
 # Help shows upstream's usage and the FMF policy.
 run 0 --help
 grep -Fq "FMF policy" "$work/out" || fail "--help lacks the FMF policy"

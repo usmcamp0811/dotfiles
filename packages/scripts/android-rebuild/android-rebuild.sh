@@ -9,6 +9,8 @@
 # It also copies the files listed in the configuration's fmf.files to the phone: plan lists the
 # ones that are missing or different, and switch and bootstrap copy them after the confirmation,
 # before upstream runs. Files are never deleted.
+# switch also offers to uninstall the apps the plan reports as undeclared: you choose which (or
+# none); they are uninstalled only after the switch succeeds.
 # Refusals exit 2, like upstream's refused preflight. Upstream's exit codes pass through unchanged.
 
 # UPSTREAM is set by default.nix to the pinned upstream android-rebuild executable.
@@ -35,6 +37,8 @@ FMF policy (this wrapper; see packages/scripts/android-rebuild/README.md in FMF)
   update needs --lock PATH, normally systems/android/NAME/apps.lock.json.
   Files in the configuration's fmf.files: plan lists those it would copy; switch and bootstrap
   copy them after you type yes, before the rest of the plan runs. Nothing is deleted.
+  switch lists installed apps that are not in the configuration and asks which to uninstall
+  (numbers, "all", or none); they are uninstalled after the switch succeeds.
 EOF
   [ -n "$cmd" ] || exit 2
   exit 0
@@ -146,8 +150,12 @@ fi
 echo "android-rebuild (FMF): planning $cmd of '$name' on $serial. The phone is not changed yet." >&2
 find_pending_files
 show_pending_files
+# The plan is also kept in a file: its "undeclared third-party package" notes are what switch
+# offers to uninstall below.
+plan_log=$(mktemp)
+trap 'rm -f "$plan_log"' EXIT
 status=0
-"$upstream" plan "${args[@]}" || status=$?
+"$upstream" plan "${args[@]}" 2>&1 | tee "$plan_log" || status=$?
 case $status in
 0 | 3) ;;
 4)
@@ -169,6 +177,50 @@ reply=
 read -r reply </dev/tty || true
 [ "$reply" = yes ] || refuse "not confirmed; nothing was changed"
 
+# switch: offer to uninstall the apps the plan reported as undeclared (apps.cleanup = "report").
+# Only the apps you select, only after the switch succeeds. Nothing is offered if upstream's note
+# format changes, so nothing is removed by mistake.
+remove=()
+if [ "$cmd" = switch ]; then
+  mapfile -t undeclared < <(sed -n 's/^note: undeclared third-party package: \([A-Za-z0-9_.]*\) .*/\1/p' "$plan_log" | awk '!seen[$0]++')
+  if [ "${#undeclared[@]}" -gt 0 ]; then
+    {
+      echo
+      echo "Installed apps that are not in the configuration:"
+      for i in "${!undeclared[@]}"; do printf '  %d) %s\n' "$((i + 1))" "${undeclared[$i]}"; done
+    } >/dev/tty
+    while true; do
+      printf 'Uninstall which (and delete their data)? Numbers such as "1 3", "all", or Enter for none: ' >/dev/tty
+      answer=
+      read -r answer </dev/tty || answer=
+      remove=()
+      case $answer in
+      "" | none) break ;;
+      all) remove=("${undeclared[@]}"); break ;;
+      esac
+      valid=1
+      for n in $answer; do
+        if [[ $n =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le "${#undeclared[@]}" ]; then
+          remove+=("${undeclared[$((n - 1))]}")
+        else
+          valid=0
+        fi
+      done
+      [ "$valid" -eq 0 ] || break
+      echo "Enter numbers from 1 to ${#undeclared[@]}, \"all\", or nothing." >/dev/tty
+    done
+    if [ "${#remove[@]}" -gt 0 ]; then
+      printf 'Uninstall %s after the switch? Their app data is deleted. Type yes to confirm: ' "${remove[*]}" >/dev/tty
+      reply=
+      read -r reply </dev/tty || reply=
+      if [ "$reply" != yes ]; then
+        echo "android-rebuild (FMF): no app will be uninstalled." >&2
+        remove=()
+      fi
+    fi
+  fi
+fi
+
 for entry in ${pending[@]+"${pending[@]}"}; do
   source=${entry%%$'\t'*}
   target=${entry#*$'\t'}
@@ -177,4 +229,16 @@ for entry in ${pending[@]+"${pending[@]}"}; do
   "$adb" -s "$serial" push "$source" "$target" </dev/null >/dev/null
 done
 
-exec "$upstream" "$cmd" "${args[@]}"
+[ "${#remove[@]}" -gt 0 ] || exec "$upstream" "$cmd" "${args[@]}"
+
+# Uninstall only after the switch succeeded (upstream also runs its own cleanup last).
+"$upstream" "$cmd" "${args[@]}" || exit $?
+failed=0
+for pkg in "${remove[@]}"; do
+  echo "uninstalling $pkg..." >&2
+  "$adb" -s "$serial" uninstall --user 0 "$pkg" </dev/null >/dev/null || {
+    echo "android-rebuild (FMF): could not uninstall $pkg" >&2
+    failed=1
+  }
+done
+exit "$failed"

@@ -132,7 +132,7 @@ FMF uses upstream's options directly; it does not wrap them. Each setting is opt
 | App link handling | `android.appLinks.<pkg> = { allowed = true; selected = ["example.com"]; };` | User selection only. |
 | Disable apps | `android.packages.disabled = [ ... ];` | Ensure-only: removing an entry does not enable the app again. Check what a system package does before you disable it. |
 | Android settings tables | `android.settings.{global,secure,system}.<key> = <value>;` | Keys depend on the Android version. Check with `adb shell settings get <table> <key>` first. |
-| Undeclared apps | `apps.cleanup = "none" \| "report" \| "uninstall";` | `"report"` lists them in every plan without removing them. `"uninstall"` deletes them and their data; FMF's command needs `--allow-uninstall` for it. |
+| Undeclared apps | `apps.cleanup = "none" \| "report" \| "uninstall";` | `"report"` lists them in every plan, and FMF's `switch` asks which of them to uninstall (none by default). `"uninstall"` deletes all of them and their data at every switch; FMF's command needs `--allow-uninstall` for it. |
 | Files (wallpapers, ringtones, documents) | `fmf.files = [{ source = ./file.jpg; target = "/sdcard/Pictures/file.jpg"; }];` | FMF's `android-rebuild` copies missing or changed files during `switch` (listed by `plan`); never deletes. Choose a wallpaper or ringtone on the phone. [Module](../modules/nix-android/files/README.md). |
 
 ## Commands
@@ -245,6 +245,7 @@ FMF's `android-rebuild` adds these rules ([README](../packages/scripts/android-r
 - `switch` and `bootstrap` need the configuration name, show the plan and apply it only after you type `yes`.
 - `apps.cleanup = "uninstall"` needs `--allow-uninstall` on `switch` or `bootstrap`.
 - Files from `fmf.files` are copied only after the same confirmation, only under `/sdcard/`, and never deleted.
+- With `apps.cleanup = "report"`, `switch` asks which of the reported undeclared apps to uninstall (numbers, `all` or none, then `yes`), and uninstalls them only after the switch succeeds.
 
 FMF does not enable wireless adb and does not run anything on a schedule.
 
