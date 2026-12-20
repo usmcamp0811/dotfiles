@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  pkgs,
   inputs,
   ...
 }:
@@ -119,6 +120,14 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
     # wait so a Vault problem cannot hold up a switch or boot.
     systemd.services."detsys-vaultAgent-${vaultAgentName}" = mkIf usesVault {
       serviceConfig.TimeoutStartSec = "60s";
+      # The sidecar creates /tmp/detsys-vault as root:root 0750 and hands it only to
+      # the service's User=/Group=, which a DynamicUser does not have. Without this,
+      # reading the token fails ("open /tmp/detsys-vault/auth-token: permission
+      # denied"). Traverse-only (0711) is enough for the 0444 token. The directory
+      # exists only in the PrivateTmp that niks3-auto-upload shares with this
+      # sidecar, so no other unit can reach it. A static Group= does not work: with
+      # DynamicUser, systemd fails with 217/USER when a group of the user's name exists.
+      serviceConfig.ExecStartPost = "${pkgs.coreutils}/bin/chmod 0711 /tmp/detsys-vault";
     };
 
     # The Vault token lives in the PrivateTmp shared with the vault-agent sidecar. systemd resolves
@@ -134,13 +143,6 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         else "${toString up.idleExitTimeout}s";
     in
       mkIf usesVault {
-        # The vault-agent sidecar creates /tmp/detsys-vault as 0750 and hands it to
-        # this unit's User=/Group= only if they are set. A DynamicUser without a
-        # Group= leaves it root:root, and reading the token fails with
-        # "open /tmp/detsys-vault/auth-token: permission denied". A static group
-        # keeps the user dynamic (systemd uses an existing group of that name) and
-        # lets the sidecar give the directory to it.
-        Group = vaultAgentName;
         LoadCredential = mkForce (
           lib.optionals up.mtls.enable [
             "client-cert:${up.mtls.clientCert}"
@@ -174,10 +176,6 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         ));
       };
 
-    # Static group for the token directory (see Group= above). No static user:
-    # the service stays a DynamicUser.
-    users.groups.${vaultAgentName} = mkIf usesVault { };
-
     fmf.services.identity.vault-agent.services.${vaultAgentName} = mkIf usesVault {
       settings = {
         vault.address = cfg.vault-address;
@@ -206,7 +204,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         change-action = "none";
 
         # Only niks3-auto-upload and its sidecar share this PrivateTmp; its DynamicUser must read it.
-        # The file is world-readable, but its directory is root:niks3-auto-upload 0750.
+        # The file is world-readable; the sidecar makes its directory traverse-only (0711).
         files."auth-token".permissions = "0444";
         files."auth-token".text =
           vaultSecretTemplate cfg.vault-path cfg.kvVersion cfg.vault-field;
