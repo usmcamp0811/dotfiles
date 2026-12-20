@@ -120,7 +120,7 @@ find_pending_files() {
 show_pending_files() {
   local entry
   for entry in ${pending[@]+"${pending[@]}"}; do
-    printf 'copy     %s -> %s\n' "$(basename "${entry%%$'\t'*}")" "${entry#*$'\t'}"
+    printf 'copy     %s -> %s\n' "$(basename "${entry#*$'\t'}")" "${entry#*$'\t'}"
   done
 }
 
@@ -172,7 +172,7 @@ read -r reply </dev/tty || true
 for entry in ${pending[@]+"${pending[@]}"}; do
   source=${entry%%$'\t'*}
   target=${entry#*$'\t'}
-  echo "copying $(basename "$source") -> $target" >&2
+  echo "copying $(basename "$target") -> $target" >&2
   "$adb" -s "$serial" shell mkdir -p "$(dirname "$target")" </dev/null
   "$adb" -s "$serial" push "$source" "$target" </dev/null >/dev/null
 done
