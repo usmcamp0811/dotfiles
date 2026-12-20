@@ -112,8 +112,14 @@ in {
         trusted-users = users;
         # Every user created from a homes/<user>@<host> folder needs the daemon for its
         # home-manager activation; only the users above are trusted.
+        # niks3-auto-upload runs as a systemd DynamicUser named after its unit and
+        # registers a GC root through the daemon for every path it uploads. Without
+        # this it logs "Not queueing path: cannot retain it" ("cannot open connection
+        # to remote store 'daemon': ... Connection reset by peer") and uploads nothing.
+        # It is allowed, not trusted.
         allowed-users = users
-          ++ builtins.attrNames (config.snowfallorg.users or { });
+          ++ builtins.attrNames (config.snowfallorg.users or { })
+          ++ optional config.fmf.services.nix.niks3-auto-upload.enable "niks3-auto-upload";
       } // (lib.optionalAttrs (builtins.pathExists "/var/lib/nixos/netrc") {
         # Only reference the netrc file if it actually exists on this
         # machine. `extra-sandbox-paths` in particular is not tolerant of

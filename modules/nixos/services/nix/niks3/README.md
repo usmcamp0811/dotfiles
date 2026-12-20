@@ -458,6 +458,15 @@ mount; it is not scoped by hostname. Keep access to the mount's signing key tigh
 - **Narinfo probes are noisy.** niks3's default priority (30) is lower than
   cache.nixos.org (40), so Nix queries niks3 first for every path. Expect a very
   high rate of HEAD requests, mostly 404, in Garage's log.
+- **`niks3-auto-upload` must be an allowed Nix daemon user.** The uploader runs
+  as a systemd DynamicUser named `niks3-auto-upload` and registers a GC root
+  through the daemon for every path it queues. `fmf.nix` adds it to
+  `nix.settings.allowed-users` when the uploader is enabled. A host that sets
+  its own `allowed-users` must keep that entry; otherwise every local build logs
+  `Not queueing path: cannot retain it … cannot open connection to remote store
+  'daemon': … Connection reset by peer` and nothing is uploaded. Farm workers
+  publish their results separately, so a broken uploader is easy to miss: check
+  `journalctl -u niks3-auto-upload | grep -c 'cannot retain it'`.
 
 ## Running niks3 + Garage in a MicroVM (shared host storage)
 
