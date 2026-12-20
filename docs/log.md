@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-20
+* **Vault Agent hung-start warning**: every `detsys-vaultAgent-<service>` sidecar now starts `vault-agent-start-watch@<service>`. If the sidecar is still starting after `fmf.services.identity.vault-agent.start-warning-seconds` (default 60), the watcher writes the likely cause and remedy to the journal and sends them to logged-in terminals with `wall`. It never stops or restarts anything. See the [vault-agent README](../modules/nixos/services/identity/vault-agent/README.md#troubleshooting-a-hung-start). Checked by `checks/vault-agent-start-watch`.
+
 ## 2026-12-19
 * **Choose undeclared apps to uninstall**: with `apps.cleanup = "report"`, `android-rebuild switch` lists the apps its plan reports as undeclared and asks which to uninstall (`1 3`, `all`, or none; then `yes`). They are uninstalled after the switch succeeds; nothing is removed without that choice. Tested with a fake phone in `checks/nix-android`.
 * **Files on the phone (`fmf.files`)**: a nix-android device can list files from the flake (`source`) and where they go under `/sdcard/` (`target`). `android-rebuild plan` lists missing or changed files; `switch` and `bootstrap` copy them with `adb push` after the confirmation, before nix-android runs. Nothing is deleted. See [the module](../modules/nix-android/files/README.md). Tested with a fake phone in `checks/nix-android`; not yet run against a phone.

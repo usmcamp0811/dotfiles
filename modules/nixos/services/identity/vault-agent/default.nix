@@ -17,6 +17,13 @@ with lib.fmf; let
   secret-files-root = "/tmp/detsys-vault";
   environment-files-root = "/run/keys/environment";
 
+  # Warns when a sidecar is still starting after `start-warning-seconds`; see ./start-watch.sh.
+  start-watch = pkgs.writeShellApplication {
+    name = "vault-agent-start-watch";
+    runtimeInputs = with pkgs; [ coreutils findutils gnugrep systemd util-linux ];
+    text = builtins.readFile ./start-watch.sh;
+  };
+
   create-environment-files-submodule = service-name:
     types.submodule ({ name, ... }: {
       options = {
@@ -112,6 +119,10 @@ in
 
     settings = mkOpt types.attrs { } "Default Vault Agent configuration.";
 
+    start-warning-seconds =
+      mkOpt types.ints.positive 60
+        "Seconds a Vault Agent sidecar may stay starting before a warning with the likely cause is written to the journal and to logged-in terminals (wall). Only a warning: the agent keeps waiting. Keep it below the sidecar's TimeoutStartSec (default 90 s) so the warning comes before systemd gives up.";
+
     services = mkOption {
       description = "Services to install Vault Agent into.";
       default = { };
@@ -141,12 +152,36 @@ in
           service.secrets.file.files))
       cfg.services);
 
-    systemd.services = mapAttrs
-      (_service-name: value:
-        mkIf value.secrets.environment.force {
-          serviceConfig.EnvironmentFile = mkForce value.secrets.environment.paths;
-        })
-      enabledServices;
+    systemd.services = mkMerge [
+      (mapAttrs
+        (_service-name: value:
+          mkIf value.secrets.environment.force {
+            serviceConfig.EnvironmentFile = mkForce value.secrets.environment.paths;
+          })
+        enabledServices)
+
+      # Each sidecar pulls in a watcher when it starts. No ordering, so both start together; the watcher
+      # exits as soon as the sidecar is active. PartOf stops the watcher when the sidecar is stopped.
+      (mapAttrs'
+        (service-name: _:
+          nameValuePair "detsys-vaultAgent-${service-name}" {
+            wants = [ "vault-agent-start-watch@${service-name}.service" ];
+          })
+        enabledServices)
+
+      {
+        "vault-agent-start-watch@" = {
+          description = "Warn if the Vault Agent sidecar for %i is hung";
+          unitConfig.PartOf = [ "detsys-vaultAgent-%i.service" ];
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${start-watch}/bin/vault-agent-start-watch %i ${toString cfg.start-warning-seconds}";
+            RuntimeDirectory = "vault-agent-start-watch";
+            RuntimeDirectoryPreserve = true; # keeps the wall rate-limit stamps between runs
+          };
+        };
+      }
+    ];
 
     detsys.vaultAgent = {
       defaultAgentConfig = cfg.settings;

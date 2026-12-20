@@ -306,6 +306,7 @@ exact `vault delete` commands for what it left alone.
 
 | Symptom | Likely cause | Check |
 |---|---|---|
+| `systemctl restart <service>` or `nixos-rebuild switch` hangs on a service with secrets | Its sidecar `detsys-vaultAgent-<service>` cannot render a template. After 60 s a warning names the likely cause. | `journalctl -u 'vault-agent-start-watch@*' -p warning -b`; see the [vault-agent README](../modules/nixos/services/identity/vault-agent/README.md#troubleshooting-a-hung-start). |
 | Agent log: `permission denied` on a path | The role has no policy for it: a template changed and `vault-access` was not re-run, or a broad policy was removed from a host that reads something the generator cannot see. | The path is in the log. Is it in a template? Run `vault-access --show <host>`. |
 | Policy was changed but the host still has the old access | The agent holds a token issued before the change. | Restart `detsys-vaultAgent-<service>` on the host. |
 | Audit says `missing` or `drift` right after a deploy | The Vault host is not running the new system, or `vault-policies` failed. | [Converge](#converge-live-vault-with-the-repo). |

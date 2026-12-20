@@ -153,5 +153,53 @@ To patch services with Vault secrets, you need to have the `vault-agent` service
 
 Please note that `role_id_file_path` and `secret_id_file_path` are files containing the token output from the above vault command. The system uses these to authenticate with the Vault. These files need to be pre-deployed to your target system.
 
+## Troubleshooting a hung start
+
+Each service gets a sidecar unit, `detsys-vaultAgent-<service>.service`. The sidecar is `Type=notify`.
+It stays in the `activating` state until it has rendered every template. The service behind it waits
+for the sidecar. When the sidecar cannot read a secret, `systemctl restart <service>` and
+`nixos-rebuild switch` wait too, without any message.
+
+The module adds a watcher for this case. When a sidecar starts, it also starts
+`vault-agent-start-watch@<service>.service` (see [`start-watch.sh`](./start-watch.sh)). The watcher
+exits as soon as the sidecar is active. If the sidecar is still starting after
+`fmf.services.identity.vault-agent.start-warning-seconds` (default 60), the watcher:
+
+1. Reads the sidecar's log since it started and matches the most likely cause.
+2. Writes a warning to the journal. The warning gives the cause, a remedy and the matched log line.
+3. Sends the same text to every logged-in terminal with `wall`, at most once every 10 minutes per
+   service. You see it in the terminal that runs `nixos-rebuild switch`.
+
+The watcher only reports. It does not stop or restart anything. The agent keeps retrying, so a
+Vault restart or a seal fixes itself after you unseal Vault.
+
+Keep `start-warning-seconds` below the sidecar's `TimeoutStartSec` (systemd default 90 s). If systemd
+times out the sidecar first, the warning still appears, but only after the timeout.
+
+To find the warnings on a host:
+
+```bash
+journalctl -u 'vault-agent-start-watch@*' -p warning -b --no-pager
+```
+
+| Cause in the warning | What to do |
+|---|---|
+| Vault is sealed or restarting | Unseal Vault ([Vault runbook](../../../../../docs/VAULT-RUNBOOK.md)). Do not restart services. |
+| Vault is not reachable | Check that Vault is up and that the host can resolve and reach `vault.address`. |
+| AppRole login failed | Install a valid `role-id` / `secret-id`, then `systemctl restart detsys-vaultAgent-<service>`. |
+| No policy for a path (`permission denied`) | Run `vault-access`, commit, run `vault-access --fix --apply`, then restart the sidecar. Its token still has the old policies. |
+| A secret does not exist | Write the secret at the path in the log line. The agent reads it without a restart. |
+| Unknown | Read `journalctl -u detsys-vaultAgent-<service> -b`. |
+
+The cause comes from matching text in the agent log. If Vault changes its error messages, the warning
+says "Unknown", and the full log is still the authority.
+
+The check `checks/vault-agent-start-watch` is a NixOS VM test with a Vault dev server. It covers a
+healthy sidecar, an unreachable Vault, a missing secret, and stopping a sidecar:
+
+```bash
+nix build .#checks.x86_64-linux.vault-agent-start-watch
+```
+
 **Additional Notes as I learn things:**
 - Keys in KV secrets probably should not contain `.` in them else you might have a hard time putting them into variables or files.
