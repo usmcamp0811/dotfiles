@@ -25,6 +25,8 @@ Every option and exit code is upstream's (`android-rebuild --help`). The wrapper
 | A configuration with `apps.cleanup = "uninstall"` is refused by `switch` and `bootstrap` unless you add `--allow-uninstall`. | Uninstalling deletes the app's data. Upstream does it whenever the configuration says so. |
 | `update` needs `--lock <PATH>`. | Upstream writes `./apps.lock.json` by default. FMF keeps each device's lock at `systems/android/<NAME>/apps.lock.json`. |
 
+The wrapper also adds one feature: the files in the configuration's [`fmf.files`](../../../modules/nix-android/files/README.md). `plan` lists each file that is missing on the phone or differs from the flake (`copy <name> -> <target>`), and `switch` and `bootstrap` copy them with `adb push` after you type `yes`, before upstream runs. Files are never deleted. The wrapper's `adb` is the same package that upstream uses, because two adb versions restart each other's server.
+
 Refusals print `android-rebuild (FMF): ...` and exit 2, like upstream's refused preflight. Upstream's exit codes pass through: 0 in sync or applied, 1 error, 2 usage or refused, 3 pending changes, 4 blocked on apps a person must install.
 
 The wrapper runs `nix eval` once before `switch` and `bootstrap` to read `apps.cleanup`, so it needs `nix` on `PATH`, like upstream.
@@ -37,12 +39,12 @@ Upstream builds its CLI for `x86_64-linux` and `aarch64-darwin` controllers only
 
 | File | Contents |
 | --- | --- |
-| `default.nix` | Package: the pinned upstream CLI (argument `upstream`) and the script. |
+| `default.nix` | Package: the pinned upstream CLI (argument `upstream`), upstream's adb (argument `adb`) and the script. |
 | `android-rebuild.sh` | The policy. |
 
 ## Test
 
-`checks/nix-android` runs the wrapper against a stub upstream and a stub `nix`, and checks every rule above, including the typed confirmation in a pseudo-terminal. It also checks that the real upstream CLI refuses device commands without a serial.
+`checks/nix-android` runs the wrapper against a stub upstream, a stub `nix` and a fake phone (`adb`), and checks every rule above, including the typed confirmation in a pseudo-terminal and the file copies. It also checks that the real upstream CLI refuses device commands without a serial.
 
 ```sh
 nix build .#checks.x86_64-linux.nix-android

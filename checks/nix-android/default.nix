@@ -48,6 +48,22 @@
       ]
       emptyLock)
     .config;
+  # fmf.files accepts /sdcard/ paths of safe characters only.
+  filesAccepted = target:
+    (builtins.tryEval (builtins.deepSeq
+      (device [
+          {
+            fmf.files = [
+              {
+                source = ./default.nix;
+                inherit target;
+              }
+            ];
+          }
+        ]
+        emptyLock).config.fmf.files
+      true))
+    .success;
   keyboardVoice =
     (device [
         {
@@ -66,8 +82,19 @@
     printf '%s\n' "$@" >>"$STUB_LOG"
     if [ "$1" = plan ]; then exit "''${STUB_PLAN_STATUS:-0}"; fi
   '';
+  # A fake phone for fmf.files: shared storage is the directory $FAKE_PHONE.
+  fakeAdb = pkgs.writeShellScript "adb" ''
+    shift 2 # -s SERIAL
+    case "$1 $2" in
+    "shell sha256sum") [ -f "$FAKE_PHONE$3" ] && ${pkgs.coreutils}/bin/sha256sum "$FAKE_PHONE$3" ;;
+    "shell mkdir") ${pkgs.coreutils}/bin/mkdir -p "$FAKE_PHONE$4" ;;
+    push*) ${pkgs.coreutils}/bin/cp "$2" "$FAKE_PHONE$3" ;;
+    *) echo "fake adb: unexpected: $*" >&2; exit 1 ;;
+    esac
+  '';
   wrapper = pkgs.callPackage (inputs.self.outPath + "/packages/scripts/android-rebuild") {
     inherit inputs;
+    adb = fakeAdb;
     upstream = stubUpstream;
   };
   # Upstream exports its CLI for x86_64-linux and aarch64-darwin only.
@@ -103,6 +130,16 @@ in
     assert keyboardOn.android.permissions.${futo}.revoke == ["android.permission.RECORD_AUDIO"];
     assert keyboardVoice.android.permissions.${futo}.grant == ["android.permission.RECORD_AUDIO"];
     assert keyboardVoice.android.inputMethod.default == null && !(defaults.android.permissions ? ${futo});
+    assert defaults.fmf.files == [];
+    assert lib.assertMsg (filesAccepted "/sdcard/Pictures/Wallpapers/home.jpg") "a valid fmf.files target was rejected";
+    assert lib.all (target: lib.assertMsg (!(filesAccepted target)) "fmf.files accepted ${target}") [
+      "/data/local/tmp/x"
+      "/sdcard/../data/x"
+      "/sdcard/.hidden/x"
+      "/sdcard/a b.jpg"
+      "/sdcard/x;rm -rf /sdcard"
+      "/sdcard/"
+    ];
     # Lock validation: evaluation refuses a declared app the lock does not cover, a lock URL outside
     # the F-Droid repository, a lock without a signer, and a lock for another ABI.
     assert lib.assertMsg (!(evaluates (device [{apps.fdroid.packages = ["org.fdroid.fdroid"];}] emptyLock))) "an unlocked app was accepted";

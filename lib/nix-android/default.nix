@@ -6,6 +6,7 @@
   # nix-android: declare apps and settings on a phone that already runs Android, and converge it
   # over adb (docs/NIX-ANDROID.md). Robotnix, which builds Android itself, is in lib/android.
   nixAndroidModules = {
+    files = ../../modules/nix-android/files;
     futo-keyboard = ../../modules/nix-android/futo-keyboard;
   };
 

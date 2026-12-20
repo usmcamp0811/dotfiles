@@ -15,7 +15,7 @@ mkdir -p "$work/bin"
   # The build sandbox has no /usr/bin/env.
   printf '#!%s\n' "$(command -v bash)"
   # shellcheck disable=SC2016
-  printf '%s\n' 'echo "${STUB_CLEANUP:-none}"'
+  printf '%s\n' 'case "$*" in *fmf.files*) echo "${STUB_FILES:-[]}" ;; *) echo "${STUB_CLEANUP:-none}" ;; esac'
 } >"$work/bin/nix"
 chmod +x "$work/bin/nix"
 export PATH=$work/bin:$PATH
@@ -121,6 +121,39 @@ if script -qec true /dev/null >/dev/null 2>&1; then
 else
   echo "note: no pseudo-terminal available; the confirmation path was not exercised" >&2
 fi
+
+# fmf.files: the wrapper's adb is a fake phone whose shared storage is $FAKE_PHONE (see default.nix).
+export FAKE_PHONE=$work/phone
+mkdir -p "$FAKE_PHONE" "$work/src"
+echo "wallpaper v1" >"$work/src/home.jpg"
+export STUB_FILES='[{"source":"'"$work"'/src/home.jpg","target":"/sdcard/Pictures/Wallpapers/home.jpg"}]'
+on_phone=$FAKE_PHONE/sdcard/Pictures/Wallpapers/home.jpg
+
+# plan lists a missing file and copies nothing.
+run 0 plan --flake '.#phone' --serial SERIAL-A
+grep -Fqx "copy     home.jpg -> /sdcard/Pictures/Wallpapers/home.jpg" "$work/out" || fail "plan does not list the file"
+[ ! -e "$on_phone" ] || fail "plan copied a file"
+# Without confirmation, switch copies nothing.
+run 2 switch --flake '.#phone' --serial SERIAL-A
+[ ! -e "$on_phone" ] || fail "an unconfirmed switch copied a file"
+if script -qec true /dev/null >/dev/null 2>&1; then
+  printf 'no\n' | script -qec "$wrapper switch --flake .#phone --serial SERIAL-A" /dev/null >/dev/null 2>&1 || true
+  [ ! -e "$on_phone" ] || fail "a refused switch copied a file"
+  # Confirmed: the file is copied before upstream's switch runs.
+  : >"$STUB_LOG"
+  printf 'yes\n' | script -qec "$wrapper switch --flake .#phone --serial SERIAL-A" /dev/null >"$work/err" 2>&1 \
+    || fail "confirmed switch with files failed"
+  cmp -s "$work/src/home.jpg" "$on_phone" || fail "the file was not copied"
+  grep -qx switch "$STUB_LOG" || fail "upstream switch did not run after the copy"
+  # In sync: plan lists nothing.
+  run 0 plan --flake '.#phone' --serial SERIAL-A
+  ! grep -q "^copy " "$work/out" || fail "plan lists a file that is already on the phone"
+  # Changed in the flake: listed again.
+  echo "wallpaper v2" >"$work/src/home.jpg"
+  run 0 plan --flake '.#phone' --serial SERIAL-A
+  grep -q "^copy     home.jpg" "$work/out" || fail "plan does not list a changed file"
+fi
+unset STUB_FILES
 
 # Help shows upstream's usage and the FMF policy.
 run 0 --help

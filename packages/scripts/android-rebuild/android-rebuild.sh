@@ -6,10 +6,15 @@
 #   - switch and bootstrap need --flake REF#NAME, show the plan, and ask for "yes" on the terminal;
 #   - a configuration with apps.cleanup = "uninstall" needs --allow-uninstall on switch/bootstrap;
 #   - update needs --lock PATH (each device's lock is systems/android/<name>/apps.lock.json).
+# It also copies the files listed in the configuration's fmf.files to the phone: plan lists the
+# ones that are missing or different, and switch and bootstrap copy them after the confirmation,
+# before upstream runs. Files are never deleted.
 # Refusals exit 2, like upstream's refused preflight. Upstream's exit codes pass through unchanged.
 
 # UPSTREAM is set by default.nix to the pinned upstream android-rebuild executable.
 upstream=${UPSTREAM:?}
+# ADB is set by default.nix to the same adb that upstream uses, so both talk to one adb server.
+adb=${ADB:?}
 
 refuse() {
   echo "android-rebuild (FMF): $*" >&2
@@ -28,6 +33,8 @@ FMF policy (this wrapper; see packages/scripts/android-rebuild/README.md in FMF)
   switch and bootstrap need --flake REF#NAME, print the plan and apply it only after you type yes.
   switch and bootstrap refuse apps.cleanup = "uninstall" unless --allow-uninstall is given.
   update needs --lock PATH, normally systems/android/NAME/apps.lock.json.
+  Files in the configuration's fmf.files: plan lists those it would copy; switch and bootstrap
+  copy them after you type yes, before the rest of the plan runs. Nothing is deleted.
 EOF
   [ -n "$cmd" ] || exit 2
   exit 0
@@ -88,18 +95,45 @@ if [ "$cmd" = update ] && [ "$lock_set" -eq 0 ]; then
   refuse "update needs --lock PATH, for example --lock systems/android/NAME/apps.lock.json (upstream would write ./apps.lock.json)"
 fi
 
+flake=${flakeref%%#*}
+flake=${flake:-.}
+name=${flakeref#*#}
+[ -n "$flakeref" ] && [ "$name" != "$flakeref" ] || name=
+
+# fmf.files: files the configuration copies to the phone (modules/nix-android/files). Sets
+# `pending` to "source<TAB>target" for each file that is missing on the phone or differs from it.
+pending=()
+find_pending_files() {
+  local files source target want have
+  files=$(nix eval --impure --json "$flake#androidConfigurations.$name.config.fmf.files") \
+    || refuse "cannot read fmf.files of '$flake#androidConfigurations.$name'"
+  while IFS=$'\t' read -r source target; do
+    [ -n "$source" ] || continue
+    want=$(sha256sum "$source" | cut -d' ' -f1)
+    # Targets are /sdcard/ paths of safe characters (checked by the module's type).
+    have=$("$adb" -s "$serial" shell sha256sum "$target" </dev/null 2>/dev/null | cut -d' ' -f1) || have=
+    [ "$have" = "$want" ] || pending+=("$source"$'\t'"$target")
+  done < <(jq -r '.[] | [.source, .target] | @tsv' <<<"$files")
+}
+show_pending_files() {
+  local entry
+  for entry in ${pending[@]+"${pending[@]}"}; do
+    printf 'copy     %s -> %s\n' "$(basename "${entry%%$'\t'*}")" "${entry#*$'\t'}"
+  done
+}
+
+if [ "$cmd" = plan ] && [ -n "$name" ]; then
+  find_pending_files
+  show_pending_files
+fi
+
 case $cmd in
 switch | bootstrap) ;;
 *) exec "$upstream" "$cmd" "${args[@]}" ;;
 esac
 
 # switch and bootstrap change the phone.
-flake=${flakeref%%#*}
-flake=${flake:-.}
-name=${flakeref#*#}
-if [ -z "$flakeref" ] || [ "$name" = "$flakeref" ] || [ -z "$name" ]; then
-  refuse "$cmd needs --flake REF#NAME, for example --flake .#my-phone"
-fi
+[ -n "$name" ] || refuse "$cmd needs --flake REF#NAME, for example --flake .#my-phone"
 
 cleanup=$(nix eval --impure --raw "$flake#androidConfigurations.$name.config.apps.cleanup") \
   || refuse "cannot read apps.cleanup of '$flake#androidConfigurations.$name'"
@@ -108,6 +142,8 @@ if [ "$cleanup" = uninstall ] && [ "$allow_uninstall" -eq 0 ]; then
 fi
 
 echo "android-rebuild (FMF): planning $cmd of '$name' on $serial. The phone is not changed yet." >&2
+find_pending_files
+show_pending_files
 status=0
 "$upstream" plan "${args[@]}" || status=$?
 case $status in
@@ -130,5 +166,13 @@ printf 'Apply this plan to %s? %s recomputes the plan and applies it. Type yes t
 reply=
 read -r reply </dev/tty || true
 [ "$reply" = yes ] || refuse "not confirmed; nothing was changed"
+
+for entry in ${pending[@]+"${pending[@]}"}; do
+  source=${entry%%$'\t'*}
+  target=${entry#*$'\t'}
+  echo "copying $(basename "$source") -> $target" >&2
+  "$adb" -s "$serial" shell mkdir -p "$(dirname "$target")" </dev/null
+  "$adb" -s "$serial" push "$source" "$target" </dev/null >/dev/null
+done
 
 exec "$upstream" "$cmd" "${args[@]}"

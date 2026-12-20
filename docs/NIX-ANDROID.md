@@ -26,7 +26,7 @@ FMF has three separate ways to work with phones. They do not depend on each othe
 | --- | --- | --- |
 | Pin | `.tack/pins.toml` (`nix-android`) | Exact upstream revision, with upstream's own locked nixpkgs (`exclude_follow`; see [Known limits](#known-limits)). Downstream flakes get it through FMF; they do not pin it again. |
 | Discovery | `lib/nix-android/default.nix` (`mkNixAndroidConfigurations`) | One `androidConfigurations.<name>` per `systems/android/<name>/nix-android.nix`, with `systems/android/<name>/apps.lock.json` as its lock. The output name is the default `device.name`. |
-| Modules | `modules/nix-android/` (`nixAndroidModules`) | Reusable device modules, imported into every device. Today: [FUTO Keyboard](../modules/nix-android/futo-keyboard/README.md). |
+| Modules | `modules/nix-android/` (`nixAndroidModules`) | Reusable device modules, imported into every device. [FUTO Keyboard](../modules/nix-android/futo-keyboard/README.md) and [files on the phone](../modules/nix-android/files/README.md) (`fmf.files`). |
 | Command | `packages/scripts/android-rebuild` | Upstream's CLI with FMF's safety rules ([README](../packages/scripts/android-rebuild/README.md)). |
 | Example | `systems/android/example-eos-phone/` | A complete device with a lock; template `nix-android-phone`. |
 | Test | `checks/nix-android` | Discovery, modules, defaults, lock validation and the command's rules. |
@@ -133,6 +133,7 @@ FMF uses upstream's options directly; it does not wrap them. Each setting is opt
 | Disable apps | `android.packages.disabled = [ ... ];` | Ensure-only: removing an entry does not enable the app again. Check what a system package does before you disable it. |
 | Android settings tables | `android.settings.{global,secure,system}.<key> = <value>;` | Keys depend on the Android version. Check with `adb shell settings get <table> <key>` first. |
 | Undeclared apps | `apps.cleanup = "none" \| "report" \| "uninstall";` | `"report"` lists them in every plan without removing them. `"uninstall"` deletes them and their data; FMF's command needs `--allow-uninstall` for it. |
+| Files (wallpapers, ringtones, documents) | `fmf.files = [{ source = ./file.jpg; target = "/sdcard/Pictures/file.jpg"; }];` | FMF's `android-rebuild` copies missing or changed files during `switch` (listed by `plan`); never deletes. Choose a wallpaper or ringtone on the phone. [Module](../modules/nix-android/files/README.md). |
 
 ## Commands
 
@@ -243,6 +244,7 @@ FMF's `android-rebuild` adds these rules ([README](../packages/scripts/android-r
 - Every device command needs `--serial`; `ANDROID_SERIAL` is ignored. Upstream never picks the first connected device.
 - `switch` and `bootstrap` need the configuration name, show the plan and apply it only after you type `yes`.
 - `apps.cleanup = "uninstall"` needs `--allow-uninstall` on `switch` or `bootstrap`.
+- Files from `fmf.files` are copied only after the same confirmation, only under `/sdcard/`, and never deleted.
 
 FMF does not enable wireless adb and does not run anything on a schedule.
 
