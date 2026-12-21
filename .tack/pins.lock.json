@@ -227,9 +227,9 @@
     "type": "git",
     "url": "https://gitlab.com/crystal-forge/crystal-forge.git",
     "ref": "refs/heads/TASK-558-entra-email-verified",
-    "rev": "3ce76f8c0e4de6dc79c0b3136b7d7a68de62aa16",
-    "narHash": "sha256-gHj1kaF11AKQplOe94w89ixZJvZ6EaEPe5kCqPj5g0o=",
-    "lastModified": 1797531269
+    "rev": "ad8350181383998eebcf512bbff94b204cb5acdd",
+    "narHash": "sha256-NrIFAuYkpoPDYtktu0spIi6oIFIQKcd1lgNBi7uSp0I=",
+    "lastModified": 1797886749
   },
   "darwin": {
     "type": "github",
