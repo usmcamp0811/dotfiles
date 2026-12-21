@@ -110,9 +110,13 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       deployment = lib.mkDefault vCfg.deployment;
       local-database = lib.mkDefault vCfg.local-database;
       vulnix = lib.mkDefault vCfg.vulnix;
-      client = lib.mkDefault (vCfg.client // {
+      # The agent key defaults to the Vault-rendered `<hostname>.key` copied by
+      # crystal-forge-setup. A host that sets `client.private_key = null` lets the
+      # agent generate /var/lib/crystal-forge-agent/agent.key on first start and log
+      # its public key for registration in Forge (upstream TASK-562).
+      client = lib.mkDefault ({
         private_key = "/var/lib/crystal-forge-agent/private.key";
-      });
+      } // vCfg.client);
       dashboards = lib.mkDefault vCfg.dashboards;
       auth = lib.mkDefault vCfg.auth;
       environments = lib.mkDefault vCfg.environments;
