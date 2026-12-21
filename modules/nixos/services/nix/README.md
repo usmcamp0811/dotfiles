@@ -12,7 +12,7 @@ Nix-specific build, store, cache, and fleet infrastructure. Put general-purpose 
 
 - `attic`
 - `attic-watch-store`
-- `crystal-forge`
+- [`crystal-forge`](crystal-forge/README.md)
 - [`crystal-forge-mcp-client`](crystal-forge-mcp-client/README.md)
 - `flakeforge`
 - `hydra`
