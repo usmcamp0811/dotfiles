@@ -73,6 +73,38 @@ missing from Vault, a role created by hand, changed policies or content, a role 
 that does not exist), so it can run from cron. `--brief` hides the roles that are fine. Colour only on a
 terminal; `NO_COLOR=1` turns it off.
 
+## Human access (`identity.nix`)
+
+Optional. If `<vault-dir>/identity.nix` exists, the same tool also manages how people log in and what
+their groups may do. Without the file nothing changes. Example:
+[`checks/vault-access-identity/fixture/identity.nix`](../../../checks/vault-access-identity/fixture/identity.nix).
+
+```bash
+vault-access --identity          # write personal-secrets.hcl and project-<name>.hcl; evaluates no hosts
+vault-access --identity --check  # exit non-zero if they are stale
+vault-access --fix               # dry run, now also: auth mount, login roles, external groups, aliases
+```
+
+| Attribute | Meaning |
+| --- | --- |
+| `kvMount` | KV v2 mount that holds `projects/<name>/` and `personal/<entity id>/` |
+| `auth.<mount>` | Auth method: `type`, `description`, `config` (compared only), `roles` |
+| `groupMount` | The mount whose groups claim is matched |
+| `groups.<name>` | `objectId` and hand-written `policies` for one external group |
+| `projects.<name>` | `objectId`; brings group `vault-<name>` and read-only policy `project-<name>` |
+| `personalSecrets` | Give every group its members' own `personal/<entity id>/` subtree |
+
+- `objectId = null` means "not known yet". The group is reported as `blocked` and not created.
+- Mount accessors and group IDs are looked up in live Vault, never stored.
+- The auth `config` is never written: Vault replaces it as a whole, including the client secret. Drift is
+  reported as `manual`. Keys that look like a secret are refused.
+- A group or object ID that is already used in another way is a `conflict` and is left alone.
+- Nothing is deleted. Undeclared groups and roles are listed with the command to remove them.
+
+The rules are in [`lib/vault-access/identity.nix`](../../../lib/vault-access/identity.nix). The check
+`vault-access-identity` tests real permissions on a throwaway Vault; a downstream repo can run its
+`test.sh` on its own declaration.
+
 ## Keeping it fresh
 
 - fmf's CI runs `vault-access` right after it bumps a downstream repo's `fmf` lock and commits the

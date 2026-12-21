@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-21
+* **Human access in `vault-access`**: an optional `<vault-dir>/identity.nix` declares OIDC login roles, external groups, read-only projects and personal secrets. `--identity` writes the policies; `--audit` and `--fix` compare and converge them. Repos without the file are unaffected. See the [vault-access README](../packages/scripts/vault-access/README.md#human-access-identitynix). Checked by `lib/vault-access/tests.nix` and `checks/vault-access-identity`.
+
 ## 2026-12-20
 * **Vault Agent hung-start warning**: every `detsys-vaultAgent-<service>` sidecar now starts `vault-agent-start-watch@<service>`. If the sidecar is still starting after `fmf.services.identity.vault-agent.start-warning-seconds` (default 60), the watcher writes the likely cause and remedy to the journal and sends them to logged-in terminals with `wall`. It never stops or restarts anything. See the [vault-agent README](../modules/nixos/services/identity/vault-agent/README.md#troubleshooting-a-hung-start). Checked by `checks/vault-agent-start-watch`.
 

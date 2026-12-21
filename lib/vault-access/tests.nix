@@ -80,7 +80,34 @@
     ["host b variant" (r.hosts.b == ["svc-shared--one-two"])]
     ["disabled host absent" (!(r.hosts ? off))]
   ];
-  failed = builtins.filter (x: !(builtins.elemAt x 1)) checks;
+  # ---- identity.nix (human access) ----
+  id = import ./identity.nix;
+  guid = n: "0000000${toString n}-0000-0000-0000-000000000000";
+  decl = {
+    kvMount = "secret/example";
+    groupMount = "oidc";
+    personalSecrets = true;
+    auth.oidc = {type = "oidc"; roles.people.user_claim = "oid";};
+    groups.admins = {objectId = guid 1; policies = ["admin"];};
+    projects.demo.objectId = null;
+  };
+  i = id.render decl;
+  refuses = d: !(builtins.tryEval (builtins.deepSeq (id.render d) true)).success;
+  identityChecks = [
+    ["group policies include personal secrets" (i.groups.admins.policies == ["admin" "personal-secrets"])]
+    ["a project brings its group and policy" (i.groups.vault-demo.policies == ["project-demo" "personal-secrets"] && i.policies ? project-demo)]
+    ["unknown object ID stays null" (i.groups.vault-demo.objectId == null)]
+    ["projects are read-only" (!(builtins.any (has i.policies.project-demo) ["create" "update" "delete" "patch" "sudo"]))]
+    ["personal path is templated" (has i.policies.personal-secrets "secret/example/data/personal/{{identity.entity.id}}/*")]
+    ["display name is not an object ID" (refuses (decl // {groups.admins.objectId = "vault-admins";}))]
+    ["object ID used twice" (refuses (decl // {projects.demo.objectId = guid 1;}))]
+    ["group declared twice" (refuses (decl // {projects.demo = {objectId = null; group = "admins";};}))]
+    ["client secret is refused" (refuses (decl // {auth.oidc = {type = "oidc"; config.oidc_client_secret = "x";};}))]
+    ["wildcard project name" (refuses (decl // {projects."*".objectId = null;}))]
+    ["misspelled attribute" (refuses (decl // {project = {};}))]
+    ["undeclared group mount" (refuses (decl // {groupMount = "other";}))]
+  ];
+  failed = builtins.filter (x: !(builtins.elemAt x 1)) (checks ++ identityChecks);
 in
   if failed == []
   then "ok"
