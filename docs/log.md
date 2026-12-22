@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-22
+* **Dawarich email** (breaking for `oidc.vaultPath`): `fmf.services.productivity.dawarich.smtp.enable` renders SMTP settings from Vault (vaultwarden's key names) into `dawarich-web` and every Sidekiq unit. `oidc.vaultPath` moved to `vaultPath`, shared by `oidc` and `smtp`. See the [module README](../modules/nixos/services/productivity/dawarich/README.md#email-smtp).
+
 ## 2026-12-21
 * **Dawarich sign-in behind a TLS proxy**: nginx in `fmf.services.productivity.dawarich` now passes the reverse proxy's `X-Forwarded-Proto` to Puma instead of its own `http`. Before, Rails rejected every HTTPS form post (422, "HTTP Origin header didn't match request.base_url") and the sign-in page only reloaded.
 * **Dawarich single sign-on**: `fmf.services.productivity.dawarich.oidc` (`enable`, `issuer`, `providerName`, `vaultPath`) signs in through an OIDC provider such as Authentik. vault-agent renders the client ID and secret from a KV v2 path into `dawarich-web`'s environment. See the [module README](../modules/nixos/services/productivity/dawarich/README.md#single-sign-on-oidc).

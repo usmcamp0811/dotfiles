@@ -7,6 +7,50 @@ with lib;
 with lib.fmf; let
   cfg = config.fmf.services.productivity.dawarich;
   vaultCfg = config.fmf.services.identity.vault-agent.settings.vault;
+  usesVault = cfg.oidc.enable || cfg.smtp.enable;
+
+  vaultAgentSettings = {
+    vault.address = vaultCfg.address;
+    auto_auth.method = [
+      {
+        type = "approle";
+        config = {
+          role_id_file_path = vaultCfg.role-id;
+          secret_id_file_path = vaultCfg.secret-id;
+          remove_secret_id_file_after_reading = false;
+        };
+      }
+    ];
+  };
+
+  oidcTemplate = ''
+    {{ with secret "${toString cfg.vaultPath}" }}
+    OIDC_CLIENT_ID={{ .Data.data.OIDC_CLIENT_ID }}
+    OIDC_CLIENT_SECRET={{ .Data.data.OIDC_CLIENT_SECRET }}
+    {{ end }}
+  '';
+
+  # Renames the vaultwarden-style keys to the variables that Dawarich reads
+  # (lib/smtp_config.rb). Without SMTP_SECURITY, Dawarich uses implicit TLS on
+  # port 465 and STARTTLS on every other port.
+  smtpTemplate = ''
+    {{ with secret "${toString cfg.vaultPath}" }}{{ $s := .Data.data }}
+    SMTP_SERVER={{ $s.SMTP_HOST }}
+    SMTP_PORT={{ $s.SMTP_PORT }}
+    SMTP_USERNAME={{ $s.SMTP_USERNAME }}
+    SMTP_PASSWORD={{ $s.SMTP_PASSWORD }}
+    SMTP_FROM={{ $s.SMTP_FROM }}
+    {{ $sec := printf "%v" $s.SMTP_SECURITY }}{{ if eq $sec "force_tls" }}SMTP_SSL=true
+    {{ else if eq $sec "starttls" }}SMTP_SSL=false
+    SMTP_STARTTLS=true
+    {{ else if eq $sec "off" }}SMTP_SSL=false
+    SMTP_STARTTLS=false
+    {{ end }}{{ end }}
+  '';
+
+  # Mail is sent by the web process and by Sidekiq jobs, so every Sidekiq unit
+  # needs the SMTP settings too.
+  sidekiqUnits = map (name: "dawarich-sidekiq-${name}") (attrNames config.services.dawarich.sidekiqProcesses);
 in {
   options.fmf.services.productivity.dawarich = with types; {
     enable = mkBoolOpt false "Enable Dawarich, a self-hosted location history service.";
@@ -48,23 +92,37 @@ in {
       };
 
       providerName = mkOpt str "Single sign-on" "Label of the sign-in button.";
+    };
 
-      vaultPath = mkOption {
-        type = str;
-        example = "secret/example/dawarich";
-        description = ''
-          KV v2 path in Vault with the keys `OIDC_CLIENT_ID` and
-          `OIDC_CLIENT_SECRET`.
-        '';
-      };
+    smtp.enable = mkBoolOpt false ''
+      Send email (password resets, account links, digests) through an SMTP
+      server. The settings come from `vaultPath` through vault-agent; the keys
+      are the same as for `fmf.services.identity.vaultwarden`: `SMTP_HOST`,
+      `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` and,
+      optionally, `SMTP_SECURITY` (`starttls`, `force_tls` or `off`).
+    '';
+
+    vaultPath = mkOption {
+      type = nullOr str;
+      default = null;
+      example = "secret/example/dawarich";
+      description = ''
+        KV v2 path in Vault with the secrets for `oidc` (`OIDC_CLIENT_ID`,
+        `OIDC_CLIENT_SECRET`) and `smtp` (see `smtp.enable`). Required when
+        either is enabled.
+      '';
     };
   };
 
   config = mkIf cfg.enable {
     assertions = [
       {
-        assertion = !cfg.oidc.enable || config.fmf.services.identity.vault-agent.enable;
-        message = "fmf.services.productivity.dawarich.oidc needs fmf.services.identity.vault-agent.enable: the client ID and secret come from Vault.";
+        assertion = !usesVault || config.fmf.services.identity.vault-agent.enable;
+        message = "fmf.services.productivity.dawarich.oidc and .smtp need fmf.services.identity.vault-agent.enable: their secrets come from Vault.";
+      }
+      {
+        assertion = !usesVault || cfg.vaultPath != null;
+        message = "fmf.services.productivity.dawarich.vaultPath must be set when oidc or smtp is enabled.";
       }
     ];
 
@@ -89,30 +147,24 @@ in {
         };
     };
 
-    # Only the web service handles sign-in, so only it receives the client
-    # credentials. vault-agent renders them into an environment file under
-    # /run/keys and starts dawarich-web after the file exists.
-    fmf.services.identity.vault-agent.services.dawarich-web = mkIf cfg.oidc.enable {
-      settings = {
-        vault.address = vaultCfg.address;
-        auto_auth.method = [
-          {
-            type = "approle";
-            config = {
-              role_id_file_path = vaultCfg.role-id;
-              secret_id_file_path = vaultCfg.secret-id;
-              remove_secret_id_file_after_reading = false;
-            };
-          }
-        ];
-      };
-      secrets.environment.templates.oidc.text = ''
-        {{ with secret "${cfg.oidc.vaultPath}" }}
-        OIDC_CLIENT_ID={{ .Data.data.OIDC_CLIENT_ID }}
-        OIDC_CLIENT_SECRET={{ .Data.data.OIDC_CLIENT_SECRET }}
-        {{ end }}
-      '';
-    };
+    # vault-agent renders the secrets into environment files under
+    # /run/keys/environment/<unit>/ and starts each unit after its files exist.
+    # Only the web service handles sign-in, so only it gets the OIDC client
+    # credentials; the web service and every Sidekiq unit get SMTP.
+    fmf.services.identity.vault-agent.services = mkMerge [
+      (mkIf usesVault {
+        dawarich-web = {
+          settings = vaultAgentSettings;
+          secrets.environment.templates =
+            optionalAttrs cfg.oidc.enable {oidc.text = oidcTemplate;}
+            // optionalAttrs cfg.smtp.enable {smtp.text = smtpTemplate;};
+        };
+      })
+      (mkIf cfg.smtp.enable (genAttrs sidekiqUnits (_: {
+        settings = vaultAgentSettings;
+        secrets.environment.templates.smtp.text = smtpTemplate;
+      })))
+    ];
 
     # TLS ends at the reverse proxy, so nginx receives plain HTTP. nixpkgs'
     # recommended proxy headers send `X-Forwarded-Proto $scheme` (http), and

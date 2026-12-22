@@ -42,11 +42,12 @@ port by the service name `dawarich`.
 | `oidc.enable` | `false` | Sign in with an OIDC provider. See [Single sign-on](#single-sign-on-oidc). |
 | `oidc.issuer` | none | Issuer URL, for example `https://auth.example.com/application/o/dawarich/`. |
 | `oidc.providerName` | `"Single sign-on"` | Label of the sign-in button. |
-| `oidc.vaultPath` | none | KV v2 path with `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. |
+| `smtp.enable` | `false` | Send email with settings from Vault. See [Email](#email-smtp). |
+| `vaultPath` | `null` | KV v2 path with the OIDC and SMTP secrets. Required when `oidc` or `smtp` is on. |
 
 Other settings stay on the upstream module. Set `services.dawarich.*`
-directly, for example `services.dawarich.smtp` for email or
-`services.dawarich.sidekiqThreads`.
+directly, for example `services.dawarich.sidekiqThreads`. Do not combine
+`smtp.enable` with `services.dawarich.smtp`: the Vault values override it.
 
 ## State and secrets
 
@@ -108,11 +109,13 @@ AppRole, and you can write to the Vault KV v2 mount.
 3. Turn it on:
 
    ```nix
-   fmf.services.productivity.dawarich.oidc = {
-     enable = true;
-     issuer = "https://auth.example.com/application/o/dawarich/";
-     providerName = "Authentik";
+   fmf.services.productivity.dawarich = {
      vaultPath = "<vault-path>";
+     oidc = {
+       enable = true;
+       issuer = "https://auth.example.com/application/o/dawarich/";
+       providerName = "Authentik";
+     };
    };
    ```
 
@@ -132,6 +135,49 @@ against the Dawarich 1.23.0 source, `app/services/auth/find_or_create_oauth_user
 
 Sign-in through the provider always returns to `domain`. Start it there:
 a sign-in started on an `extraDomains` name loses its session.
+
+## Email (SMTP)
+
+With `smtp.enable`, vault-agent renders the SMTP settings from `vaultPath`
+into `dawarich-web` and every `dawarich-sidekiq-*` unit (Sidekiq jobs send
+most mail). The Vault keys are the ones `fmf.services.identity.vaultwarden`
+uses, so one mail account can serve both:
+
+| Vault key | Dawarich variable |
+| --- | --- |
+| `SMTP_HOST` | `SMTP_SERVER` |
+| `SMTP_PORT` | `SMTP_PORT` |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | same names |
+| `SMTP_FROM` | `SMTP_FROM` (the sender address) |
+| `SMTP_SECURITY` (optional) | `force_tls`: `SMTP_SSL=true`; `starttls`: `SMTP_STARTTLS=true`; `off`: neither. Missing: TLS on port 465, STARTTLS on other ports. |
+
+To copy the keys from another path without printing them (needs `jq`;
+`kv patch` keeps the other keys at the target path):
+
+```bash
+vault kv get -format=json <source-path> \
+  | jq '.data.data
+        | {SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM, SMTP_SECURITY}
+        | with_entries(select(.value != null))' \
+  | vault kv patch <vault-path> -
+```
+
+Turning on `smtp` adds vault-agent sidecars to the Sidekiq units, so
+`vault-access` generates new policies for them: regenerate and apply them
+before you deploy. Values are written unquoted into a systemd environment
+file; a password with quotes or backslashes needs quoting in Vault.
+
+Check it on the host after a deploy. The rendered files must exist and
+contain the expected variable names (this prints names only, not values):
+
+```bash
+sudo sh -c 'for f in /run/keys/environment/dawarich-*/smtp.EnvFile; do echo "$f"; cut -d= -f1 "$f"; done'
+```
+
+To test delivery, use the "Forgot your password?" link on the sign-in page,
+then read `journalctl -u dawarich-sidekiq-all -b | grep -iE 'mail|smtp'`.
+`dawarich-rails` does not load the vault-agent files, so it cannot show
+these settings.
 
 ## Check it
 
