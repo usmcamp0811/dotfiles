@@ -48,8 +48,13 @@ The `os-release` error is only the consequence. The activation snippets failed f
 **Cause.** The guest's `/nix/store` is an overlay: the host's store is the read-only lower
 layer, and `/persist/vm-stores/<vm>/nix-store` is the writable upper layer. An overlay
 **whiteout** (a 0-byte character device) in the upper layer hides a lower file that really
-exists. These whiteouts come from an earlier, interrupted boot, so the guest sees paths
-that are present on the host as missing.
+exists, so the guest sees paths that are present on the host as missing. Whiteouts come
+from an earlier, interrupted boot, or from Nix garbage collection inside the guest: the
+guest's Nix database registers only the guest's own closure, so guest GC "deletes" host
+paths, and each delete becomes a whiteout. A whiteout persists across reboots and deploys.
+The `fmf.host` module (`modules/nixos/system/host/default.nix`) therefore forces
+`nix.gc.automatic = false` in every derived MicroVM. A layer that collected whiteouts
+before that change still needs the fix below once.
 
 **Check** (on the host):
 

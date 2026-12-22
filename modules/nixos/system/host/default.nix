@@ -280,6 +280,14 @@ in {
         microvm.interfaces = mkIf netActive guest.interfaces;
       })
       {
+        # Never garbage-collect inside a MicroVM. Its /nix/store is the hypervisor's store (read-only) under a
+        # writable overlay. The guest's Nix database only registers the guest's own closure, so guest GC "deletes"
+        # host paths, and overlayfs records each delete as a whiteout in the writable layer. Whiteouts persist, hide
+        # paths that a later generation needs, and break boot or services (switch-root, sshd). The hypervisor's
+        # own GC manages the store. See docs/MICROVM-TROUBLESHOOTING.md ("Activation fails with `No such file`").
+        nix.gc.automatic = mkIf active (mkForce false);
+      }
+      {
         # The two booleans are at default priority, so a VM that needs something else just says so. The name
         # servers are a list, and lists from definitions of the SAME priority are concatenated, so a module that
         # adds its own default (some add 127.0.0.1) would end up in the result. A plain assignment in a VM, which
