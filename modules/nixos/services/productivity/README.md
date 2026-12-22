@@ -11,6 +11,7 @@ Team collaboration, documents, personal workflows, and business applications. Pu
 ## Modules
 
 - `collabora`
+- [`dawarich`](dawarich/README.md)
 - `firefly`
 - [`firefly-plaid-connector`](firefly-plaid-connector/README.md)
 - [`hister`](hister/README.md)
