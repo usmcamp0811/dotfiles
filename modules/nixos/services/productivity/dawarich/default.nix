@@ -114,6 +114,19 @@ in {
       '';
     };
 
+    # TLS ends at the reverse proxy, so nginx receives plain HTTP. nixpkgs'
+    # recommended proxy headers send `X-Forwarded-Proto $scheme` (http), and
+    # Rails then rejects every HTTPS form post: "HTTP Origin header
+    # (https://...) didn't match request.base_url (http://...)", status 422,
+    # and the sign-in page only reloads. Keep the scheme that the reverse proxy
+    # sends; use nginx's own scheme only when the header is missing.
+    services.nginx.appendHttpConfig = ''
+      map $http_x_forwarded_proto $dawarich_forwarded_proto {
+        default $http_x_forwarded_proto;
+        "" $scheme;
+      }
+    '';
+
     services.nginx.virtualHosts.${cfg.domain} = {
       serverAliases = cfg.extraDomains;
       listen = [
@@ -122,6 +135,18 @@ in {
           port = cfg.port;
         }
       ];
+      # Same headers as nixpkgs' recommendedProxySettings, except X-Forwarded-Proto (see above).
+      locations."@proxy" = {
+        recommendedProxySettings = mkForce false;
+        extraConfig = ''
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $dawarich_forwarded_proto;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Server $hostname;
+        '';
+      };
     };
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];

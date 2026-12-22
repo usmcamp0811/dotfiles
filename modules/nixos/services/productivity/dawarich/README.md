@@ -157,6 +157,11 @@ The health request returns JSON with `"status":"ok"`.
   writable by the `dawarich` user.
 - **Live map does not update**: the reverse proxy does not forward
   websockets.
+- **Sign-in page only reloads; log shows `HTTP Origin header (https://...)
+  didn't match request.base_url (http://...)` and status 422**: Rails thinks
+  the request is plain HTTP. The module passes the reverse proxy's
+  `X-Forwarded-Proto` through nginx (`$dawarich_forwarded_proto`). Make sure
+  the reverse proxy sends `X-Forwarded-Proto: https` (Traefik does by default).
 - **No provider button on the sign-in page**: `journalctl -u dawarich-web -b | grep OIDC`.
   `OIDC: Not configured` means the client ID or secret is empty. Check that
   both keys exist (`vault kv get -field=OIDC_CLIENT_ID <vault-path>`) and the
