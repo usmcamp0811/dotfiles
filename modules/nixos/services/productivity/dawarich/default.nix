@@ -6,6 +6,7 @@
 with lib;
 with lib.fmf; let
   cfg = config.fmf.services.productivity.dawarich;
+  vaultCfg = config.fmf.services.identity.vault-agent.settings.vault;
 in {
   options.fmf.services.productivity.dawarich = with types; {
     enable = mkBoolOpt false "Enable Dawarich, a self-hosted location history service.";
@@ -32,9 +33,41 @@ in {
     '';
 
     openFirewall = mkBoolOpt false "Open `port` in the firewall.";
+
+    oidc = {
+      enable = mkBoolOpt false ''
+        Sign in with an OpenID Connect provider (for example Authentik). The
+        client ID and secret come from Vault through vault-agent, so the host
+        must enable `fmf.services.identity.vault-agent`.
+      '';
+
+      issuer = mkOption {
+        type = str;
+        example = "https://auth.example.com/application/o/dawarich/";
+        description = "OIDC issuer URL. Dawarich reads the provider's endpoints from its discovery document.";
+      };
+
+      providerName = mkOpt str "Single sign-on" "Label of the sign-in button.";
+
+      vaultPath = mkOption {
+        type = str;
+        example = "secret/example/dawarich";
+        description = ''
+          KV v2 path in Vault with the keys `OIDC_CLIENT_ID` and
+          `OIDC_CLIENT_SECRET`.
+        '';
+      };
+    };
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !cfg.oidc.enable || config.fmf.services.identity.vault-agent.enable;
+        message = "fmf.services.productivity.dawarich.oidc needs fmf.services.identity.vault-agent.enable: the client ID and secret come from Vault.";
+      }
+    ];
+
     # The upstream module creates the PostGIS database, the Redis server, the
     # nginx virtual host and the secret key base (in /var/lib/dawarich/secrets).
     services.dawarich = {
@@ -43,8 +76,42 @@ in {
       configureNginx = true;
       database.createLocally = true;
       redis.createLocally = true;
-      environment.APPLICATION_HOSTS =
-        concatStringsSep "," (["127.0.0.1" "::1" cfg.domain] ++ cfg.extraDomains);
+      environment =
+        {
+          APPLICATION_HOSTS =
+            concatStringsSep "," (["127.0.0.1" "::1" cfg.domain] ++ cfg.extraDomains);
+        }
+        // optionalAttrs cfg.oidc.enable {
+          OIDC_ISSUER = cfg.oidc.issuer;
+          OIDC_PROVIDER_NAME = cfg.oidc.providerName;
+          # The provider returns users to `domain`. Register exactly this URI at the provider.
+          OIDC_REDIRECT_URI = "https://${cfg.domain}/users/auth/openid_connect/callback";
+        };
+    };
+
+    # Only the web service handles sign-in, so only it receives the client
+    # credentials. vault-agent renders them into an environment file under
+    # /run/keys and starts dawarich-web after the file exists.
+    fmf.services.identity.vault-agent.services.dawarich-web = mkIf cfg.oidc.enable {
+      settings = {
+        vault.address = vaultCfg.address;
+        auto_auth.method = [
+          {
+            type = "approle";
+            config = {
+              role_id_file_path = vaultCfg.role-id;
+              secret_id_file_path = vaultCfg.secret-id;
+              remove_secret_id_file_after_reading = false;
+            };
+          }
+        ];
+      };
+      secrets.environment.templates.oidc.text = ''
+        {{ with secret "${cfg.oidc.vaultPath}" }}
+        OIDC_CLIENT_ID={{ .Data.data.OIDC_CLIENT_ID }}
+        OIDC_CLIENT_SECRET={{ .Data.data.OIDC_CLIENT_SECRET }}
+        {{ end }}
+      '';
     };
 
     services.nginx.virtualHosts.${cfg.domain} = {

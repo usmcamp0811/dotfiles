@@ -39,6 +39,10 @@ port by the service name `dawarich`.
 | `extraDomains` | `[]` | More domains for the same instance. |
 | `port` | `8484` | nginx port on all addresses. |
 | `openFirewall` | `false` | Open `port` in the firewall. |
+| `oidc.enable` | `false` | Sign in with an OIDC provider. See [Single sign-on](#single-sign-on-oidc). |
+| `oidc.issuer` | none | Issuer URL, for example `https://auth.example.com/application/o/dawarich/`. |
+| `oidc.providerName` | `"Single sign-on"` | Label of the sign-in button. |
+| `oidc.vaultPath` | none | KV v2 path with `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. |
 
 Other settings stay on the upstream module. Set `services.dawarich.*`
 directly, for example `services.dawarich.smtp` for email or
@@ -64,9 +68,70 @@ This module does not dump the database. On the host, turn on
 
 ## First login
 
-Upstream creates a demo user on the first start: `demo@dawarich.app` with the
-password `password`. Log in, create your own admin user, then delete the demo
-user or change its password at once.
+Upstream creates a demo admin user on the first start (`db/seeds.rb`):
+`demo@dawarich.app` with the password `safepassword`. Log in, create your own
+admin user, then delete the demo user or change its password at once.
+
+Accounts that single sign-on creates are not admins. To make one an admin,
+run on the host (`dawarich-rails` comes from the upstream module):
+
+```bash
+sudo dawarich-rails runner 'User.find_by!(email: "<your-email>").update!(admin: true)'
+```
+
+## Single sign-on (OIDC)
+
+With `oidc.enable`, the sign-in page shows a button for the provider.
+Email and password sign-in stays available. Phone apps still use each
+user's API key; OIDC does not change them.
+
+Prerequisites: the host runs `fmf.services.identity.vault-agent` with an
+AppRole, and you can write to the Vault KV v2 mount.
+
+1. At the provider, create a confidential OAuth2/OIDC client. Set the
+   redirect URI to exactly `https://<domain>/users/auth/openid_connect/callback`
+   (`domain`, not one of `extraDomains`). In Authentik, the issuer is
+   `https://<authentik-host>/application/o/<application-slug>/`.
+2. Store the client credentials in Vault. Run on a machine with the `vault`
+   CLI and a token that can write the path. `read -rs` keeps the secret out
+   of the shell history (bash syntax; in zsh use `read -rs "VAR?prompt"`):
+
+   ```bash
+   read -rsp "Client secret: " OIDC_SECRET; echo
+   printf '%s' "$OIDC_SECRET" | vault kv put <vault-path> \
+     OIDC_CLIENT_ID="<client-id>" OIDC_CLIENT_SECRET=-
+   unset OIDC_SECRET
+   ```
+
+   `vault kv put` replaces all keys at the path. Use `vault kv patch` to
+   change one key.
+3. Turn it on:
+
+   ```nix
+   fmf.services.productivity.dawarich.oidc = {
+     enable = true;
+     issuer = "https://auth.example.com/application/o/dawarich/";
+     providerName = "Authentik";
+     vaultPath = "<vault-path>";
+   };
+   ```
+
+4. Give the host's AppRole read access to `<vault-path>`. With fmf's
+   `vault-access`, the policy is generated from the template; regenerate it
+   and apply it to Vault before you deploy the host.
+5. Deploy the host. Open `https://<domain>`, choose the provider button
+   and sign in.
+
+Dawarich creates an account at the first sign-in of a new identity
+(`OIDC_AUTO_REGISTER`, default true). Limit who can sign in with the
+provider's application bindings. If an account with the same email already
+exists, Dawarich links the identity to it only when the provider sends
+`email_verified: true`, and then asks the user to confirm the link. Without
+that claim the sign-in fails with an "email not verified" message. (Checked
+against the Dawarich 1.23.0 source, `app/services/auth/find_or_create_oauth_user.rb`.)
+
+Sign-in through the provider always returns to `domain`. Start it there:
+a sign-in started on an `extraDomains` name loses its session.
 
 ## Check it
 
@@ -92,6 +157,15 @@ The health request returns JSON with `"status":"ok"`.
   writable by the `dawarich` user.
 - **Live map does not update**: the reverse proxy does not forward
   websockets.
+- **No provider button on the sign-in page**: `journalctl -u dawarich-web -b | grep OIDC`.
+  `OIDC: Not configured` means the client ID or secret is empty. Check that
+  both keys exist (`vault kv get -field=OIDC_CLIENT_ID <vault-path>`) and the
+  sidecar: `journalctl -u detsys-vaultAgent-dawarich-web -b`.
+- **`dawarich-web` waits and does not start**: its vault-agent sidecar cannot
+  read the secret (usually a missing policy or AppRole credentials). See the
+  vault-agent README, "Troubleshooting a hung start".
+- **Provider error "redirect URI mismatch"**: the URI registered at the
+  provider is not exactly `https://<domain>/users/auth/openid_connect/callback`.
 
 ## Upgrades and rollback
 

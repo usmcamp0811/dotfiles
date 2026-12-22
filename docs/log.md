@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-21
+* **Dawarich single sign-on**: `fmf.services.productivity.dawarich.oidc` (`enable`, `issuer`, `providerName`, `vaultPath`) signs in through an OIDC provider such as Authentik. vault-agent renders the client ID and secret from a KV v2 path into `dawarich-web`'s environment. See the [module README](../modules/nixos/services/productivity/dawarich/README.md#single-sign-on-oidc).
 * **No guest Nix GC in MicroVMs**: the `fmf.host` module forces `nix.gc.automatic = false` in every derived MicroVM. Guest GC turned host store paths into overlayfs whiteouts in the writable store layer; on chesty this stopped vm-media at switch-root and sshd in vm-pub-traefik. Layers that already hold whiteouts must be emptied once; see [MicroVM troubleshooting](MICROVM-TROUBLESHOOTING.md).
 * **Human access in `vault-access`**: an optional `<vault-dir>/identity.nix` declares OIDC login roles, external groups, read-only projects and personal secrets. `--identity` writes the policies; `--audit` and `--fix` compare and converge them. Repos without the file are unaffected. See the [vault-access README](../packages/scripts/vault-access/README.md#human-access-identitynix). Checked by `lib/vault-access/tests.nix` and `checks/vault-access-identity`.
 
