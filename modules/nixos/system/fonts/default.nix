@@ -40,6 +40,7 @@ in {
         pkgs.nerd-fonts.hack
         pkgs.nerd-fonts._0xproto
         pkgs.nerd-fonts.droid-sans-mono
+        pkgs.fmf.dotmatrix-font
       ]
       ++ cfg.fonts;
   };
