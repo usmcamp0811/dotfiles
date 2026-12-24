@@ -237,7 +237,7 @@ url = "github:aksiksi/compose2nix"
 nixpkgs = "nixpkgs"
 
 [inputs.crystal-forge]
-url = "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=TASK-558-entra-email-verified"
+url = "git+https://gitlab.com/crystal-forge/crystal-forge.git?ref=dev"
 group = "campground"
 
 [inputs.crystal-forge.follows]
