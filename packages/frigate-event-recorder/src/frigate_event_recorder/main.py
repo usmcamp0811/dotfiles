@@ -28,7 +28,7 @@ from nats.js import JetStreamContext
 from nats.js.api import ConsumerConfig, StorageType, StreamConfig
 from nats.js.errors import NotFoundError
 
-from .database import migrate, store
+from .database import apply_settings, migrate, store
 from .events import CameraDirections, observation_from_message
 
 log = logging.getLogger("frigate_event_recorder")
@@ -79,6 +79,11 @@ async def run(config: dict[str, Any]) -> None:
     conn = psycopg.connect(config["database"]["conninfo"], autocommit=True)
     migrate(conn)
     log.info("database schema is current")
+    apply_settings(
+        conn,
+        {name: camera.get("companionOf") for name, camera in config.get("cameras", {}).items()},
+        config["timeZone"],
+    )
 
     async def on_error(e: Exception) -> None:
         log.warning("NATS: %s", e)

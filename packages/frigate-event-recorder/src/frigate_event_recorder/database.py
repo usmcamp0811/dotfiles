@@ -6,6 +6,7 @@ import logging
 from importlib import resources
 
 import psycopg
+from psycopg import sql
 
 from .events import CameraDirections, Observation, travel_direction
 
@@ -109,4 +110,24 @@ def store(
                 "has_snapshot": obs.has_snapshot,
                 "has_clip": obs.has_clip,
             },
+        )
+
+
+def apply_settings(conn: psycopg.Connection, companions: dict[str, str | None], time_zone: str) -> None:
+    """Write the configured camera roles and the database's default time zone.
+
+    companions maps each configured camera to the camera it is a companion of, or None. The time
+    zone decides where a "day" starts in the reporting views; it applies to new sessions.
+    """
+    with conn.transaction():
+        conn.execute("DELETE FROM frigate.cameras")
+        for camera, companion_of in companions.items():
+            conn.execute(
+                "INSERT INTO frigate.cameras (camera, companion_of) VALUES (%s, %s)",
+                (camera, companion_of),
+            )
+        conn.execute(
+            sql.SQL("ALTER DATABASE {} SET timezone TO {}").format(
+                sql.Identifier(conn.info.dbname), sql.Literal(time_zone)
+            )
         )

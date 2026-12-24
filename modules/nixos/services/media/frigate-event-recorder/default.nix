@@ -32,8 +32,8 @@ with lib.fmf; let
         else null;
     };
     database.conninfo = "dbname=${database} user=${user} host=${cfg.databaseSocketDir}";
-    inherit (cfg) speedUnit minTravelPixels;
-    cameras = mapAttrs (_: cam: {inherit (cam) rightToLeft leftToRight;}) cfg.cameras;
+    inherit (cfg) speedUnit minTravelPixels timeZone;
+    cameras = mapAttrs (_: cam: {inherit (cam) rightToLeft leftToRight companionOf;}) cfg.cameras;
   });
 in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
   options.fmf.services.media.frigate-event-recorder = with types; {
@@ -60,13 +60,15 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
 
     speedUnit = mkOpt (enum ["mph" "kph"]) "kph" "Unit Frigate reports speeds in: mph with Frigate's ui.unit_system = imperial, kph with metric (Frigate's default). Stored with each speed.";
     minTravelPixels = mkOpt ints.positive 50 "Minimum horizontal travel, in detect-stream pixels, before an object gets a direction.";
+    timeZone = mkOpt str (if config.time.timeZone != null then config.time.timeZone else "UTC") "Default time zone of the frigate_events database: it decides where a day starts in the reporting views.";
 
     cameras = mkOpt (attrsOf (submodule {
       options = {
         rightToLeft = mkOpt str "right_to_left" "Direction name for objects moving from the right to the left of this camera's picture (for example northbound).";
         leftToRight = mkOpt str "left_to_right" "Direction name for objects moving from the left to the right of this camera's picture (for example southbound).";
+        companionOf = mkOpt (nullOr str) null "Camera that this one is a second view of (for example the fixed lens of a dual-lens PTZ camera). Its events are recorded for their images and matched to that camera's objects, but not counted.";
       };
-    })) {} "Direction names per Frigate camera (attribute name = camera ID). Cameras not listed use right_to_left and left_to_right.";
+    })) {} "Direction names and role per Frigate camera (attribute name = camera ID). Cameras not listed use right_to_left and left_to_right.";
 
     kvVersion = mkOpt (enum ["v1" "v2"]) "v2" "Vault KV version.";
     role-id = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.role-id or "/var/lib/vault/frigate-event-recorder/role-id") "Absolute path to the Vault AppRole role-id file.";
@@ -79,6 +81,10 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       {
         assertion = config.services.postgresql.enable;
         message = "fmf.services.media.frigate-event-recorder needs PostgreSQL on this host (services.postgresql or fmf.services.databases.postgresql).";
+      }
+      {
+        assertion = all (cam: cam.companionOf == null || (cfg.cameras.${cam.companionOf}.companionOf or null) == null) (attrValues cfg.cameras);
+        message = "fmf.services.media.frigate-event-recorder.cameras: companionOf must name a camera that is not a companion itself.";
       }
     ];
 

@@ -103,6 +103,8 @@ All under `fmf.services.media.frigate-event-recorder`.
 | `minTravelPixels` | `50` | Minimum horizontal travel (detect-stream pixels) before an object gets a direction |
 | `cameras.<id>.rightToLeft` | `"right_to_left"` | Direction name for right-to-left movement in the picture |
 | `cameras.<id>.leftToRight` | `"left_to_right"` | Direction name for left-to-right movement in the picture |
+| `cameras.<id>.companionOf` | `null` | Camera that this one is a second view of; see [Companion cameras](#companion-cameras) |
+| `timeZone` | `time.timeZone`, else `UTC` | Default time zone of the database: where a day starts in the reporting views |
 | `kvVersion`, `vault-address`, `role-id`, `secret-id` | the host's vault-agent settings | Sidecar login |
 
 ## Data
@@ -112,7 +114,7 @@ Two schemas in the `frigate_events` database:
 - **`frigate.tracked_objects`**: one row per Frigate event id, written only by the recorder. It
   contains license plates: query it yourself, but never publish from it.
 - **`reporting`**: plate-free views. `reporting.observations` lists finished objects (`end_time`
-  set). `reporting.daily_top_speeders` lists the five fastest cars of each day in the session time
+  set) of the counted cameras. `reporting.daily_top_speeders` lists the five fastest cars of each day in the session time
   zone. Give dashboard or publishing roles access to this schema only.
 
 Each column is described in the database (`\d+ frigate.tracked_objects` in psql). Notes:
@@ -123,8 +125,34 @@ Each column is described in the database (`\d+ frigate.tracked_objects` in psql)
 - **Speed** is Frigate's `average_estimated_speed`. It is only set for objects that crossed a
   Frigate zone with speed estimation (`zones.<zone>.distances`), so it is null for everything else.
 - **Snapshots** stay in Frigate. `event_id` opens them at `<frigate>/api/events/<event_id>/snapshot.jpg`
-  for as long as Frigate retains the event.
+  for as long as Frigate retains the event. Frigate saves them only with `snapshots.enabled = true` (off by default).
 - Frigate does not publish objects it still considers false positives; they are not recorded.
+
+### Companion cameras
+
+A dual-lens camera is two cameras in Frigate, and both track the same car. To count it once, make the second lens
+a companion:
+
+```nix
+cameras.driveway_ptz.companionOf = "driveway";
+```
+
+Its events are still stored in `frigate.tracked_objects`, but the `reporting` views do not count them. Instead, each
+one is matched to an object of the main camera, and that object's row names it in `companion_event_id`. Use it for the
+closer image of a tracking PTZ lens:
+
+```sql
+SELECT place, start_time, direction, average_speed,
+       '/api/events/' || companion_event_id || '/snapshot.jpg' AS ptz_image
+FROM reporting.daily_top_speeders
+WHERE day = current_date AND companion_has_snapshot ORDER BY place;
+```
+
+A match needs the same label, overlapping times and starts at most 10 seconds apart; the closest start wins
+(`frigate.companion_matches`, in migration 0002). Limits: when two cars pass together, the lens follows one of them and
+the match can name the other. Check the image before you publish it. License plates can be readable in it.
+
+The roles are in `frigate.cameras`, rewritten from the config at every start, so a change also applies to old rows.
 
 Example queries (`sudo -u frigate_events psql frigate_events`, or as `postgres`):
 
