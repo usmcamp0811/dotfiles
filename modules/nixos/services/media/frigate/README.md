@@ -75,6 +75,13 @@ All under `fmf.services.media.frigate`.
 | `retain.alerts` | `30` | Days to keep alerts |
 | `retain.detections` | `14` | Days to keep detections |
 | `settings` | `{}` | Extra top-level Frigate settings (detectors, hwaccel, ...) |
+| `mqtt.enable` | `false` | Publish events to an MQTT broker; off: Frigate's MQTT is disabled |
+| `mqtt.host` | required with `mqtt.enable` | Broker address (must match its TLS certificate) |
+| `mqtt.port` | `8883` | Broker port |
+| `mqtt.user` | `"frigate"` | MQTT user |
+| `mqtt.vault-path` | `vault-path` | KV secret with the MQTT password |
+| `mqtt.passwordField` | `"mqtt_password"` | Field of that secret |
+| `mqtt.caVaultPath` | `null` | Vault path of the broker's CA (`certificate` field); set: TLS, null: plain MQTT |
 | `vault-path` | `secret/campground/frigate` | Logical KV path of the passwords |
 | `kvVersion` | `"v2"` | `v1` or `v2` |
 | `vault-address`, `role-id`, `secret-id` | the host's `fmf.services.identity.vault-agent.settings.vault` | AppRole login of the sidecar |
@@ -97,6 +104,43 @@ Nothing in `settings` or `cameras.<name>.settings` may be a credential: it is wr
   storage is missing, only Frigate stays down; boot and nginx's other sites are unaffected.
 - **Disk space.** Frigate deletes the oldest footage when the filesystem under `/var/lib/frigate` runs
   out of space. On ZFS, give the dataset a quota so that means "the quota", not "the whole pool".
+
+## MQTT
+
+With `mqtt.enable`, Frigate publishes its events (`frigate/events`), object counts and camera state to
+an MQTT broker. Other programs consume them from there, for example
+[`fmf.services.media.frigate-event-recorder`](../frigate-event-recorder/README.md), which stores
+every tracked object in PostgreSQL.
+
+```nix
+fmf.services.media.frigate.mqtt = {
+  enable = true;
+  host = "nats.lan.example.com";      # fmf.services.data.nats with mqtt.enable works as the broker
+  vault-path = "secret/example/frigate-mqtt";
+  passwordField = "password";
+  caVaultPath = "nats-pki/cert/ca";   # the broker certificate's CA
+};
+```
+
+- **Password.** A separate Vault Agent template renders `FRIGATE_MQTT_PASSWORD` into Frigate's
+  environment, and the generated `mqtt.password` is `{FRIGATE_MQTT_PASSWORD}`. Use a password without
+  quotes or backslashes (`openssl rand -hex 32`); systemd reads it as an EnvironmentFile. Keep it in
+  its own secret (`mqtt.vault-path`), so the broker host does not need to read the camera passwords.
+- **TLS.** With `caVaultPath`, the sidecar writes the CA to `/tmp/detsys-vault/mqtt-ca.pem` in
+  Frigate's private `/tmp` and Frigate verifies the broker against it (`tls_ca_certs`).
+- **Vault.** The templates read `mqtt.vault-path` and `caVaultPath`: run `vault-access` and deploy the
+  Vault host before the Frigate host.
+
+Check that events arrive (on any host with a broker login), then walk past a camera:
+
+```bash
+mosquitto_sub -h nats.lan.example.com -p 8883 --cafile ca.pem -u <user> -P <password> -t 'frigate/events' -v
+```
+
+If `journalctl -u frigate` shows the MQTT connection refused as not authorized (CONNACK code 5), the
+password is wrong or the broker user may not publish `frigate.>` and subscribe to `frigate.>` and
+`frigate`. A TLS or certificate error means the CA does not match or `mqtt.host` is not a name in the
+broker's certificate.
 
 ## Reolink notes
 

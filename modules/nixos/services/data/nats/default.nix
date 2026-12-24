@@ -27,17 +27,27 @@ with lib.fmf; let
     then ''(index .Data.data "${field}")''
     else ''(index .Data "${field}")'';
 
-  # toJSON quotes and escapes the password, so any characters are safe in the NATS config.
-  userEntry = name: user:
-    "    { user: ${builtins.toJSON name}, password: {{ ${kvField user.passwordField} | toJSON }}"
+  # One user in the authorization block. `password` is the value as NATS config text: a template
+  # expression in the rendered file, a placeholder in the build-time check.
+  userLine = name: user: password:
+    "    { user: ${builtins.toJSON name}, password: ${password}"
     + optionalString (user.permissions != {}) ", permissions: ${builtins.toJSON user.permissions}"
+    + optionalString (user.connectionTypes != []) ", allowed_connection_types: ${builtins.toJSON user.connectionTypes}"
     + " }\n";
 
+  # Users grouped by the KV secret that holds their password: one `with secret` block per secret, so
+  # the server reads each secret once and vault-access sees every path the template reads.
+  usersByVaultPath = groupBy (name: cfg.users.${name}.vault-path) (attrNames cfg.users);
+
+  # toJSON quotes and escapes the password, so any characters are safe in the NATS config.
   authTemplate = ''
     authorization {
       users = [
-    {{ with secret "${cfg.vault-path}" }}
-    ${concatStrings (mapAttrsToList userEntry cfg.users)}{{ end }}  ]
+    ${concatStrings (mapAttrsToList (path: names: ''
+        {{ with secret "${path}" }}
+        ${concatMapStrings (name: userLine name cfg.users.${name} "{{ ${kvField cfg.users.${name}.passwordField} | toJSON }}") names}{{ end }}
+      '')
+      usersByVaultPath)}  ]
     }
   '';
 
@@ -116,11 +126,7 @@ with lib.fmf; let
     cat >> "$d/nats.conf" <<'EOF'
     authorization {
       users = [
-    ${concatStrings (mapAttrsToList (name: user:
-      "    { user: ${builtins.toJSON name}, password: \"check\""
-      + optionalString (user.permissions != {}) ", permissions: ${builtins.toJSON user.permissions}"
-      + " }\n")
-    cfg.users)}  ]
+    ${concatStrings (mapAttrsToList (name: user: userLine name user "\"check\"") cfg.users)}  ]
     }
     EOF
     nats-server -c "$d/nats.conf" -t
@@ -169,7 +175,12 @@ in
       altNames = mkOpt (listOf str) [] "Extra DNS names added to the certificate (the Vault role must allow them).";
 
       port = mkOpt port 4222 "Client port (TLS required).";
-      openFirewall = mkBoolOpt false "Open the client port.";
+      openFirewall = mkBoolOpt false "Open the client port (and the MQTT port when mqtt.enable is set).";
+
+      mqtt = {
+        enable = mkBoolOpt false "Accept MQTT 3.1.1 clients on their own TLS listener. Topics become NATS subjects (a/b -> a.b); users and permissions are the same as for NATS clients.";
+        port = mkOpt port 8883 "MQTT port (TLS required, same certificate as the client port).";
+      };
       dataDir = mkOpt str "/var/lib/nats" "JetStream storage directory.";
 
       jetstream = {
@@ -180,8 +191,10 @@ in
       users = mkOption {
         type = attrsOf (submodule ({name, ...}: {
           options = {
+            vault-path = mkOpt str cfg.vault-path "Logical Vault KV path holding this user's password. Give a service user its own secret so the host running that service can read its password and nothing else.";
             passwordField = mkOpt str "${name}_password" "Field of the Vault KV secret (vault-path) holding this user's password.";
             permissions = mkOpt attrs {} "NATS permissions block for this user (publish/subscribe allow/deny). Empty: everything.";
+            connectionTypes = mkOpt (listOf (enum ["STANDARD" "WEBSOCKET" "LEAFNODE" "LEAFNODE_WS" "MQTT" "MQTT_WS" "IN_PROCESS"])) [] "Connection types this user may use (allowed_connection_types), for example [\"MQTT\"] for a device. Empty: all.";
           };
         }));
         default = {admin = {};};
@@ -234,18 +247,28 @@ in
           jetstream = true;
           serverName = config.networking.hostName;
           inherit (cfg) port dataDir;
-          settings =
-            recursiveUpdate {
-              jetstream = {
-                max_memory_store = cfg.jetstream.maxMemory;
-                max_file_store = cfg.jetstream.maxFile;
-              };
-              tls = {
-                cert_file = "${runDir}/server.crt";
-                key_file = "${runDir}/server.key";
-                timeout = 2;
-              };
-            }
+          settings = let
+            tls = {
+              cert_file = "${runDir}/server.crt";
+              key_file = "${runDir}/server.key";
+              timeout = 2;
+            };
+          in
+            recursiveUpdate ({
+                jetstream = {
+                  max_memory_store = cfg.jetstream.maxMemory;
+                  max_file_store = cfg.jetstream.maxFile;
+                };
+                inherit tls;
+              }
+              # MQTT keeps its sessions and retained messages in JetStream and needs server_name
+              # (both set above through services.nats).
+              // optionalAttrs cfg.mqtt.enable {
+                mqtt = {
+                  inherit (cfg.mqtt) port;
+                  inherit tls;
+                };
+              })
             cfg.settings;
         };
 
@@ -265,7 +288,7 @@ in
           };
         };
 
-        networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [cfg.port];
+        networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall ([cfg.port] ++ optional cfg.mqtt.enable cfg.mqtt.port);
 
         fmf.services.identity.vault-agent.services.nats = {
           settings = {

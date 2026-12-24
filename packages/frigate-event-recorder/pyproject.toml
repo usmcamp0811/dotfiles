@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frigate-event-recorder"
+version = "0.1.0"
+description = "Store Frigate tracked objects (label, time, direction, speed) from NATS JetStream in PostgreSQL"
+requires-python = ">=3.11"
+dependencies = ["nats-py", "psycopg"]
+
+[project.scripts]
+frigate-event-recorder = "frigate_event_recorder.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"frigate_event_recorder.migrations" = ["*.sql"]
