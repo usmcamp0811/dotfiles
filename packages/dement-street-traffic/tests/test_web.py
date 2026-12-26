@@ -1,0 +1,125 @@
+import re
+from html.parser import HTMLParser
+
+import pytest
+
+from dement_street_traffic.sources import Sample
+from dement_street_traffic.web import create_app
+
+
+class Source:
+    def __init__(self):
+        self.date = "2026-12-02"
+        self.queries = 0
+
+    def history(self):
+        self.queries += 1
+        cars = [{"event_id": name, "at": "2026-12-01T12:00", "mph": 40} for name in ("1.5-ab", "2.5-cd")]
+        return {"days": [], "fastest": cars}
+
+    def today(self):
+        return {"date": self.date}
+
+
+class BrokenSource(Source):
+    def today(self):
+        raise RuntimeError("database is down")
+
+
+def test_sample_pages():
+    client = create_app(Sample()).test_client()
+    assert b"Dement Street" in client.get("/").data
+    history = client.get("/api/history").json
+    assert history["sample"] is True and history["days"]
+    assert set(client.get("/api/today").json) >= {"date", "car", "person", "bicycle", "latest"}
+
+
+def test_every_picture_on_the_page_is_packaged():
+    client = create_app(Sample()).test_client()
+    pictures = re.findall(r'src="(img/[^"]+)"', client.get("/").text)
+    assert pictures
+    assert all(client.get(f"/{name}").status_code == 200 for name in pictures)
+
+
+class WithoutScript(HTMLParser):
+    """What a crawler that runs no JavaScript reads. It ignores the "hidden" attribute, as many do."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.skipping, self.heading, self.text, self.headings, self.meta = [], False, "", [], {}
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ("script", "style", "template"):
+            self.skipping.append(tag)
+        elif tag == "meta":
+            self.meta[attrs.get("property") or attrs.get("name")] = attrs.get("content")
+        elif tag in ("h1", "h2", "h3") and not self.skipping:
+            self.heading = True
+            self.headings.append("")
+
+    def handle_endtag(self, tag):
+        if self.skipping and tag == self.skipping[-1]:
+            self.skipping.pop()
+        elif tag in ("h1", "h2", "h3"):
+            self.heading = False
+
+    def handle_data(self, data):
+        if not self.skipping:
+            self.text += data
+            if self.heading:
+                self.headings[-1] += data
+
+
+def test_the_page_is_accurate_without_javascript():
+    client = create_app(Sample()).test_client()
+    html = client.get("/").text
+    page = WithoutScript(html)
+    assert "sample data" not in page.text.lower()
+    assert "What this page measures" in page.headings
+    assert all(heading.strip() for heading in page.headings)
+    assert "Star Market" in page.text and "Strong Towns" in page.text
+    # Also for a crawler that reads templates: no heading waits for the script.
+    assert not re.search(r"<h[1-3][^>]*></h", html)
+    assert page.meta["og:description"] == page.meta["description"]
+    picture = page.meta["og:image"].removeprefix("https://dementstreet.com")
+    assert client.get(picture).status_code == 200
+
+
+def test_an_old_copy_of_the_page_is_replaced():
+    client = create_app(Sample()).test_client()
+    answer = client.get("/", headers={"If-Modified-Since": "Thu, 01 Jan 1970 00:00:01 GMT"})
+    assert answer.status_code == 200
+    assert "Last-Modified" not in answer.headers
+
+
+def test_only_photos_in_the_directory_are_published(tmp_path):
+    (tmp_path / "1.5-ab.jpg").write_bytes(b"jpeg")
+    (tmp_path / "notes.txt").write_text("private")
+    client = create_app(Source(), tmp_path).test_client()
+    cars = client.get("/api/history").json["fastest"]
+    assert [c["photo"] for c in cars] == ["photos/1.5-ab.jpg", None]
+    assert all("event_id" not in c for c in cars)
+    photo = client.get("/photos/1.5-ab.jpg")
+    assert photo.data == b"jpeg" and photo.headers["Cache-Control"] == "no-store"
+    assert client.get("/photos/notes.txt").status_code == 404
+    assert client.get("/photos/2.5-cd.jpg").status_code == 404
+    assert create_app(Source()).test_client().get("/photos/1.5-ab.jpg").status_code == 404
+
+
+def test_history_is_cached_until_the_date_changes(monkeypatch):
+    monkeypatch.setattr("dement_street_traffic.web.TODAY_CACHE_SECONDS", 0)
+    source = Source()
+    client = create_app(source).test_client()
+    client.get("/api/history")
+    client.get("/api/history")
+    assert source.queries == 1
+    source.date = "2026-12-03"
+    client.get("/api/history")
+    assert source.queries == 2
+
+
+@pytest.mark.parametrize("path", ["/api/today", "/api/history"])
+def test_a_failed_query_is_an_error_not_empty_data(path):
+    assert create_app(BrokenSource()).test_client().get(path).status_code == 500

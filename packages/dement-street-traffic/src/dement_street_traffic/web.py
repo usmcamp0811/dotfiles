@@ -1,0 +1,83 @@
+"""The web server's routes: the page and its pictures, two API endpoints and the approved photos."""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable
+from importlib import resources
+from pathlib import Path
+
+from flask import Flask, Response, abort, jsonify, send_file, send_from_directory
+
+HISTORY_CACHE_SECONDS = 5 * 60
+TODAY_CACHE_SECONDS = 10
+
+
+class Cached:
+    """Keeps a result for a while, so that visitors do not cause a database query each.
+
+    A new key (the date, for the history) also loads the result again.
+    """
+
+    def __init__(self, load: Callable[[], dict], seconds: float) -> None:
+        self._load = load
+        self._seconds = seconds
+        self._lock = threading.Lock()
+        self._value: dict | None = None
+        self._key: str | None = None
+        self._expires = 0.0
+
+    def get(self, key: str | None = None) -> dict:
+        with self._lock:
+            if self._value is None or key != self._key or time.monotonic() >= self._expires:
+                self._value = self._load()
+                self._key = key
+                self._expires = time.monotonic() + self._seconds
+            return self._value
+
+
+def create_app(source, photos: Path | None = None) -> Flask:
+    """source has history() and today(), see sources.py. photos holds <event_id>.jpg files."""
+    app = Flask(__name__, static_folder=None)
+    history = Cached(source.history, HISTORY_CACHE_SECONDS)
+    today = Cached(source.today, TODAY_CACHE_SECONDS)
+
+    def with_photo(car: dict) -> dict:
+        name = f"{car.get('event_id')}.jpg"
+        published = photos is not None and (photos / name).is_file()
+        shown = {key: value for key, value in car.items() if key != "event_id"}
+        return {**shown, "photo": f"photos/{name}" if published else None}
+
+    @app.get("/")
+    def page() -> Response:
+        response = send_file(resources.files(__package__) / "site" / "index.html", max_age=0)
+        # Files in the Nix store are all dated 1970, so a browser would keep the old page after a deploy.
+        del response.headers["Last-Modified"]
+        return response
+
+    # The page's own pictures. /photos is only for approved car photos, which are not in the package.
+    @app.get("/img/<name>")
+    def image(name: str) -> Response:
+        return send_from_directory(resources.files(__package__) / "site" / "img", name)
+
+    # A failed query is a 500 with a traceback in the journal; the page then says it has no data.
+    @app.get("/api/history")
+    def api_history() -> Response:
+        data = history.get(today.get()["date"])
+        return jsonify({**data, "fastest": [with_photo(car) for car in data["fastest"]]})
+
+    @app.get("/api/today")
+    def api_today() -> Response:
+        return jsonify(today.get())
+
+    @app.get("/photos/<name>")
+    def photo(name: str) -> Response:
+        if photos is None or not name.endswith(".jpg"):
+            abort(404)
+        response = send_from_directory(photos.resolve(), name)
+        # Browsers and Cloudflare must not keep a photo that is taken off the website.
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    return app

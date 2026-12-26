@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dement-street-traffic"
+version = "0.1.0"
+description = "Dement Street traffic website, backed by the frigate_events database"
+requires-python = ">=3.11"
+dependencies = ["boto3", "flask", "numpy", "onnxruntime", "pillow", "psycopg", "waitress"]
+
+[project.scripts]
+dement-street-traffic = "dement_street_traffic.main:main"
+dement-street-review = "dement_street_traffic.review:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dement_street_traffic = ["sample.json", "site/*", "site/img/*", "templates/*"]
