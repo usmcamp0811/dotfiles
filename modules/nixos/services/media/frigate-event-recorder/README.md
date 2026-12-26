@@ -156,9 +156,10 @@ The roles are in `frigate.cameras`, rewritten from the config at every start, so
 
 ### Corrections
 
-Frigate can miss or mislabel people and bicycles, mostly in a group. Count the group from the video and add a row to
-`frigate.corrections`: camera, start and end time, and **all** its bicycles and people on foot (a rider is a bicycle only).
-`reporting.observations` then shows these numbers instead of the people and bicycles that this camera started to track from
+Frigate can miss or mislabel people, bicycles and dogs, mostly in a group. Count the group from the video and add a row to
+`frigate.corrections`: camera, start and end time, and **all** its bicycles, people on foot (a rider is a bicycle only) and dogs.
+Leave out `dogs`, or `bicycles` and `people` together, to keep what was recorded.
+`reporting.observations` then shows these numbers instead of the objects of the same label that this camera started to track from
 10 seconds before `start_time` until `end_time`. These rows have no direction, and their `event_id` starts with `by-hand-`.
 `frigate.tracked_objects` does not change. Delete the row to undo the correction.
 
