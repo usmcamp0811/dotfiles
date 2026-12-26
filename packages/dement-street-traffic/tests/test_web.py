@@ -87,6 +87,22 @@ def test_the_page_is_accurate_without_javascript():
     assert client.get(picture).status_code == 200
 
 
+def test_the_weather_page_has_its_own_name_and_path():
+    client = create_app(BrokenSource()).test_client()  # it does not need the database
+    weather = client.get("/", headers={"Host": "weather.dementstreet.com"})
+    assert weather.status_code == 200 and "<title>Dement Street weather</title>" in weather.text
+    for path in ("/weather", "/weather/"):
+        assert client.get(path, headers={"Host": "dementstreet.com"}).text == weather.text
+    assert "weather</title>" not in client.get("/", headers={"Host": "dementstreet.com"}).text
+
+    page = WithoutScript(weather.text)
+    assert "sample" not in page.text.lower()
+    assert page.headings and all(heading.strip() for heading in page.headings)
+    assert page.meta["og:description"] == page.meta["description"]
+    picture = page.meta["og:image"].removeprefix("https://weather.dementstreet.com")
+    assert client.get(picture).status_code == 200
+
+
 def test_an_old_copy_of_the_page_is_replaced():
     client = create_app(Sample()).test_client()
     answer = client.get("/", headers={"If-Modified-Since": "Thu, 01 Jan 1970 00:00:01 GMT"})

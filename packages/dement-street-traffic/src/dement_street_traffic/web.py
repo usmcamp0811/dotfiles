@@ -1,4 +1,4 @@
-"""The web server's routes: the page and its pictures, two API endpoints and the approved photos."""
+"""The web server's routes: the traffic page, the weather page and their pictures, two API endpoints and the approved photos."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from collections.abc import Callable
 from importlib import resources
 from pathlib import Path
 
-from flask import Flask, Response, abort, jsonify, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 HISTORY_CACHE_SECONDS = 5 * 60
 TODAY_CACHE_SECONDS = 10
@@ -49,14 +49,23 @@ def create_app(source, photos: Path | None = None) -> Flask:
         shown = {key: value for key, value in car.items() if key != "event_id"}
         return {**shown, "photo": f"photos/{name}" if published else None}
 
-    @app.get("/")
-    def page() -> Response:
-        response = send_file(resources.files(__package__) / "site" / "index.html", max_age=0)
+    def html(name: str) -> Response:
+        response = send_file(resources.files(__package__) / "site" / name, max_age=0)
         # Files in the Nix store are all dated 1970, so a browser would keep the old page after a deploy.
         del response.headers["Last-Modified"]
         return response
 
-    # The page's own pictures. /photos is only for approved car photos, which are not in the package.
+    @app.get("/")
+    def page() -> Response:
+        # weather.dementstreet.com is this same server.
+        return html("weather.html" if request.host.startswith("weather.") else "index.html")
+
+    # The weather page needs nothing else from this server: the browser gets the weather from public services.
+    @app.get("/weather", strict_slashes=False)
+    def weather() -> Response:
+        return html("weather.html")
+
+    # The pages' own pictures. /photos is only for approved car photos, which are not in the package.
     @app.get("/img/<name>")
     def image(name: str) -> Response:
         return send_from_directory(resources.files(__package__) / "site" / "img", name)

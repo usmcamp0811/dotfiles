@@ -1,6 +1,7 @@
 # Dement Street traffic
 
-The source of [dementstreet.com](https://dementstreet.com): one page, and the small web server behind it. The page shows
+The source of [dementstreet.com](https://dementstreet.com) and [weather.dementstreet.com](https://weather.dementstreet.com):
+two pages, and the small web server behind them. The first page shows
 how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabama, and how fast the cars go.
 
 ## How the numbers are made
@@ -16,16 +17,23 @@ how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabam
 Frigate can miss people, bicycles and dogs, mostly in groups. The speeds are estimates of the camera, not of a calibrated
 radar.
 
+## The weather page
+
+`site/weather.html` is served at `/weather`, and at `/` when the host name starts with `weather.`. The browser of the visitor
+gets everything from public services: the forecast from [Open-Meteo](https://open-meteo.com), alerts from the National
+Weather Service, and radar from Windy or the National Weather Service. This server and its database are not involved.
+
 ## Files
 
 All in `src/dement_street_traffic/`:
 
 | File | Content |
 | --- | --- |
-| `site/index.html` | The page: HTML, CSS, JavaScript and drawings |
+| `site/index.html` | The traffic page: HTML, CSS, JavaScript and drawings |
+| `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
-| `web.py` | Web server: the page, `/api/history`, `/api/today` and the published photos |
+| `web.py` | Web server: the two pages, `/api/history`, `/api/today` and the published photos |
 | `review.py`, `cutout.py` | Private page to check car photos; a published photo has everything except the car blurred |
 | `sample.json` | Made-up numbers, for a server without a database |
 
