@@ -154,6 +154,19 @@ the match can name the other. Check the image before you publish it. License pla
 
 The roles are in `frigate.cameras`, rewritten from the config at every start, so a change also applies to old rows.
 
+### Corrections
+
+Frigate can miss or mislabel people and bicycles, mostly in a group. Count the group from the video and add a row to
+`frigate.corrections`: camera, start and end time, and **all** its bicycles and people on foot (a rider is a bicycle only).
+`reporting.observations` then shows these numbers instead of the people and bicycles that this camera started to track from
+10 seconds before `start_time` until `end_time`. These rows have no direction, and their `event_id` starts with `by-hand-`.
+`frigate.tracked_objects` does not change. Delete the row to undo the correction.
+
+```sql
+INSERT INTO frigate.corrections (camera, start_time, end_time, bicycles, people)
+VALUES ('driveway', '2026-12-25 13:55:22-06', '2026-12-25 13:55:36-06', 5, 0);
+```
+
 Example queries (`sudo -u frigate_events psql frigate_events`, or as `postgres`):
 
 ```sql
