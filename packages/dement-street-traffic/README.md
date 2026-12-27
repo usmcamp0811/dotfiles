@@ -23,8 +23,8 @@ radar.
 gets everything from public services: the forecast from [Open-Meteo](https://open-meteo.com), alerts from the National
 Weather Service, and radar from Windy or the National Weather Service. This server and its database are not involved.
 
-The page calculates where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
-`moon` on the page to see a preview.
+Both pages calculate where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
+`moon` on either page to see a preview.
 
 ## The wallpaper page
 

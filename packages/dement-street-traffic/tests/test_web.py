@@ -126,6 +126,13 @@ def test_the_wallpaper_has_the_street_without_the_forecast():
     assert 'id="list"' not in street and "windy.com" not in street
 
 
+def test_both_pages_calculate_the_same_sky():
+    client = create_app(BrokenSource()).test_client()
+    block = re.compile(r"// where the sun and moon really are.*?^\$\('heaven'\)[^\n]*", re.S | re.M)
+    traffic, weather = (block.search(client.get(path).text) for path in ("/", "/weather"))
+    assert traffic and weather and traffic[0] == weather[0]
+
+
 def test_an_old_copy_of_the_page_is_replaced():
     client = create_app(Sample()).test_client()
     answer = client.get("/", headers={"If-Modified-Since": "Thu, 01 Jan 1970 00:00:01 GMT"})
