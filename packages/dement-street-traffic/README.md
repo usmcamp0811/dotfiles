@@ -81,13 +81,10 @@ sed "s|^sky();setInterval.*|Date.now=()=>Date.parse('2026-12-26T18:00Z');sky();|
   src/dement_street_traffic/site/index.html > /tmp/street-scene.html
 nix run nixpkgs#chromium -- --headless --force-prefers-reduced-motion --hide-scrollbars --virtual-time-budget=6000 \
   --window-size=1200,1300 --screenshot=/tmp/street-scene.png file:///tmp/street-scene.html
-nix run nixpkgs#imagemagick -- /tmp/street-scene.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/street-scene.png
 nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scrollbars --virtual-time-budget=8000 \
   --window-size=1200,1300 --screenshot=/tmp/share.png "file://$PWD/share/street-share.html"
 nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/street-share.png
 ```
-
-The commands also make `site/img/street-scene.png`, the background of the findings below.
 
 ## Findings: pictures for social media
 
@@ -98,6 +95,10 @@ person publishes it there. A published finding then has:
 - a page, `/findings/<monday>/<name>`, for example `/findings/2026-12-21/busiest-day`. The QR code and the link preview use it;
 - its picture, at the same address with `.png`;
 - a place on `/findings`, the list of all of them.
+
+Each picture has its own street behind it. On the review page a person chooses the weather, the time of day, and other people, dogs
+and cars. `scene.py` opens the drawing of `site/index.html` with those choices in Chromium and takes a screenshot, in a few seconds.
+A change of the drawing changes the pictures too. If it removes a place that `scene.py` needs, the tests fail.
 
 A week needs three full days of counts. A published finding keeps its numbers. The others follow the counts.
 
@@ -116,7 +117,7 @@ All in `src/dement_street_traffic/`:
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
 | `web.py` | Web server: the three pages, `/api/history`, `/api/today`, and the published photos and findings |
-| `findings.py`, `poster.py` | The facts for social media, and their pictures |
+| `findings.py`, `poster.py`, `scene.py` | The facts for social media, their pictures, and the street in them |
 | `review.py`, `cutout.py` | Private pages to check findings and car photos; a published photo has everything except the car blurred |
 | `sample.json` | Made-up numbers, for a server without a database |
 

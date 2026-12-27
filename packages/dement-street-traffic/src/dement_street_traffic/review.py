@@ -23,7 +23,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 from io import BytesIO
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -31,10 +31,12 @@ import boto3
 import waitress
 from botocore.config import Config
 from flask import Flask, Response, abort, redirect, render_template, request, url_for
+from PIL.Image import Image
 
 from .cutout import Cutout, NoCar
-from .findings import SITE, Finding, Week, address, date_range, file_name, findings, parse_file_name, weeks
+from .findings import SITE, Finding, address, date_range, file_name, findings, parse_file_name, weeks
 from .poster import draw_poster, read_words
+from .scene import TIMES, WEATHER, Camera, Scene, first_scene
 from .sources import STREET_TIME_ZONE
 from .web import HISTORY_CACHE_SECONDS, Cached
 
@@ -81,11 +83,12 @@ def fetch_history() -> dict:
 def create_app(
     bucket,
     cut_out: Callable[[bytes], bytes],
+    take_picture: Callable[[Scene], Image],
     website: str | None = None,
     read_history: Callable[[], dict] = fetch_history,
 ) -> Flask:
     """cut_out makes the public version of a car picture, see cutout.py. website is the address of the public website's host.
-    It gets the published pictures and nothing else. read_history gives the counts for the posts."""
+    It gets the published pictures and nothing else. take_picture draws the street behind a post, see scene.py. read_history gives the counts for the posts."""
     app = Flask(__name__, static_folder=None)
 
     @lru_cache(maxsize=None)  # event.json never changes
@@ -101,8 +104,15 @@ def create_app(
     history = Cached(read_history, HISTORY_CACHE_SECONDS)
 
     @lru_cache(maxsize=100)
-    def poster(finding: Finding, link: str) -> bytes:
-        return draw_poster(finding, link)
+    def poster(finding: Finding, link: str, scene: Scene) -> bytes:
+        return draw_poster(finding, link, take_picture(scene))
+
+    def chosen_scene(monday: str, choice) -> Scene:
+        """choice is the query of a preview, or the form that publishes it: both have the same fields."""
+        try:
+            return Scene(choice["weather"], choice["time"], int(choice["people"]), monday)
+        except ValueError:
+            abort(400)
 
     @lru_cache(maxsize=None)  # another content has another name
     def words(name: str) -> dict[str, str]:
@@ -113,11 +123,11 @@ def create_app(
         names = [key.removeprefix("findings/") for key in bucket.keys() if key.startswith("findings/")]
         return {parsed: name for name in names if (parsed := parse_file_name(name))}
 
-    def candidate(monday: str, slug: str) -> tuple[Week, Finding]:
+    def candidate(monday: str, slug: str) -> Finding:
         for week in weeks(history.get()):
             for finding in findings(week):
                 if (str(week.monday), finding.slug) == (monday, slug):
-                    return week, finding
+                    return finding
         abort(404)
 
     def cars() -> dict[str, set[str]]:
@@ -235,8 +245,20 @@ def create_app(
                 posts.append({"slug": slug, "published": name, "picture": picture, **words(name)})
         for finding in findings(by_monday[shown]) if shown in by_monday else ():
             if (shown, finding.slug) not in published:
-                picture = url_for("draft", monday=shown, slug=finding.slug, digest=finding.digest)
-                posts.append({"slug": finding.slug, "picture": picture, "headline": finding.headline, "text": finding.text, "digest": finding.digest})
+                scene = first_scene(shown, finding.slug)
+                draft_address = url_for("draft", monday=shown, slug=finding.slug, digest=finding.digest)
+                picture = f"{draft_address}?{urlencode({'weather': scene.weather, 'time': scene.time, 'people': scene.people})}"
+                posts.append(
+                    {
+                        "slug": finding.slug,
+                        "picture": picture,
+                        "draft": draft_address,
+                        "scene": scene,
+                        "headline": finding.headline,
+                        "text": finding.text,
+                        "digest": finding.digest,
+                    }
+                )
         for post in posts:
             post["link"] = address(shown, post["slug"])
 
@@ -250,26 +272,29 @@ def create_app(
             week=by_monday.get(shown),
             titles={monday: title(monday) for monday in mondays},
             posts=posts,
+            weather=WEATHER,
+            times=TIMES,
         )
 
     @app.get("/social/<monday>/<slug>/<digest>.png")
     def draft(monday: str, slug: str, digest: str) -> Response:
         """Exactly what "publish" makes public."""
-        _, finding = candidate(monday, slug)
+        finding = candidate(monday, slug)
         if finding.digest != digest:
             abort(404)
-        return Response(poster(finding, address(monday, slug)), mimetype="image/png")
+        return Response(poster(finding, address(monday, slug), chosen_scene(monday, request.args)), mimetype="image/png")
 
     @app.post("/social/<monday>/<slug>")
     def review_finding(monday: str, slug: str) -> Response:
         action = request.form["action"]
         old = published_findings().get((monday, slug))
         if action == "publish":
-            week, finding = candidate(monday, slug)
+            finding = candidate(monday, slug)
             if finding.digest != request.form["digest"]:
                 abort(409, "The numbers changed after you opened the page. Go back, load the page again and check the picture.")
-            name = file_name(week, finding)
-            bucket.put(f"findings/{name}", poster(finding, address(monday, slug)))
+            picture = poster(finding, address(monday, slug), chosen_scene(monday, request.form))
+            name = file_name(monday, slug, picture)
+            bucket.put(f"findings/{name}", picture)
             if old not in (None, name):
                 bucket.delete(f"findings/{old}")
         elif action == "undo":
@@ -293,8 +318,9 @@ def main() -> None:
     parser.add_argument("--endpoint", required=True, help="S3 address")
     parser.add_argument("--bucket", required=True, help="bucket with the archived pictures")
     parser.add_argument("--model", required=True, help="U2-Net model file (ONNX)")
+    parser.add_argument("--chromium", required=True, help="Chromium program, which draws the street behind the posts")
     parser.add_argument("--website", metavar="ADDRESS", help="host that may read the published pictures only")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    app = create_app(Bucket(args.endpoint, args.bucket), Cutout(args.model), args.website)
+    app = create_app(Bucket(args.endpoint, args.bucket), Cutout(args.model), Camera(args.chromium), args.website)
     waitress.serve(app, host=args.host, port=args.port, threads=8)

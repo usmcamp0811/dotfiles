@@ -11,7 +11,7 @@
 <body>
 <nav class="pages" aria-label="Pages"><a href="{{ url_for('page') }}">Car pictures</a><a href="{{ url_for('social') }}" aria-current="page">Social posts</a></nav>
 <h1>Social posts</h1>
-<p>Each picture is made from the counts of one week. Publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
+<p>Each picture is made from the counts of one week. Choose the weather, the time and the people in it, and publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
 <nav aria-label="Weeks">
 {% for monday, title in titles.items() %}<a href="{{ url_for('social', week=monday) }}"{% if monday == shown %} aria-current="page"{% endif %}>{{ title }}</a>
 {% endfor %}</nav>
@@ -20,7 +20,7 @@
 <article id="{{ post.slug }}">
 <h2>{{ post.headline }}</h2>
 <div class="pictures">
-<figure><a href="{{ post.picture }}" target="_blank"><img src="{{ post.picture }}" alt="{{ post.headline }}"></a></figure>
+<figure><a href="{{ post.picture }}" target="_blank"><img src="{{ post.picture }}" alt="{{ post.headline }}" width="1200" height="1200" loading="lazy"></a></figure>
 <div>
 <label for="text-{{ post.slug }}">Text for the post</label>
 <textarea id="text-{{ post.slug }}">{{ post.text }}
@@ -30,14 +30,36 @@
 <p>Published: <a href="{{ post.link }}" target="_blank">{{ post.link }}</a></p>
 <p><a href="{{ post.picture }}" download="dement-street-{{ shown }}-{{ post.slug }}.png">Download the picture</a></p>
 {% endif %}
-<form method="post" action="{{ url_for('review_finding', monday=shown, slug=post.slug) }}">
+<form method="post" action="{{ url_for('review_finding', monday=shown, slug=post.slug) }}"{% if post.draft %} data-draft="{{ post.draft }}"{% endif %}>
 {% if post.published %}<button class="stop" name="action" value="undo">Take off the website</button>
-{% else %}<input type="hidden" name="digest" value="{{ post.digest }}"><button name="action" value="publish">Publish</button>{% endif %}
+{% else %}<div class="choices">
+<label>Weather <select name="weather">{% for name, label in weather.items() %}<option value="{{ name }}"{% if name == post.scene.weather %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Time <select name="time">{% for name, label in times.items() %}<option value="{{ name }}"{% if name == post.scene.time %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button type="button" class="plain" data-shuffle>Other people and cars</button>
+</div>
+<input type="hidden" name="people" value="{{ post.scene.people }}"><input type="hidden" name="digest" value="{{ post.digest }}">
+<button name="action" value="publish">Publish</button> <span role="status"></span>{% endif %}
 </form>
 </div>
 </div>
 </article>
 {% else %}<p>Nothing here. A week needs at least 3 full days of counts.</p>
 {% endfor %}
+<script>
+// Each choice draws a new preview. "Publish" sends the same fields, so the preview is exactly what becomes public.
+for (const form of document.querySelectorAll('form[data-draft]')) {
+  const image = form.closest('article').querySelector('img'), publish = form.querySelector('[value=publish]'), status = form.querySelector('[role=status]');
+  const show = busy => { publish.disabled = busy; image.style.opacity = busy ? .35 : 1; status.textContent = busy ? 'Drawing, a few seconds…' : '' };
+  const draw = () => {
+    const {weather, time, people} = form.elements;
+    show(true);
+    image.src = image.parentElement.href = form.dataset.draft + '?' + new URLSearchParams({weather: weather.value, time: time.value, people: people.value});
+  };
+  image.addEventListener('load', () => show(false));
+  image.addEventListener('error', () => { show(true); status.textContent = 'No picture. Load the page again; if it stays, see the journal of dement-street-review.' });
+  form.addEventListener('change', draw);
+  form.querySelector('[data-shuffle]').onclick = () => { form.elements.people.value = 1 + Math.floor(Math.random() * 1e6); draw() };
+}
+</script>
 </body>
 </html>

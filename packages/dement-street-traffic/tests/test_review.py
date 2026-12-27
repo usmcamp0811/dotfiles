@@ -2,7 +2,7 @@ import json
 import re
 
 import pytest
-from test_findings import CHRISTMAS
+from test_findings import CHRISTMAS, STREET
 
 from dement_street_traffic.cutout import NoCar
 from dement_street_traffic.review import create_app
@@ -15,6 +15,16 @@ def cut_out(picture):
     if picture == b"wide 2":
         raise NoCar
     return b"public " + picture
+
+
+SCENE = {"weather": "rain", "time": "night", "people": "7"}
+
+
+def take_picture(scene):
+    # Another scene, another picture.
+    street = STREET.copy()
+    street.putpixel((0, 1199), (len(scene.weather), len(scene.time), scene.people % 256))
+    return street
 
 
 class Memory(dict):
@@ -46,7 +56,7 @@ def bucket():
 
 @pytest.fixture
 def client(bucket):
-    return create_app(bucket, cut_out, WEBSITE, lambda: CHRISTMAS).test_client()
+    return create_app(bucket, cut_out, take_picture, WEBSITE, lambda: CHRISTMAS).test_client()
 
 
 def send(client, event_id, **form):
@@ -118,12 +128,14 @@ def test_the_website_sees_only_published_pictures(client):
 
 def publish_finding(client, slug="speeding", digest=None):
     digest = digest or re.search(rf"/social/2026-12-21/{slug}/(\w+)\.png", client.get("/social").text)[1]
-    return client.post(f"/social/2026-12-21/{slug}", data={"action": "publish", "digest": digest}, headers=SAME_ORIGIN).status_code
+    return client.post(f"/social/2026-12-21/{slug}", data={"action": "publish", "digest": digest, **SCENE}, headers=SAME_ORIGIN).status_code
 
 
 def test_a_finding_is_public_only_while_it_is_published(client, bucket):
     draft = re.search(r"/social/2026-12-21/speeding/\w+\.png", client.get("/social").text)[0]
-    picture = client.get(draft).data
+    picture = client.get(draft, query_string=SCENE).data
+    assert picture != client.get(draft, query_string={**SCENE, "time": "day"}).data
+    assert client.get(draft, query_string={**SCENE, "weather": "'];alert(1)"}).status_code == 400
     assert client.get("/approved/").text == ""
     assert publish_finding(client) == 303
     name = re.fullmatch(r'<a href="(.+)">.+</a>', client.get("/approved/").text)[1]

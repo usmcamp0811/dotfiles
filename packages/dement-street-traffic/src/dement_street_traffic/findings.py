@@ -216,7 +216,7 @@ def near_a_car(week: Week) -> Finding | None:
         f"In {week.span}, people walked or biked by on Dement Street {everyone:,} times. {near} of those times, a moving car was there "
         "within 10 seconds. Where the sidewalk runs out, they share the same pavement.",
         week.source,
-        stats=((f"{everyone:,}", "people walked or biked by"), (str(near), "with a car within 10 seconds"), (str(together), "with a car at the same moment")),
+        stats=((f"{everyone:,}", "on foot or on a bike"), (str(near), "with a car within 10 seconds"), (str(together), "with a car at the same moment")),
     )
 
 
@@ -263,13 +263,13 @@ def address(monday: str, slug: str) -> str:
     return f"{SITE}/findings/{monday}/{slug}"
 
 
-# A published picture is one file, <monday>.<slug>.<digest>.png. Other numbers give another name, so a copy job that compares
+# A published picture is one file, <monday>.<slug>.<digest>.png. Another picture has another name, so a copy job that compares
 # only names and sizes does not miss a change.
 FILE_NAME = re.compile(r"(\d{4}-\d\d-\d\d)\.([a-z-]+)\.[0-9a-f]{64}\.png")
 
 
-def file_name(week: Week, finding: Finding) -> str:
-    return f"{week.monday}.{finding.slug}.{finding.digest}.png"
+def file_name(monday: str, slug: str, picture: bytes) -> str:
+    return f"{monday}.{slug}.{hashlib.sha256(picture).hexdigest()}.png"
 
 
 def parse_file_name(name: str) -> tuple[str, str] | None:

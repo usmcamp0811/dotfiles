@@ -2,7 +2,7 @@ import re
 from html.parser import HTMLParser
 
 import pytest
-from test_findings import CHRISTMAS
+from test_findings import CHRISTMAS, STREET
 
 from dement_street_traffic.findings import file_name, findings, weeks
 from dement_street_traffic.poster import draw_poster
@@ -187,8 +187,8 @@ def test_a_published_finding_has_its_own_page(tmp_path):
 
     (week,) = weeks(CHRISTMAS)
     found = next(found for found in findings(week) if found.slug == "speeding")
-    picture = draw_poster(found, f"https://dementstreet.com{path}")
-    (tmp_path / file_name(week, found)).write_bytes(picture)
+    picture = draw_poster(found, f"https://dementstreet.com{path}", STREET)
+    (tmp_path / file_name("2026-12-21", found.slug, picture)).write_bytes(picture)
     page = WithoutScript(client.get(path).text)
     assert page.headings == [found.headline]
     assert page.meta["og:url"] == f"https://dementstreet.com{path}"

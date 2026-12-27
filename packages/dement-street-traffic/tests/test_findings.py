@@ -4,8 +4,8 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from dement_street_traffic.findings import KINDS, Finding, date_range, file_name, findings, parse_file_name, weeks
-from dement_street_traffic.poster import draw_poster, read_words
+from dement_street_traffic.findings import KINDS, date_range, file_name, findings, parse_file_name, weeks
+from dement_street_traffic.poster import DARK, LIGHT, draw_poster, read_words
 
 
 def day(when, people=0, cars=0, dogs=0, hour=9, speed=None, gap=(0, 0, 0, 0, 0)):
@@ -30,6 +30,8 @@ CHRISTMAS = history(
     ],
     incomplete=["2026-12-19", "2026-12-26"],
 )
+
+STREET = Image.new("RGB", (1200, 1200), "#ffd13b")
 
 
 def by_slug(data):
@@ -72,16 +74,21 @@ def test_date_range():
     assert date_range(date(2026, 12, 28), date(2027, 1, 3)) == "December 28, 2026 to January 3, 2027"
 
 
-def test_other_numbers_give_another_file_name():
-    (week,) = weeks(CHRISTMAS)
-    one, two = (Finding("a-b", "Headline", "Text", "Source", stats=(("1", label),)) for label in ("x", "y"))
-    assert file_name(week, one) != file_name(week, two)
-    assert parse_file_name(file_name(week, one)) == ("2026-12-21", "a-b")
+def test_another_picture_gives_another_file_name():
+    one, two = (file_name("2026-12-21", "a-b", picture) for picture in (b"1", b"2"))
+    assert one != two
+    assert parse_file_name(one) == ("2026-12-21", "a-b")
     assert parse_file_name("1.5-ab.jpg") is None
 
 
 @pytest.mark.parametrize("found", findings(weeks(CHRISTMAS)[0]), ids=lambda found: found.slug)
 def test_the_picture_has_the_words_of_the_post(found):
-    data = draw_poster(found, "https://dementstreet.com/findings/2026-12-21/" + found.slug)
+    data = draw_poster(found, "https://dementstreet.com/findings/2026-12-21/" + found.slug, STREET)
     assert Image.open(BytesIO(data)).size == (1200, 1200)
     assert read_words(BytesIO(data)) == {"headline": found.headline, "text": found.text, "source": found.source}
+
+
+@pytest.mark.parametrize(("sky", "ink"), [("#ffd13b", DARK), ("#1c1a35", LIGHT)])
+def test_the_text_is_readable_on_the_sky(sky, ink):
+    data = draw_poster(findings(weeks(CHRISTMAS)[0])[0], "https://dementstreet.com", Image.new("RGB", (1200, 1200), sky))
+    assert Image.open(BytesIO(data)).getpixel((600, 402)) == ink  # the line under the headline
