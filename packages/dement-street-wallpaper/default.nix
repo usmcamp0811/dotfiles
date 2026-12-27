@@ -1,9 +1,8 @@
-# The Dement Street live wallpaper for Android, and the command that signs and pushes it. README.md has the release steps.
+# The Dement Street live wallpaper for Android, and the command that signs it. README.md has the release steps.
 {
   aapt,
   apksigner,
   fetchurl,
-  git,
   jdk17_headless,
   lib,
   python3,
@@ -43,11 +42,11 @@
 in
   writeShellApplication {
     name = "dement-street-wallpaper";
-    runtimeInputs = [aapt apksigner git]; # and the vault command of the computer it runs on
+    runtimeInputs = [apksigner];
     runtimeEnv.UNSIGNED_APK = unsigned;
     text = builtins.readFile ./sign.sh;
     meta = {
-      description = "Sign and publish the Dement Street live wallpaper for Android";
+      description = "Sign the Dement Street live wallpaper for Android";
       mainProgram = "dement-street-wallpaper";
       platforms = lib.platforms.linux;
     };

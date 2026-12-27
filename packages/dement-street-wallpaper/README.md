@@ -19,21 +19,25 @@ weather.
 
 ## Release a version
 
-The signing key and its password are in Vault, not in this repository. Without them, nobody can update an installed app: people
-must remove it and install a new one.
+Commit and push the change, and deploy the website. There is no separate step for the app: the deploy builds it, signs it with
+the permanent key and puts it on the website. The host's configuration does this and has the key, not this repository.
 
-1. Increase `versionCode` and `versionName` in `AndroidManifest.xml`. Commit and push.
-2. Sign and push the app:
+Increase `versionCode` and `versionName` in `AndroidManifest.xml` when people must be able to see that they have a new version.
+Never decrease `versionCode`: Android refuses to install a lower one over a higher one.
 
-   ```bash
-   # Run in a checkout of this repository, on a computer that is logged in to Vault and can push
-   git pull --ff-only && nix run .#dement-street-wallpaper
-   ```
+The key must stay the same. Without it, nobody can update an installed app: people must remove it and install a new one.
 
-   The last line starts with `Signed and pushed:`. The command stops before it changes anything if the checkout is not the
-   pushed version, if the version code is not higher, or if the key is not the key of the last version.
-3. Install the signed app on a phone and look at it before the next deploy, which puts it on the website:
-   `adb install -r packages/dement-street-traffic/src/dement_street_traffic/site/app/dement-street.apk`
+To try a change on your own phone first, sign it with a key of your own. Remove the app from the phone before and after,
+because the key is different:
+
+```bash
+# Run in the root of this repository, with the phone connected
+nix shell nixpkgs#jdk_headless nixpkgs#android-tools
+printf 'testing' > /tmp/test-password
+keytool -genkeypair -keystore /tmp/test.jks -storepass testing -alias test -keyalg RSA -dname CN=test
+nix run .#dement-street-wallpaper -- /tmp/test.jks /tmp/test-password /tmp/dement-street.apk
+adb install /tmp/dement-street.apk
+```
 
 ## Troubleshooting
 

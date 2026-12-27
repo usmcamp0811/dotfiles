@@ -39,8 +39,8 @@ class Cached:
             return self._value
 
 
-def create_app(source, photos: Path | None = None) -> Flask:
-    """source has history() and today(), see sources.py. photos holds <event_id>.jpg files."""
+def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = None) -> Flask:
+    """source has history() and today(), see sources.py. photos holds <event_id>.jpg files. wallpaper_app is the signed app."""
     app = Flask(__name__, static_folder=None)
     history = Cached(source.history, HISTORY_CACHE_SECONDS)
     today = Cached(source.today, TODAY_CACHE_SECONDS)
@@ -77,14 +77,16 @@ def create_app(source, photos: Path | None = None) -> Flask:
     def wallpaper_street() -> Response:
         return Response(street, mimetype="text/html")
 
-    # Signed by hand with the permanent key, see packages/dement-street-wallpaper/README.md.
+    # Built and signed by the deploy, see packages/dement-street-wallpaper/README.md.
     @app.get("/wallpaper/dement-street.apk")
-    def wallpaper_app() -> Response:
-        return send_from_directory(
-            resources.files(__package__) / "site" / "app",
-            "dement-street.apk",
+    def wallpaper_download() -> Response:
+        if wallpaper_app is None or not wallpaper_app.is_file():
+            abort(404)
+        return send_file(
+            wallpaper_app.resolve(),
             mimetype="application/vnd.android.package-archive",
             as_attachment=True,
+            download_name="dement-street.apk",
             max_age=0,
         )
 

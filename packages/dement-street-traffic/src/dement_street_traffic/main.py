@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument(
         "--photos", type=Path, metavar="DIR", help="directory of checked car photos, named <event_id>.jpg"
     )
+    parser.add_argument("--wallpaper-app", type=Path, metavar="APK", help="signed Android app that /wallpaper offers")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -38,4 +39,4 @@ def main() -> None:
         source = Database(args.database)
 
     log.info("open http://%s:%s", args.host, args.port)
-    waitress.serve(create_app(source, args.photos), host=args.host, port=args.port)
+    waitress.serve(create_app(source, args.photos, args.wallpaper_app), host=args.host, port=args.port)

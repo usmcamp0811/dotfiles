@@ -29,7 +29,7 @@ Both pages calculate where the sun and the moon are over Huntsville, and the pha
 ## The wallpaper page
 
 `site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../dement-street-wallpaper/README.md),
-which is `site/app/dement-street.apk`, and still pictures for iPhone. `wallpaper.py` makes the moving street of the page and
+which the host signs at each deploy (`--wallpaper-app`), and still pictures for iPhone. `wallpaper.py` makes the moving street of the page and
 of the app from `site/weather.html`.
 
 `site/img/wallpaper-share.png` is the picture for Nextdoor and link previews. To make it again after a change of

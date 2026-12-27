@@ -103,8 +103,10 @@ def test_the_weather_page_has_its_own_name_and_path():
     assert client.get(picture).status_code == 200
 
 
-def test_the_wallpaper_page_offers_the_app_and_the_pictures():
-    client = create_app(BrokenSource()).test_client()  # it does not need the database
+def test_the_wallpaper_page_offers_the_app_and_the_pictures(tmp_path):
+    signed = tmp_path / "signed.apk"
+    signed.write_bytes(b"PK app")
+    client = create_app(BrokenSource(), wallpaper_app=signed).test_client()  # it does not need the database
     html = client.get("/wallpaper").text
     paths = set(re.findall(r'(?:src|href)="(/[^"]+)"', html))
     assert {"/wallpaper/street", "/wallpaper/dement-street.apk", "/img/wallpaper-qr.svg"} <= paths
@@ -116,6 +118,9 @@ def test_the_wallpaper_page_offers_the_app_and_the_pictures():
 
     app = client.get("/wallpaper/dement-street.apk")
     assert app.data.startswith(b"PK") and app.mimetype == "application/vnd.android.package-archive"
+    # Before the first signing there is no app.
+    signed.unlink()
+    assert client.get("/wallpaper/dement-street.apk").status_code == 404
 
 
 def test_the_wallpaper_has_the_street_without_the_forecast():
