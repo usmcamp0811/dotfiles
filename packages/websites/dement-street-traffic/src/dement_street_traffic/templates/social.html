@@ -11,7 +11,7 @@
 <body>
 {% include "pages.html" %}
 <h1>Social posts</h1>
-<p>Each picture is made from the counts of one week. Choose the weather, the time and the people in it, and publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
+<p>Each picture is made from the counts of one week. The last two explain an idea, the painted walkway and the one-way street, with another headline each week. Choose the weather, the time and the people in it, and publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
 <nav aria-label="Weeks">
 {% for monday, title in titles.items() %}<a href="{{ url_for('social', week=monday) }}"{% if monday == shown %} aria-current="page"{% endif %}>{{ title }}</a>
 {% endfor %}</nav>

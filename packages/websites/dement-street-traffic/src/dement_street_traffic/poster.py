@@ -20,6 +20,7 @@ SIZE, LEFT, RIGHT = 1200, 64, 1136
 HEADLINE_WIDTH, HEADLINE_HEIGHT = 800, 262  # beside the QR code
 RULE = 400
 BARS_TOP, BARS_BOTTOM = 470, 610
+PAINT = "#0b6b77"  # --paint of the website
 WORDS = ("headline", "text", "source")
 
 
@@ -88,6 +89,22 @@ def draw_bars(draw, ink, quiet, bars, highlight: int | None) -> None:
         draw.text((middle, BARS_BOTTOM + 30), label, ink, font("bold", 24), anchor="ms")
 
 
+def draw_steps(draw) -> None:
+    """Below the road of scene.WALKWAY."""
+    draw.rectangle((0, 1130, SIZE, SIZE), PAINT)
+    for middle, step in ((190, "1. Paint a strip"), (600, "2. Add posts"), (1010, "3. Sidewalk later")):
+        draw.text((middle, 1177), step, "#ffffff", font("heavy", 36), anchor="ms")
+
+
+def draw_one_way(draw, ink) -> None:
+    """Around the two drawings of scene.ONE_WAY."""
+    draw_text(draw, ink, LEFT, 716, "Cars keep one lane. People get the other half, behind posts.", "bold", 34, RIGHT - LEFT)
+    for left, title, labels in ((20, "Today", ("Cars + people", "Cars + people")), (608, "One-way", ("People", "Cars"))):
+        draw.text((left + 286, 830), title, ink, font("heavy", 44), anchor="ms")
+        for middle, label in zip((161, 411), labels):  # the dark boxes at the bottom of the drawing
+            draw.text((left + middle, 1168), label, "#ffffff", font("heavy", 26), anchor="ms")
+
+
 def draw_poster(finding: Finding, address: str, street: Image.Image) -> bytes:
     """The PNG. address is where the QR code goes, street is the background."""
     picture = street.copy()
@@ -110,6 +127,10 @@ def draw_poster(finding: Finding, address: str, street: Image.Image) -> bytes:
     else:
         draw_stats(draw, ink, finding.stats)
     draw_text(draw, ink, LEFT, 655, finding.source, "regular", 24, RIGHT - LEFT)
+    if finding.drawing == "walkway":
+        draw_steps(draw)
+    elif finding.drawing == "one-way":
+        draw_one_way(draw, ink)
 
     out = BytesIO()
     words = PngInfo()

@@ -39,7 +39,7 @@ from .cutout import Cutout, NoCar
 from .findings import SITE, Finding, address, date_range, file_name, findings, parse_file_name, weeks
 from .page_pictures import PROFILES, WORDS, draw_cover, draw_sign, first_words, png
 from .poster import draw_poster, read_words
-from .scene import COVER, POST, TIMES, WEATHER, Camera, Scene, View, first_scene, profile_view
+from .scene import COVER, TIMES, VIEWS, WEATHER, Camera, Scene, View, first_scene, profile_view
 from .sources import STREET_TIME_ZONE
 from .web import HISTORY_CACHE_SECONDS, Cached
 
@@ -108,7 +108,7 @@ def create_app(
 
     @lru_cache(maxsize=100)
     def poster(finding: Finding, link: str, scene: Scene) -> bytes:
-        return draw_poster(finding, link, take_picture(scene, POST))
+        return draw_poster(finding, link, take_picture(scene, VIEWS[finding.drawing]))
 
     def chosen_scene(day: str, choice) -> Scene:
         """choice is the query of a preview, or the form that publishes it: both have the same fields."""

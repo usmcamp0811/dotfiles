@@ -1,6 +1,6 @@
 import pytest
 
-from dement_street_traffic.scene import TIMES, WEATHER, Scene, first_scene, scene_page
+from dement_street_traffic.scene import TIMES, VIEWS, WEATHER, Scene, first_scene, scene_page
 
 
 def test_the_choices_are_put_in_the_page():
@@ -9,6 +9,12 @@ def test_the_choices_are_put_in_the_page():
     assert "TRY['rain']" in page and "time='night'" in page and "SEED=7;" in page and "2026-12-21T18:00Z" in page
     assert "getWeather();setInterval" not in page and "googleapis" not in page
     assert page.index("fetch=()=>") < page.index("fetch(")  # the network is off before the page can use it
+
+
+def test_the_ideas_use_drawings_that_are_in_the_page():
+    walkway, one_way = (scene_page(Scene("clear", "day", 1, "2026-12-21"), VIEWS[name]) for name in ("walkway", "one-way"))
+    assert "function build(on)" in walkway and "build(true)" in walkway
+    assert one_way.count('<svg class="cut"') == 2 and 'd="M-15-78' in one_way and 'd="M-70-50' in one_way
 
 
 def test_all_weather_names_are_in_the_drawing():

@@ -2,6 +2,9 @@
 
 To add a kind of finding: write a function that takes a Week and returns a Finding or None, and add it to KINDS.
 It returns None when the week has nothing to say, for example when two days are equally busy.
+
+painted_walkway and one_way explain an idea instead. They have another headline each week, and the new counts, so that they
+can be posted again and again.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ class Finding:
     stats: tuple[tuple[str, str], ...] = ()
     bars: tuple[tuple[str, int], ...] = ()
     highlight: int | None = None
+    drawing: str = ""  # what is under the words, a name of VIEWS in scene.py; "" is the street
 
     @property
     def digest(self) -> str:
@@ -252,7 +256,80 @@ def holiday(week: Week) -> Finding | None:
     return None
 
 
-KINDS = (week_in_numbers, busiest_day, busiest_hour, speeding, near_a_car, dogs, holiday)
+def this_week(week: Week, versions: tuple) -> tuple:
+    """The next version each week."""
+    return versions[week.monday.toordinal() // 7 % len(versions)]
+
+
+def painted_walkway(week: Week) -> Finding | None:
+    people, bikes, cars, dogs = (week.total(label) for label in ("person", "bicycle", "car", "dog"))
+    if not people:
+        return None
+    walked, rode, drove = (f"{people:,}", "times people walked by"), (f"{bikes:,}", "times bikes rode by"), (f"{cars:,}", "times cars drove by")
+    idea = (
+        "A painted walkway is a strip of the road marked with paint, with posts or curb blocks to keep cars out. "
+        "It gives people a place to walk until there is money for a real sidewalk."
+    )
+    counts = f"In {week.span}, people walked by on Dement Street {people:,} times, in the same road as {cars:,} passing cars."
+    # The costs are also in site/index.html, with a link to the source.
+    seattle = "On NE 110th Street in Seattle, a walking lane with paint and concrete bumpers cost $26,000. A full sidewalk was estimated at $300,000."
+    headline, text, source, stats = this_week(
+        week,
+        (
+            (
+                "Paint a walkway now. Pour a sidewalk later.",
+                f"{idea} {counts} Where would you want it to start?",
+                week.source,
+                (walked, rode, drove),
+            ),
+            (
+                "Seattle made a protected walking lane for $26,000",
+                f"{idea} {seattle} Prices here will differ. {counts} Would you like to see one here?",
+                f"Costs: NE 110th Street, Streetsblog, 2018. Prices here will differ. {week.source}",
+                (("$26,000", "walking lane in Seattle"), ("$300,000", "full sidewalk there, estimated"), walked),
+            ),
+            (
+                "Who would use a painted walkway on Dement Street?",
+                f"{idea} {counts} Bikes rode by {bikes:,} times, and dogs walked by {dogs:,} times. Would you use it?",
+                week.source,
+                (walked, rode, (f"{dogs:,}", "times dogs walked by")),
+            ),
+        ),
+    )
+    return Finding("painted-walkway", headline, text, source, stats=stats, drawing="walkway")
+
+
+def one_way(week: Week) -> Finding | None:
+    people, bikes, cars = (week.total(label) for label in ("person", "bicycle", "car"))
+    if not people:
+        return None
+    idea = (
+        "If cars on Dement Street only went south toward Pratt, they would need one lane instead of two. "
+        "The other half of the road could be the place to walk, without widening the road or taking anyone's yard."
+    )
+    counts = f"In {week.span}, people walked by {people:,} times and cars drove by {cars:,} times."
+    note = "This is a neighbor's idea, not a city plan, and no engineer has studied it."
+    space = (("1", "lane for cars"), ("1", "side for people"), ("0", "yards taken"))
+    use = ((f"{people:,}", "times people walked by"), (f"{bikes:,}", "times bikes rode by"), (f"{cars:,}", "times cars drove by"))
+    headline, question, source, stats = this_week(
+        week,
+        (
+            ("What if Dement Street were one-way?", "What would it change for you?", "", space),
+            ("Two lanes for cars, none for walking. What if we split it?", "Would that be a fair split?", f" {week.source}", use),
+            ("Would you trade one car lane for a place to walk?", "Would you make that trade?", f" {week.source}", use),
+        ),
+    )
+    return Finding(
+        "one-way",
+        headline,
+        f"{idea} {counts} {note} {question}",
+        f"A neighbor's idea, not a city plan. No engineer has studied it.{source}",
+        stats=stats,
+        drawing="one-way",
+    )
+
+
+KINDS = (week_in_numbers, busiest_day, busiest_hour, speeding, near_a_car, dogs, holiday, painted_walkway, one_way)
 
 
 def findings(week: Week) -> list[Finding]:

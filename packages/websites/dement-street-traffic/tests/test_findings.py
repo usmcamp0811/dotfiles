@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 
 import pytest
@@ -53,8 +53,25 @@ def test_every_kind_of_finding():
 
 def test_a_tie_or_an_empty_street_is_not_a_finding():
     quiet = by_slug(history([day(f"2026-12-0{n}", people=5) for n in (7, 8, 9)]))
-    assert set(quiet) == {"in-numbers", "busiest-hour"}
+    assert set(quiet) == {"in-numbers", "busiest-hour", "painted-walkway", "one-way"}
     assert set(by_slug(history([day(f"2026-12-0{n}") for n in (7, 8, 9)]))) == {"in-numbers"}
+
+
+def weeks_in_a_row(number):
+    monday = date(2027, 1, 4)
+    return weeks(history([day(str(monday + timedelta(days=7 * n + d)), people=1234, cars=1800, dogs=120) for n in range(number) for d in range(7)]))
+
+
+@pytest.mark.parametrize("slug", ["painted-walkway", "one-way"])
+def test_an_idea_has_another_headline_each_week(slug):
+    found = [next(found for found in findings(week) if found.slug == slug) for week in weeks_in_a_row(4)]
+    headlines = [each.headline for each in found]
+    assert len(set(headlines[:3])) == 3 and headlines[0] == headlines[3]
+    for each in found:
+        assert "8,638 times" in each.text and each.text.endswith("?")
+        draw_poster(each, "https://dementstreet.com/findings/2027-01-04/" + slug, STREET)  # everything fits
+    if slug == "one-way":
+        assert all("not a city plan" in each.text and "not a city plan" in each.source for each in found)
 
 
 def test_a_record_needs_an_earlier_week():

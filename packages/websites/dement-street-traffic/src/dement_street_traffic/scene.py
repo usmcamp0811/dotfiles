@@ -84,6 +84,34 @@ POST = View(
     "if(time=='day')$('sun').style.cy='115px'",
 )
 
+# The painted walkway of the website's button, for poster.py. poster.py writes the steps in the 70 pixels below the road.
+WALKWAY = View(
+    1200,
+    1200,
+    "#scene{position:absolute;left:0;bottom:70px;width:1200px;height:560px}#skyline{transform:translate(0,57px) scale(1,.95)}"
+    "#moon{transform:translate(1010px,190px)}",
+    "build(true);" + somebody([230, 540, 850, 1160], 45, 2) + "car.on=true;",
+    "if(time=='day')for(const i of ['sun','halo']){$(i).style.cx='1010px';$(i).style.cy='222px'}",
+)
+
+# The two drawings of the one-way idea on the website, side by side: today and one-way. The sky, and the rain or snow, are of
+# the chosen weather. poster.py writes the labels, because Chromium has no Overpass font here.
+ONE_WAY = View(
+    1200,
+    1200,
+    "#scene{position:absolute;left:0;bottom:0;width:1200px;height:560px;z-index:2}#scene>:not(#fall){display:none}"
+    ".hero .cut{position:absolute;top:848px;width:572px;height:332px}.cut text{display:none}",
+    "Object.assign(car,{on:false});",
+    """const some=colors=>colors[Math.random()*colors.length|0];
+for(const [i,cut] of document.querySelectorAll('svg.cut').entries()){cut.style.left=[20,608][i]+'px';$('hero').append(cut);
+for(const g of cut.querySelectorAll('g')){const shirt=g.querySelector('[d^="M-15-78"]'),body=g.querySelectorAll('[d^="M-50-62"],[d^="M-70-50"]');
+if(shirt)shirt.setAttribute('fill',some(['#d9402a','#f4f1ea','#f2b632','#6b4aa0','#5b8f6a']));
+const paint=some(['#d9402a','#4d7fb8','#f4f1ea','#5b8f6a','#8d8a94']);for(const part of body)part.setAttribute('fill',paint)}}""",
+)
+
+# The drawing of a finding -> its view.
+VIEWS = {"": POST, "walkway": WALKWAY, "one-way": ONE_WAY}
+
 # The banner of a Facebook page. Facebook cuts the top and bottom on a computer (1640 x 624 stay) and the sides on a phone
 # (1280 x 720 stay). So the people are near the middle, there is more grass below the road, and a lower skyline leaves
 # room for the words.

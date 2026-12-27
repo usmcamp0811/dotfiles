@@ -111,6 +111,11 @@ Each picture has its own street behind it. On the review page a person chooses t
 and cars. `scene.py` opens the drawing of `site/index.html` with those choices in Chromium and takes a screenshot, in a few seconds.
 A change of the drawing changes the pictures too. If it removes a place that `scene.py` needs, the tests fail.
 
+Two of them explain an idea instead of a count: `painted_walkway` and `one_way` in `findings.py`. Each has three versions of its words,
+with other numbers. `this_week` takes the next version each week, so the same idea can be posted again without being the same post.
+Add a version to the list to have more. Their drawings are `WALKWAY` and `ONE_WAY` in `scene.py`; the one-way drawing is the one
+of `site/index.html`. Costs and notes must agree with that page.
+
 A week needs three full days of counts. A published finding keeps its numbers. The others follow the counts.
 
 To add a kind of finding, write a function in `findings.py`, add it to `KINDS`, and add it to `test_every_kind_of_finding`.
