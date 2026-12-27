@@ -217,6 +217,9 @@ const wheel=(x,y,r,a,c,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" str
 const shade=(x,w)=>`<ellipse cx="${x}" rx="${w}" ry="6" fill="#17161b" opacity=".4"/>`;
 const FOLK={
 walker:{v:66,k:.085,draw:(ph,c)=>shade(0,30)+arm(ph,'#a9714b')+legs(ph,'#33303c')+torso(c)+head('#c98d68','#3a2a22')+arm(ph+Math.PI,'#c98d68')},
+// the regular: no shirt when it feels like 70 or more, a sleeveless one in the 60s, not out when it is colder or wet
+regular:{v:66,k:.085,draw:(ph,c)=>{const skin='#c98d68',shirt=c=='shirt'||c!='bare'&&wx.feels<70;return shade(0,30)+arm(ph,'#a9714b')+legs(ph,skin)+[Math.PI,0].map(o=>{const[a,b]=limb(0,-68,ph+o,31,.42,.7);return line(`M0 -68L${pt(a*.8,-68+(b+68)*.8)}`,'#2f5c7e',17)}).join('')
+ +torso(skin)+(shirt?'<path d="M-19-100q9-5 9-21h5q4 10 10 0h5q0 12 8 19l2 40h-41z" fill="#f4f1ea"/>':'')+'<path d="M-21-72h41l1 11h-43z" fill="#2f5c7e"/>'+head(skin,'#3a2a22')+(shirt?'':arm(ph+Math.PI,'#a9714b').replace('width="8"','width="12"'))+arm(ph+Math.PI,skin)}},
 dog:{v:62,k:.085,draw:ph=>shade(24,84)+legs(ph,'#2b3a67')+torso('#fff')+line('M0 -112L13 -84L40 -84','#8a5439',8)+head('#8a5439','#231a1c')+line('M41 -84Q56 -60 72 -46','#d9402a',3)
  +[0,Math.PI,Math.PI,0].map((o,i)=>{const x=[52,56,76,80][i];return line(`M${x} -24L${pt(x+7*Math.sin(ph*1.7+o),-3)}`,'#9c6124',6)}).join('')+`<path d="M46-40h36l8-16 8 4 12 6-2 8-12 1-4 17H50l-6-14z" fill="#b7752f"/>`+line(`M47 -36L${pt(38,-48+4*Math.sin(ph*3))}`,'#b7752f',5)},
 stroller:{v:54,k:.085,draw:ph=>shade(30,84)+legs(ph,'#33303c',.36)+torso('#7a4aa8')+head('#e0ac86','#6d3f22',1)+line('M0 -112L14 -90L38 -86','#e0ac86',8)
@@ -260,7 +263,7 @@ let typed4='';addEventListener('keydown',e=>{typed4=(typed4+e.key).slice(-5).toL
 const edge=()=>{const b=$('scene').getBoundingClientRect(),w=b.width/Math.max(b.width/1440,b.height/560)/2;return[720-w,720+w]};
 // How often people appear: one day of recorded averages (20 on foot, 5 of them with a dog, and 5 on bikes) squeezed into 10 minutes.
 const rates=()=>({every:24,mix:[['bike',5],['dog',5],['stroller',3],['runner',3],['walker',9]]});
-function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));return(m.find(q=>(k-=q[1])<0)||m[4])[0]}
+function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));const t=(m.find(q=>(k-=q[1])<0)||m[4])[0];return t=='walker'&&wx.feels>=60&&!wet()&&Math.random()<1/3?'regular':t}
 function addFolk(x,who,dir){let t=who||(x?'dog':pick());if(folk.some(p=>p.t==t))t='walker';const[a,b]=edge(),d=dir||(x||Math.random()<.5?1:-1),g=document.createElementNS('http://www.w3.org/2000/svg','g');folk.push({t,d,c:['#d9402a','#f4f1ea','#f2b632','#5b8f6a'][Math.random()*4|0],x:x||(d>0?a-120:b+120),ph:Math.random()*6,g})}
 function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';folk.sort((a,b)=>b.d-a.d?a.d-b.d:0);for(const p of folk){const k=p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c,p);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
   const X=p.x,Y=p.d>0?538:524;$('bonk').innerHTML=f<.8?`<g transform="translate(${p.hit-30} ${Y-205}) rotate(-8)"><path d="M0-48l16 22 32-16-8 28 40 6-32 18 18 26-36-6-4 28-26-20-26 20-4-28-36 6 18-26-32-18 40-6-8-28 32 16z" fill="#ffd13b" stroke="#1d1c22" stroke-width="4"/><text y="13" text-anchor="middle" fill="#1d1c22" style="font:900 26px Overpass,sans-serif">BONK!</text></g>`:f>.9&&f<2.4?[0,1,2].map(i=>{const q=f*6+i*2.1;return`<path transform="translate(${X-p.d*68+26*Math.cos(q)} ${Y-46+9*Math.sin(q)})" d="M0-9l2.6 6 6.4.5-5 4.300 1.600 6.200L0 4.600-5.600 8l1.600-6.200-5-4.300 6.400-.5z" fill="#ffd13b"/>`}).join(''):''}
@@ -332,8 +335,11 @@ const newLoad=()=>({kind:any(['paper','paper','tote']),color:any(['#17a2a8','#3f
 const hand=ph=>{const a=.45*Math.sin(ph),b=a+.35;return[19*Math.sin(a)+18*Math.sin(b),19*Math.cos(a)+18*Math.cos(b)-114]};
 const bag=([x,y],l,ph)=>`<g transform="translate(${pt(x,y)}) rotate(${(5*Math.sin(ph)).toFixed(1)})">`+(l.kind=='paper'?'<path d="M4 9l7-20q4-1 4 3L10 11z" fill="#e0a860"/><path d="M-9 10q-5-11 0-15 2 3 3 6 1-7 5-9 3 5 0 18z" fill="#4f9a45"/><path d="M-11 7h23v27h-23z" fill="#c79a63"/><path d="M6 7h6v27h-6z" fill="#1d1c22" opacity=".14"/>'
  :line('M-7 10Q0 -9 7 10',l.color,3)+`<path d="M-7 9q2-8 8-5 5-4 7 5z" fill="#d9402a"/><path d="M-12 8h24l-2 25h-20z" fill="${l.color}"/><path d="M-12 8h24l-.4 5h-23.2z" fill="#1d1c22" opacity=".16"/>`)+'</g>';
-function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat),load=t=='walker'&&p.d>0&&(p.load??=Math.random()<.33&&newLoad());
- if(rain&&t=='walker')s=s.slice(0,s.lastIndexOf('<path d="M0 -114L'));
+// coffee: Olde Towne Coffee is that way too, so about one in four of the others walking left to right has a cup. Not with an umbrella
+const CUP='<path d="M19-119h14l-2 22h-10z" fill="#fff"/><path d="M19.5-113h13l-.8 9h-11.4z" fill="#8a5a33"/><path d="M18-122h16v4h-16z" fill="#1d1c22"/>';
+function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat),load=t=='walker'&&p.d>0&&(p.load??=Math.random()<.33&&newLoad()),cup=t=='walker'&&p.d>0&&!load&&(p.cup??=Math.random()<.25)&&!rain;
+ if((rain||cup)&&t=='walker')s=s.slice(0,s.lastIndexOf('<path d="M0 -114L'));
+ if(cup)s+=line('M0 -114L5 -95L23 -104','#c98d68',8);
  if(cold||cap||rain&&sport){
   for(const k of SKIN[t])s=s.replaceAll(`stroke="${k}" stroke-width="8"`,`stroke="${coat}" stroke-width="11"`);
   s=t=='bike'?s.replace(/(<path d="M-32-88[^"]*" fill=")[^"]*/,`$1${coat}`):s.replace(/<path d="M-18-118q18-12 34 0l4 56h-41z" fill="[^"]*"\/>/,`<path d="M-19-119q19-13 36 0l${sport?'4 60h-43':'8 82h-51'}z" fill="${coat}"/>`)}
@@ -346,10 +352,15 @@ function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.ki
  if(wx.kind=='clear'&&wx.feels>=80&&$('hero').classList.contains('day')&&t!='bike')s+='<path d="M4-151h13v7h-10z" fill="#1d1c22"/><path d="M-13-150h18" stroke="#1d1c22" stroke-width="2"/>';
  // in the rain one bag hangs from the arm that holds the umbrella
  if(load)s=(load.two&&!rain?bag(hand(p.ph),load,p.ph):'')+s+bag(rain?[9,-93]:hand(p.ph+Math.PI),load,p.ph);
+ if(cup)s+=CUP;
  return s}
-for(const t in FOLK){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
+for(const t in FOLK)if(t!='regular'){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
 // type groceries on the page to send someone home from the store
 let typed3='';addEventListener('keydown',e=>{typed3=(typed3+e.key).slice(-9).toLowerCase();if(typed3=='groceries'){typed3='';addFolk(0,'walker',1);folk.at(-1).load=newLoad()}});
+// type coffee on the page to send someone back from the coffee shop
+let typed6='';addEventListener('keydown',e=>{typed6=(typed6+e.key).slice(-6).toLowerCase();if(typed6=='coffee'){typed6='';addFolk(0,'walker',1);Object.assign(folk.at(-1),{load:false,cup:true})}});
+// type shirt on the page to see the regular, whatever the weather. Again: he changes
+let typed5='';addEventListener('keydown',e=>{typed5=(typed5+e.key).slice(-5).toLowerCase();if(typed5=='shirt'){typed5='';let q=folk.find(p=>p.t=='regular');if(!q){addFolk(0,'regular');q=folk.at(-1)}q.c=q.c=='bare'?'shirt':'bare'}});
 setScene=o=>{Object.assign(wx,o);dressScene();sky()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&moving)rollOn()}).observe($('scene'));draw();}
 

@@ -35,7 +35,10 @@ Both pages calculate where the sun and the moon are over Huntsville, and the pha
 truck at work.
 
 About one in three walkers from the left carries groceries: Star Market is up the street on that side. Type `groceries` on either
-page to see one.
+page to see one. About one in four of the others has a cup from Olde Towne Coffee, which is that way too: type `coffee`.
+
+One regular walks without a shirt when it feels like 70 °F or more, and in a sleeveless shirt in the 60s. Type `shirt` to see him,
+and again to see him change.
 
 They also show the International Space Station while people in Huntsville can see it. The browser gets its orbit from
 [wheretheiss.at](https://wheretheiss.at/) and calculates the rest. Type `iss` on either page to see the next pass.
