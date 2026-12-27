@@ -121,6 +121,11 @@ A week needs three full days of counts. A published finding keeps its numbers. T
 To add a kind of finding, write a function in `findings.py`, add it to `KINDS`, and add it to `test_every_kind_of_finding`.
 `poster.py` draws up to three large numbers (`stats`), or bars. A headline that does not fit fails with `too long for the picture`.
 
+## The icon
+
+All pages use the street sign: `site/img/icon.svg` in a browser tab, and `site/img/touch-icon.png` (180 x 180) on the home screen of a
+phone. The second one is the "Street sign" profile picture of the review page, made smaller.
+
 ## Pictures for the Facebook page
 
 The private review page makes a banner and a profile picture at `/facebook`. A person chooses the words, the weather, the time and the

@@ -149,6 +149,14 @@ def test_an_old_copy_of_the_page_is_replaced():
     assert "Last-Modified" not in answer.headers
 
 
+def test_every_page_has_the_street_sign_as_its_icon():
+    client = create_app(Sample()).test_client()
+    for page in ("/", "/weather", "/wallpaper", "/findings"):
+        icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"', client.get(page).text)
+        assert icons == ["/img/icon.svg", "/img/touch-icon.png"], page
+    assert client.get("/img/icon.svg").mimetype == "image/svg+xml" and client.get("/img/touch-icon.png").status_code == 200
+
+
 def test_only_photos_in_the_directory_are_published(tmp_path):
     (tmp_path / "1.5-ab.jpg").write_bytes(b"jpeg")
     (tmp_path / "notes.txt").write_text("private")

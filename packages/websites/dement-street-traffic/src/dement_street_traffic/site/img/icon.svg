@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- The street sign, for a browser tab. The whole name cannot be read at that size. -->
+<rect width="64" height="64" rx="12" fill="#ffd13b"/>
+<path d="M29 3h6v58h-6z" fill="#6f6c77"/>
+<rect x="1" y="11" width="62" height="40" rx="5" fill="#c9c8c6"/>
+<rect x="4" y="14" width="56" height="34" rx="3" fill="#55292a"/>
+<path transform="translate(9 17.500) scale(.75 .68)" d="M0 0h13q15 0 15 20t-15 20H0zM8 7v26h5q7 0 7-13t-7-13z" fill="#f4f1ea" fill-rule="evenodd"/>
+<path transform="translate(1.500 3)" d="M53 19q-4-5-10-5-10 0-10 8 0 6 9 8 5 1 5 3 0 3-4 3-4 0-8-4l-3 5q5 5 11 5 11 0 11-9 0-6-9-8-5-1-5-3t3-2q4 0 7 3z" fill="#f4f1ea"/>
+</svg>
