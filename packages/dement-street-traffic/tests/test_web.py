@@ -121,6 +121,7 @@ def test_the_wallpaper_page_offers_the_app_and_the_pictures(tmp_path):
 
     app = client.get("/wallpaper/dement-street.apk")
     assert app.data.startswith(b"PK") and app.mimetype == "application/vnd.android.package-archive"
+    assert app.headers["Cache-Control"] == "no-store"
     # Before the first signing there is no app.
     signed.unlink()
     assert client.get("/wallpaper/dement-street.apk").status_code == 404

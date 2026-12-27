@@ -85,13 +85,15 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
     def wallpaper_download() -> Response:
         if wallpaper_app is None or not wallpaper_app.is_file():
             abort(404)
-        return send_file(
+        response = send_file(
             wallpaper_app.resolve(),
             mimetype="application/vnd.android.package-archive",
             as_attachment=True,
             download_name="dement-street.apk",
-            max_age=0,
         )
+        # Cloudflare keeps .apk files for hours, also with max-age=0. People then install an old version.
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     # The pages' own pictures. /photos is only for approved car photos, which are not in the package.
     @app.get("/img/<name>")

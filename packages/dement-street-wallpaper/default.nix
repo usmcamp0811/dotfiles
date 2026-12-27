@@ -28,8 +28,11 @@
     } ''
       mkdir assets classes dex
       python3 -I ${website}/wallpaper.py ${website}/site/weather.html > assets/street.html
+      # Android's app info shows for example 1.6-3f9a2c1. The second part changes with everything that is in the app.
+      id=$(cat assets/street.html ${./java}/*.java $(find ${./res} -type f | sort) | sha256sum | cut -c1-7)
+      sed "s/android:versionName=\"[^\"]*/&-$id/" ${./AndroidManifest.xml} > AndroidManifest.xml
       aapt2 compile --dir ${./res} -o res.zip
-      aapt2 link -I ${android} --manifest ${./AndroidManifest.xml} -A assets -o app.apk res.zip
+      aapt2 link -I ${android} --manifest AndroidManifest.xml -A assets -o app.apk res.zip
       # The Android jar has no java.lang and so on: those come from the JDK.
       javac -nowarn -source 8 -target 8 -classpath ${android} -d classes ${./java}/*.java
       java -cp ${r8} com.android.tools.r8.D8 --min-api 33 --lib ${jdk17_headless.home} --lib ${android} \

@@ -28,6 +28,14 @@ The street by day and on a cold night. On the phone it moves:
 Commit and push the change, and deploy the website. There is no separate step for the app: the deploy builds it, signs it with
 the permanent key and puts it on the website. The host's configuration does this and has the key, not this repository.
 
+Android shows the version in **App info**, for example `1.6-3f9a2c1`. The build adds the part after `-`: a checksum of the drawing and
+the code, which changes when the app changes. It is not a commit. To see the version on the website:
+
+```bash
+curl -so /tmp/dement-street.apk https://dementstreet.com/wallpaper/dement-street.apk
+nix shell nixpkgs#aapt -c aapt2 dump badging /tmp/dement-street.apk | head -1
+```
+
 Increase `versionCode` and `versionName` in `AndroidManifest.xml` when people must be able to see that they have a new version.
 Never decrease `versionCode`: Android refuses to install a lower one over a higher one.
 
