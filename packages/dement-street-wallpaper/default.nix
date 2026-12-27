@@ -20,7 +20,7 @@
     url = "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar";
     hash = "sha256-G2oa4uCIx4ISVsceHl33sNCx5O05e+3neb/hFnVIlaw=";
   };
-  website = ../dement-street-traffic/src/dement_street_traffic;
+  website = ../websites/dement-street-traffic/src/dement_street_traffic;
 
   unsigned =
     runCommand "dement-street-unsigned.apk" {

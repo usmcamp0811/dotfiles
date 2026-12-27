@@ -3,7 +3,7 @@
 An Android live wallpaper that shows the moving street of [weather.dementstreet.com](https://weather.dementstreet.com), in the
 weather there now. People get it from [dementstreet.com/wallpaper](https://dementstreet.com/wallpaper). It needs Android 13.
 
-<img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-day.png" width="220" alt="The wallpaper by day: a person walks a dog on the road, a car comes from behind, with houses, the Huntsville skyline and the sun"> <img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-night.png" width="220" alt="The same street on a cold night: the person has a coat, a hat and a scarf, and the moon, stars and the space station are in the sky">
+<img src="../websites/dement-street-traffic/src/dement_street_traffic/site/img/dement-street-day.png" width="220" alt="The wallpaper by day: a person walks a dog on the road, a car comes from behind, with houses, the Huntsville skyline and the sun"> <img src="../websites/dement-street-traffic/src/dement_street_traffic/site/img/dement-street-night.png" width="220" alt="The same street on a cold night: the person has a coat, a hat and a scarf, and the moon, stars and the space station are in the sky">
 
 The street by day and on a cold night. On the phone it moves:
 
@@ -16,7 +16,7 @@ The street by day and on a cold night. On the phone it moves:
 
 ## How it works
 
-- `wallpaper.py` of the [website](../dement-street-traffic/README.md) makes a page with only the drawing. The app has that
+- `wallpaper.py` of the [website](../websites/dement-street-traffic/README.md) makes a page with only the drawing. The app has that
   page inside. It asks Open-Meteo for the weather every 15 minutes, and wheretheiss.at for the orbit of the space station at
   most twice a day.
 - `java/StreetWallpaper.java`: a wallpaper has a surface but no views. So a WebView shows the page on a virtual display, and

@@ -8,7 +8,7 @@ how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabam
 
 1. A camera watches the street. [Frigate](https://frigate.video) finds people, bicycles, dogs and cars in the video, follows
    each one while it is in view, and estimates the speed of cars.
-2. [`frigate-event-recorder`](../../modules/nixos/services/media/frigate-event-recorder/README.md) stores one row for each
+2. [`frigate-event-recorder`](../../../modules/nixos/services/media/frigate-event-recorder/README.md) stores one row for each
    of them in PostgreSQL. The view that this website reads has no license plates.
 3. `sources.py` selects what counts as street traffic. Objects that did not travel across the picture, and visitors to the
    house with the camera, are left out. Groups that a person counted from the video replace what the camera found.
@@ -37,7 +37,7 @@ They also show the International Space Station while people in Huntsville can se
 
 ## The wallpaper page
 
-`site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../dement-street-wallpaper/README.md),
+`site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../../dement-street-wallpaper/README.md),
 which the host signs at each deploy (`--wallpaper-app`), and still pictures for iPhone. `wallpaper.py` makes the moving street
 of the page and of the app from `site/weather.html`.
 
@@ -46,7 +46,7 @@ picture for Nextdoor use them too. Make them again when the drawing changes. The
 station are fixed, so the result is always the same:
 
 ```bash
-# Run in: packages/dement-street-traffic, with bash and python3
+# Run in: packages/websites/dement-street-traffic, with bash and python3
 W=src/dement_street_traffic
 python3 $W/wallpaper.py $W/site/weather.html > /tmp/street.html
 picture() { # name, time, scene, extra CSS
@@ -66,7 +66,7 @@ picture dement-street-night 2026-12-28T11:55Z "{kind:'clear',feels:35}" \
 that picture or of `share/wallpaper-share.html`:
 
 ```bash
-# Run in: packages/dement-street-traffic
+# Run in: packages/websites/dement-street-traffic
 nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scrollbars --virtual-time-budget=8000 \
   --window-size=1200,1300 --screenshot=/tmp/share.png "file://$PWD/share/wallpaper-share.html"
 nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/wallpaper-share.png
@@ -78,7 +78,7 @@ nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/de
 To make a new one, change the numbers in `share/street-share.html`, and then:
 
 ```bash
-# Run in: packages/dement-street-traffic, with bash
+# Run in: packages/websites/dement-street-traffic, with bash
 css='.hero{height:1200px}.hero .in,.bar{display:none}#scene{position:absolute;left:0;bottom:0;width:1200px;height:560px}#sun{display:none}'
 sed "s|^sky();setInterval.*|Date.now=()=>Date.parse('2026-12-26T18:00Z');sky();|; s|^getWeather();.*||; s|</style>|$css</style>|" \
   src/dement_street_traffic/site/index.html > /tmp/street-scene.html
