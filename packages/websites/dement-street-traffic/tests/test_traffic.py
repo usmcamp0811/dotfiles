@@ -7,11 +7,11 @@ TZ = ZoneInfo("America/Chicago")
 NOON = datetime(2026, 12, 1, 12, 0, tzinfo=TZ)
 
 
-def event(event_id, label, start=0, seconds=5, direction="northbound", mph=None, base=NOON):
+def event(event_id, label, start=0, seconds=5, direction="northbound", mph=None, base=NOON, side=None):
     # Add in UTC: local arithmetic loses which 1 AM is meant when the clock is set back.
     begin = base.astimezone(UTC) + timedelta(seconds=start)
     end = begin + timedelta(seconds=seconds)
-    return Event(event_id, label, begin.astimezone(TZ), end.astimezone(TZ), direction, mph)
+    return Event(event_id, label, begin.astimezone(TZ), end.astimezone(TZ), direction, mph, side)
 
 
 def test_counts_by_hour_and_speed_by_direction():
@@ -69,6 +69,35 @@ def test_gap_groups_and_shared_moments():
     assert day["gap"] == [1, 1, 1, 1, 1]
     assert day["together"][12] == 1 and sum(day["together"]) == 1
     assert data["shared"] == [{"date": "2026-12-01", "hour": 12, "who": "person", "mph": 40}]
+
+
+def test_side_of_the_road_and_the_lane_of_the_car():
+    hour = 3600
+    data = summarize(
+        [
+            # Northbound cars use the far lane.
+            event("p0", "person", 0, 10, side="far", direction="southbound"),
+            event("c0", "car", 3),
+            event("p1", "bicycle", hour, 10, side="near"),
+            event("c1", "car", hour + 3),
+            # Two cars: one of them is on the side of the person.
+            event("p2", "person", 2 * hour, 10, side="near"),
+            event("c2", "car", 2 * hour + 1),
+            event("c3", "car", 2 * hour + 5, direction="southbound"),
+            # No single side, no known side, or no car at the same moment: only the side counts.
+            event("p3", "person", 3 * hour, 10, side="both"),
+            event("c4", "car", 3 * hour + 3),
+            event("p4", "person", 4 * hour, 10),
+            event("c5", "car", 4 * hour + 3),
+            event("p5", "person", 5 * hour, 10, side="far"),
+            event("c6", "car", 5 * hour + 15),
+            event("d", "dog", 6 * hour, side="far"),
+        ]
+    )
+    [day] = data["days"]
+    assert day["side"] == {"near": 2, "far": 2, "both": 1}
+    assert day["lane"] == {"same": 2, "other": 1}
+    assert sum(day["together"]) == 5
 
 
 def test_parked_car_is_not_a_moving_car_near_a_person():

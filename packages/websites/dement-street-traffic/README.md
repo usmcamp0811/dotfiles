@@ -14,6 +14,11 @@ how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabam
    house with the camera, are left out. Groups that a person counted from the video replace what the camera found.
 4. `traffic.py` turns the rows into the numbers on the page. A person on a bicycle counts once, as a bicycle.
 
+Two Frigate zones, `near_side_road` and `far_side_road`, tell on which side of the road a person or bicycle was. Northbound cars use
+the far lane and southbound cars the near lane (`LANE` in `traffic.py`). In `/api/history`, `side` counts the people on each side, and
+`lane` tells for people with a car in view at the same moment if a car was in the lane on their side (`same`) or not (`other`). The
+page shows this after 20 people with a known side.
+
 Frigate can miss people, bicycles and dogs, mostly in groups. The speeds are estimates of the camera, not of a calibrated
 radar.
 

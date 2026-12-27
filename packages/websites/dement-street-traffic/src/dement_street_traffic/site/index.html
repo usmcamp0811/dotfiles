@@ -199,7 +199,8 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <h2 id="h-near">People and moving cars at the same time</h2>
 <p>For each person walking or biking past, this looks up the closest moving car in time. Seconds apart where there is no sidewalk means both were using the same strip of pavement.</p>
 <div class="two"><div><h3>Time to the nearest moving car</h3><div class="hb" id="gap"></div>
-<p class="note">Time apart is measured. Distance is not: the camera cannot tell a wide pass from a close one, so these are shared moments, not confirmed near misses.</p></div>
+<p class="note">Time apart is measured. Distance is not: the camera cannot tell a wide pass from a close one, so these are shared moments, not confirmed near misses.</p>
+<div id="side" hidden><h3 style="margin-top:36px">Which side of the road people use</h3><div class="hb" id="sides"></div><p id="p-side"></p><p class="note" id="n-side"></p></div></div>
 <div><h3>Fastest cars with a person in view</h3><table id="t-near" style="margin-top:12px"></table><p class="note">Shown to the hour, to protect the people walking.</p></div></div>
 </div></section>
 
@@ -638,6 +639,12 @@ function draw(){
  $('test').innerHTML=(full.length?meter('Cars a day',cars/A,Math.max(1000,cars/A),500,''):'<p><strong>Cars a day</strong><br>Needs one complete day of counting.</p>')+Object.keys(dir).sort().map(q=>meter(cap(q)+' 85th percentile',Math.floor(pctl(dir[q],.85)),50,35,' mph')).join('');
  $('h-near').textContent=who?`${pct(gap[0]+gap[1],who)} of people passing had a moving car within 10 seconds of them`:'No people recorded in this period';
  $('gap').innerHTML=['At the same moment','Within 10 seconds','Within a minute','Within 5 minutes','No car within 5 minutes'].map((t,i)=>`<span>${t}</span><i style="width:${who?100*gap[i]/Math.max(...gap):0}%;--c:var(${i<2?'--car':'--calm'})" data-tip="${n(gap[i])} people\n${pct(gap[i],who)} of those who passed"></i><strong>${n(gap[i])}</strong>`).join('');
+ // Older days have no sides. Wait for 20 people, so the first few do not look like a pattern.
+ const sided=days.filter(d=>d.side&&sum(Object.values(d.side))),S=k=>sum(sided.map(d=>d.side[k])),sides=[['Northbound side',S('far')],['Southbound side',S('near')],['Both sides, or the middle',S('both')]],known=sum(sides.map(s=>s[1])),same=sum(sided.map(d=>d.lane.same)),met=same+sum(sided.map(d=>d.lane.other));
+ $('side').hidden=known<20;
+ if(known>=20){$('sides').innerHTML=sides.map(([t,v])=>`<span>${t}</span><i style="width:${100*v/Math.max(...sides.map(s=>s[1]))}%;--c:var(--person)" data-tip="${n(v)} people\n${pct(v,known)} of those with a known side"></i><strong>${n(v)}</strong>`).join('');
+  $('p-side').textContent=met?`${n(met)} ${met===1?'person':'people'} on one side had a moving car there at the same moment. For ${n(same)} of them, a car was in the lane on their side.`:'';
+  $('n-side').textContent=`People on foot and on bikes, since ${fd(sided[0].date,{month:'long',day:'numeric'})}. The camera knows the lane from the direction of the car, not whether it moved over to pass.`}
  $('t-near').innerHTML='<thead><tr><th>Car speed<th>Person<th>When</thead>'+D.shared.filter(e=>inR(e.date)).sort((a,b)=>b.mph-a.mph).slice(0,7).map(e=>`<tr><td><strong>${n(e.mph)} mph</strong><td>${e.who==='bicycle'?'On a bike':'On foot'}<td>${fd(e.date)}, ${hr(e.hour)}`).join('');
  $('cars').innerHTML=D.fastest.filter(c=>inR(c.at)).sort((a,b)=>b.mph-a.mph).slice(0,6).map(c=>{const[d,t]=c.at.split('T'),[h,m]=t.split(':');
   const ok=/^photos\/[\w.-]+\.jpg$/.test(c.photo||'');

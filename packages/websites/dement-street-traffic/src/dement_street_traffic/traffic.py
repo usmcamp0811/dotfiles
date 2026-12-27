@@ -21,6 +21,10 @@ PASSING_CAR_SECONDS = 60
 # Upper bounds of the first gap groups on the page; the last group is everything beyond.
 GAP_SECONDS = (0, 10, 60, 300)
 
+# The side of the road, seen from the camera, that has the lane of each direction. Cars have no zones for the sides:
+# one that moves over to pass somebody still counts in its own lane.
+LANE = {"northbound": "far", "southbound": "near"}
+
 # The page lists this many cars. It filters by date range, so each day must supply that many.
 FASTEST_PER_DAY = 6
 SHARED_PER_DAY = 7
@@ -36,6 +40,7 @@ class Event:
     end: datetime
     direction: str | None  # None: counted by hand from the video, already one event per rider
     mph: float | None = None
+    side: str | None = None  # of the road: near, far, both (crossed it, or walked near the middle), or not known
 
     # Epoch seconds: subtracting local datetimes is an hour wrong across a clock change.
     @property
@@ -90,6 +95,10 @@ def _empty_day(date: str) -> dict:
         "speed": {},
         "gap": [0] * (len(GAP_SECONDS) + 1),
         "together": [0] * 24,
+        # People on foot and on bikes with a known side.
+        "side": {"near": 0, "far": 0, "both": 0},
+        # Those of "together" who kept to one side: was a car in the lane on their side, or only in the other lane?
+        "lane": {"same": 0, "other": 0},
     }
 
 
@@ -138,7 +147,7 @@ def summarize(events: Iterable[Event]) -> dict:
 
 
 def _near_cars(events: list[Event], days: dict[str, dict]) -> list[dict]:
-    """Fill each day's gap and together counts; return the fastest cars that passed someone."""
+    """Fill each day's gap, together, side and lane counts; return the fastest cars that passed someone."""
     cars = [
         e for e in events if e.label == "car" and e.end_seconds - e.start_seconds <= PASSING_CAR_SECONDS
     ]
@@ -153,8 +162,13 @@ def _near_cars(events: list[Event], days: dict[str, dict]) -> list[dict]:
         group = _gap_group(min((seconds_apart(walker, c) for c in near), default=float("inf")))
         day = days[walker.start.date().isoformat()]
         day["gap"][group] += 1
+        if walker.side:
+            day["side"][walker.side] += 1
         if group == 0:
             day["together"][walker.start.hour] += 1
+            if walker.side in LANE.values():
+                lanes = {LANE.get(c.direction) for c in near if seconds_apart(walker, c) == 0}
+                day["lane"]["same" if walker.side in lanes else "other"] += 1
         for car in near:
             if car.mph is not None and seconds_apart(walker, car) == 0:
                 met.setdefault(car.event_id, (car, walker))

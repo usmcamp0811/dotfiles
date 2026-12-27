@@ -19,10 +19,15 @@ STREET_TIME_ZONE = "America/Chicago"
 # - driveway is the only camera that sees the street reliably.
 # - No direction means the object did not travel: a parked car, or a person standing still.
 #   Groups that a person counted from the video (frigate.corrections) have no direction either, and are counted.
+# - The zones near_side_road and far_side_road tell on which side of the road people, bicycles and dogs were. An object
+#   from before these zones existed (December 27, 2026) has no side.
 # - A person in the zone "visitor" came up to the house and is not street traffic.
 EVENTS = """
 SELECT event_id, label, start_time, end_time, direction,
-       CASE speed_unit WHEN 'kph' THEN average_speed * 0.621371 ELSE average_speed END
+       CASE speed_unit WHEN 'kph' THEN average_speed * 0.621371 ELSE average_speed END,
+       CASE WHEN entered_zones @> '{near_side_road,far_side_road}' THEN 'both'
+            WHEN 'near_side_road' = ANY (entered_zones) THEN 'near'
+            WHEN 'far_side_road' = ANY (entered_zones) THEN 'far' END
 FROM reporting.observations
 WHERE camera = 'driveway'
   AND label IN ('car', 'person', 'bicycle', 'dog')
