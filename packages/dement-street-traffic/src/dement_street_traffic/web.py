@@ -1,4 +1,4 @@
-"""The web server's routes: the traffic page, the weather page and their pictures, two API endpoints and the approved photos."""
+"""The web server's routes: the traffic, weather and wallpaper pages and their pictures, two API endpoints and the approved photos."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from importlib import resources
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
+
+from .wallpaper import street_page
 
 HISTORY_CACHE_SECONDS = 5 * 60
 TODAY_CACHE_SECONDS = 10
@@ -64,6 +66,27 @@ def create_app(source, photos: Path | None = None) -> Flask:
     @app.get("/weather", strict_slashes=False)
     def weather() -> Response:
         return html("weather.html")
+
+    @app.get("/wallpaper", strict_slashes=False)
+    def wallpaper() -> Response:
+        return html("wallpaper.html")
+
+    street = street_page((resources.files(__package__) / "site" / "weather.html").read_text(encoding="utf-8"))
+
+    @app.get("/wallpaper/street")
+    def wallpaper_street() -> Response:
+        return Response(street, mimetype="text/html")
+
+    # Signed by hand with the permanent key, see packages/dement-street-wallpaper/README.md.
+    @app.get("/wallpaper/dement-street.apk")
+    def wallpaper_app() -> Response:
+        return send_from_directory(
+            resources.files(__package__) / "site" / "app",
+            "dement-street.apk",
+            mimetype="application/vnd.android.package-archive",
+            as_attachment=True,
+            max_age=0,
+        )
 
     # The pages' own pictures. /photos is only for approved car photos, which are not in the package.
     @app.get("/img/<name>")

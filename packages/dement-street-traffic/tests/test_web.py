@@ -103,6 +103,27 @@ def test_the_weather_page_has_its_own_name_and_path():
     assert client.get(picture).status_code == 200
 
 
+def test_the_wallpaper_page_offers_the_app_and_the_pictures():
+    client = create_app(BrokenSource()).test_client()  # it does not need the database
+    html = client.get("/wallpaper").text
+    paths = set(re.findall(r'(?:src|href)="(/[^"]+)"', html))
+    assert {"/wallpaper/street", "/wallpaper/dement-street.apk", "/img/wallpaper-qr.svg"} <= paths
+    for path in paths:
+        assert client.get(path).status_code == 200, path
+    page = WithoutScript(html)
+    assert page.meta["og:description"] == page.meta["description"]
+    assert client.get(page.meta["og:image"].removeprefix("https://dementstreet.com")).status_code == 200
+
+    app = client.get("/wallpaper/dement-street.apk")
+    assert app.data.startswith(b"PK") and app.mimetype == "application/vnd.android.package-archive"
+
+
+def test_the_wallpaper_has_the_street_without_the_forecast():
+    street = create_app(BrokenSource()).test_client().get("/wallpaper/street").text
+    assert 'id="scene"' in street and "setScene" in street
+    assert 'id="list"' not in street and "windy.com" not in street
+
+
 def test_an_old_copy_of_the_page_is_replaced():
     client = create_app(Sample()).test_client()
     answer = client.get("/", headers={"If-Modified-Since": "Thu, 01 Jan 1970 00:00:01 GMT"})

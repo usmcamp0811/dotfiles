@@ -1,0 +1,16 @@
+<!-- The picture for Nextdoor and for link previews of /wallpaper, 1200 x 1200. README.md has the command that makes it. -->
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Share picture</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;width:1200px;height:1200px;overflow:hidden;position:relative;background:linear-gradient(#ffd13b,#ffb23e 80%);color:#1d1c22;font:700 36px/1.35 Overpass,sans-serif}
+body::after{content:"";position:absolute;inset:auto 0 0;height:190px;background:#3b3944}
+body::before{content:"";position:absolute;inset:auto 0 90px;height:10px;z-index:1;background:repeating-linear-gradient(90deg,#ffd13b 0 90px,transparent 90px 160px)}
+.words{position:absolute;left:64px;top:72px;width:580px}
+h1{font-size:98px;line-height:1.02;font-weight:900;margin:0 0 26px}p{margin:0}.why{margin-top:22px;font-weight:900}
+.scan{position:absolute;left:64px;bottom:236px;display:flex;gap:28px;align-items:center;width:590px}.scan img{width:216px;height:216px;border-radius:10px}.scan span{font-size:31px}
+.phone{position:absolute;right:64px;top:72px;width:452px;height:1128px;border:16px solid #1d1c22;border-bottom:0;border-radius:64px 64px 0 0;overflow:hidden;z-index:2;background:url(../src/dement_street_traffic/site/img/dement-street-night.png) center bottom/auto 100%}
+</style>
+<div class="words"><h1>Put Dement Street on your phone</h1><p>A free moving wallpaper of our street, with today's real weather.</p><p class="why">The people in it walk in the road, because our sidewalk runs out. Let's fix that.</p></div>
+<div class="scan"><img src="../src/dement_street_traffic/site/img/wallpaper-qr.svg" alt=""><span>Scan, or go to dementstreet.com /wallpaper</span></div>
+<div class="phone"></div></html>

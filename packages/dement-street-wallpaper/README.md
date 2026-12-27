@@ -3,6 +3,11 @@
 An Android live wallpaper that shows the moving street of [weather.dementstreet.com](https://weather.dementstreet.com), in the
 weather there now. People get it from [dementstreet.com/wallpaper](https://dementstreet.com/wallpaper). It needs Android 13.
 
+<img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-day.png" width="220" alt="The wallpaper by day: a person walks a dog on the road, a car comes from behind, with houses and the Huntsville skyline"> <img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-night.png" width="220" alt="The same street at night, with a dark purple sky and lit windows">
+
+The street by day and at night. On the phone it moves: people, bicycles and cars go past, and the sky and the clothes follow the
+weather.
+
 ## How it works
 
 - `wallpaper.py` of the [website](../dement-street-traffic/README.md) makes a page with only the drawing. The app has that

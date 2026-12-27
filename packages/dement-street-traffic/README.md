@@ -1,7 +1,7 @@
 # Dement Street traffic
 
 The source of [dementstreet.com](https://dementstreet.com) and [weather.dementstreet.com](https://weather.dementstreet.com):
-two pages, and the small web server behind them. The first page shows
+three pages, and the small web server behind them. The first page shows
 how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabama, and how fast the cars go.
 
 ## How the numbers are made
@@ -23,6 +23,22 @@ radar.
 gets everything from public services: the forecast from [Open-Meteo](https://open-meteo.com), alerts from the National
 Weather Service, and radar from Windy or the National Weather Service. This server and its database are not involved.
 
+## The wallpaper page
+
+`site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../dement-street-wallpaper/README.md),
+which is `site/app/dement-street.apk`, and still pictures for iPhone. `wallpaper.py` makes the moving street of the page and
+of the app from `site/weather.html`.
+
+`site/img/wallpaper-share.png` is the picture for Nextdoor and link previews. To make it again after a change of
+`share/wallpaper-share.html`:
+
+```bash
+# Run in: packages/dement-street-traffic
+nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scrollbars --virtual-time-budget=8000 \
+  --window-size=1200,1300 --screenshot=/tmp/share.png "file://$PWD/share/wallpaper-share.html"
+nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/wallpaper-share.png
+```
+
 ## Files
 
 All in `src/dement_street_traffic/`:
@@ -31,9 +47,10 @@ All in `src/dement_street_traffic/`:
 | --- | --- |
 | `site/index.html` | The traffic page: HTML, CSS, JavaScript and drawings |
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
+| `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
-| `web.py` | Web server: the two pages, `/api/history`, `/api/today` and the published photos |
+| `web.py` | Web server: the three pages, `/api/history`, `/api/today` and the published photos |
 | `review.py`, `cutout.py` | Private page to check car photos; a published photo has everything except the car blurred |
 | `sample.json` | Made-up numbers, for a server without a database |
 
