@@ -26,7 +26,7 @@ def main() -> None:
         help='PostgreSQL connection, for example "dbname=frigate_events". Without it, made-up sample data is served.',
     )
     parser.add_argument(
-        "--photos", type=Path, metavar="DIR", help="directory of checked car photos, named <event_id>.jpg"
+        "--photos", type=Path, metavar="DIR", help="directory of published pictures: car photos named <event_id>.jpg, and findings"
     )
     parser.add_argument("--wallpaper-app", type=Path, metavar="APK", help="signed Android app that /wallpaper offers")
     args = parser.parse_args()

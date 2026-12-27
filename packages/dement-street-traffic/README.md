@@ -78,10 +78,28 @@ sed "s|^sky();setInterval.*|Date.now=()=>Date.parse('2026-12-26T18:00Z');sky();|
   src/dement_street_traffic/site/index.html > /tmp/street-scene.html
 nix run nixpkgs#chromium -- --headless --force-prefers-reduced-motion --hide-scrollbars --virtual-time-budget=6000 \
   --window-size=1200,1300 --screenshot=/tmp/street-scene.png file:///tmp/street-scene.html
+nix run nixpkgs#imagemagick -- /tmp/street-scene.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/street-scene.png
 nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scrollbars --virtual-time-budget=8000 \
   --window-size=1200,1300 --screenshot=/tmp/share.png "file://$PWD/share/street-share.html"
 nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/street-share.png
 ```
+
+The commands also make `site/img/street-scene.png`, the background of the findings below.
+
+## Findings: pictures for social media
+
+A finding is one fact from the counts of one week, Monday to Sunday, as a square picture with a QR code and a text to post.
+Examples are the busiest day, or how many cars went over the limit. The private review page lists them at `/social`. Nothing is public until a
+person publishes it there. A published finding then has:
+
+- a page, `/findings/<monday>/<name>`, for example `/findings/2026-12-21/busiest-day`. The QR code and the link preview use it;
+- its picture, at the same address with `.png`;
+- a place on `/findings`, the list of all of them.
+
+A week needs three full days of counts. A published finding keeps its numbers. The others follow the counts.
+
+To add a kind of finding, write a function in `findings.py`, add it to `KINDS`, and add it to `test_every_kind_of_finding`.
+`poster.py` draws up to three large numbers (`stats`), or bars. A headline that does not fit fails with `too long for the picture`.
 
 ## Files
 
@@ -94,8 +112,9 @@ All in `src/dement_street_traffic/`:
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
-| `web.py` | Web server: the three pages, `/api/history`, `/api/today` and the published photos |
-| `review.py`, `cutout.py` | Private page to check car photos; a published photo has everything except the car blurred |
+| `web.py` | Web server: the three pages, `/api/history`, `/api/today`, and the published photos and findings |
+| `findings.py`, `poster.py` | The facts for social media, and their pictures |
+| `review.py`, `cutout.py` | Private pages to check findings and car photos; a published photo has everything except the car blurred |
 | `sample.json` | Made-up numbers, for a server without a database |
 
 ## Run and change it

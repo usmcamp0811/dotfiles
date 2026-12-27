@@ -6,6 +6,7 @@
 {
   fetchurl,
   lib,
+  overpass,
   python3Packages,
   ...
 }:
@@ -16,6 +17,12 @@ python3Packages.buildPythonApplication {
 
   src = lib.cleanSource ./.;
 
+  # For the text in the pictures of poster.py.
+  postPatch = ''
+    install -Dm644 -t src/dement_street_traffic/fonts \
+      ${overpass}/share/fonts/opentype/overpass-{regular,bold,heavy}.otf
+  '';
+
   build-system = [python3Packages.setuptools];
 
   dependencies = [
@@ -25,6 +32,7 @@ python3Packages.buildPythonApplication {
     python3Packages.onnxruntime
     python3Packages.pillow
     python3Packages.psycopg
+    python3Packages.segno
     python3Packages.waitress
   ];
 

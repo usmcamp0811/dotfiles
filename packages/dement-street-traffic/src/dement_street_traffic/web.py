@@ -1,4 +1,4 @@
-"""The web server's routes: the traffic, weather and wallpaper pages and their pictures, two API endpoints and the approved photos."""
+"""The web server's routes: the traffic, weather and wallpaper pages and their pictures, two API endpoints, and the car photos and findings that a person published."""
 
 from __future__ import annotations
 
@@ -7,9 +7,12 @@ import time
 from collections.abc import Callable
 from importlib import resources
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, render_template, request, send_file, send_from_directory
 
+from .findings import SITE, address, parse_file_name
+from .poster import read_words
 from .wallpaper import street_page
 
 HISTORY_CACHE_SECONDS = 5 * 60
@@ -40,7 +43,7 @@ class Cached:
 
 
 def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = None) -> Flask:
-    """source has history() and today(), see sources.py. photos holds <event_id>.jpg files. wallpaper_app is the signed app."""
+    """source has history() and today(), see sources.py. photos holds the published pictures: <event_id>.jpg, and the findings, see findings.py. wallpaper_app is the signed app."""
     app = Flask(__name__, static_folder=None)
     history = Cached(source.history, HISTORY_CACHE_SECONDS)
     today = Cached(source.today, TODAY_CACHE_SECONDS)
@@ -112,6 +115,34 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
         response = send_from_directory(photos.resolve(), name)
         # Browsers and Cloudflare must not keep a photo that is taken off the website.
         response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def published_findings() -> dict[tuple[str, str], Path]:
+        """(monday, slug) -> picture, newest week first."""
+        files = photos.glob("*.png") if photos is not None else ()
+        found = {parsed: path for path in files if (parsed := parse_file_name(path.name))}
+        return dict(sorted(found.items(), reverse=True))
+
+    def post(key: tuple[str, str], path: Path) -> dict[str, str]:
+        link = address(*key)
+        return {**read_words(path), "link": link, "path": urlsplit(link).path}
+
+    @app.get("/findings", strict_slashes=False)
+    def all_findings() -> str:
+        posts = [post(key, path) for key, path in published_findings().items()]
+        return render_template("findings.html", posts=posts, single=False, link=f"{SITE}/findings")
+
+    @app.get("/findings/<monday>/<slug>")
+    def finding(monday: str, slug: str) -> str:
+        path = published_findings().get((monday, slug)) or abort(404)
+        shown = post((monday, slug), path)
+        return render_template("findings.html", posts=[shown], single=True, link=shown["link"])
+
+    @app.get("/findings/<monday>/<slug>.png")
+    def finding_picture(monday: str, slug: str) -> Response:
+        path = published_findings().get((monday, slug)) or abort(404)
+        response = send_file(path.resolve(), mimetype="image/png")
+        response.headers["Cache-Control"] = "no-store"  # as for the photos
         return response
 
     return app

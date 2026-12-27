@@ -1,6 +1,8 @@
 import json
+import re
 
 import pytest
+from test_findings import CHRISTMAS
 
 from dement_street_traffic.cutout import NoCar
 from dement_street_traffic.review import create_app
@@ -44,7 +46,7 @@ def bucket():
 
 @pytest.fixture
 def client(bucket):
-    return create_app(bucket, cut_out, WEBSITE).test_client()
+    return create_app(bucket, cut_out, WEBSITE, lambda: CHRISTMAS).test_client()
 
 
 def send(client, event_id, **form):
@@ -112,3 +114,37 @@ def test_the_website_sees_only_published_pictures(client):
 
     assert status("/approved/") == status("/approved/1.5-ab.jpg") == 200
     assert status("/") == status("/picture/2.5-cd/driveway.jpg") == status("/preview/1.5-ab/driveway.jpg") == 403
+
+
+def publish_finding(client, slug="speeding", digest=None):
+    digest = digest or re.search(rf"/social/2026-12-21/{slug}/(\w+)\.png", client.get("/social").text)[1]
+    return client.post(f"/social/2026-12-21/{slug}", data={"action": "publish", "digest": digest}, headers=SAME_ORIGIN).status_code
+
+
+def test_a_finding_is_public_only_while_it_is_published(client, bucket):
+    draft = re.search(r"/social/2026-12-21/speeding/\w+\.png", client.get("/social").text)[0]
+    picture = client.get(draft).data
+    assert client.get("/approved/").text == ""
+    assert publish_finding(client) == 303
+    name = re.fullmatch(r'<a href="(.+)">.+</a>', client.get("/approved/").text)[1]
+    assert client.get(f"/approved/{name}").data == picture
+    assert "Take off the website" in client.get("/social").text
+    # It is not a car.
+    assert "Waiting (2)" in client.get("/").text
+    client.post("/social/2026-12-21/speeding", data={"action": "undo"}, headers=SAME_ORIGIN)
+    assert client.get("/approved/").text == ""
+    assert client.get(f"/approved/{name}").status_code == 404
+
+
+def test_only_the_finding_that_was_shown_can_be_published(client):
+    assert publish_finding(client, digest="0" * 64) == 409
+    assert publish_finding(client, slug="unknown", digest="0" * 64) == 404
+    assert client.get("/approved/").text == ""
+
+
+def test_the_website_cannot_see_the_drafts(client):
+    publish_finding(client)
+    name = re.search(r'href="(.+?)"', client.get("/approved/").text)[1]
+    visitor = {"environ_base": {"REMOTE_ADDR": WEBSITE}}
+    assert client.get(f"/approved/{name}", **visitor).status_code == 200
+    assert client.get("/social", **visitor).status_code == 403

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social posts</title>
+<style>
+{% include "review.css" %}
+</style>
+</head>
+<body>
+<nav class="pages" aria-label="Pages"><a href="{{ url_for('page') }}">Car pictures</a><a href="{{ url_for('social') }}" aria-current="page">Social posts</a></nav>
+<h1>Social posts</h1>
+<p>Each picture is made from the counts of one week. Publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
+<nav aria-label="Weeks">
+{% for monday, title in titles.items() %}<a href="{{ url_for('social', week=monday) }}"{% if monday == shown %} aria-current="page"{% endif %}>{{ title }}</a>
+{% endfor %}</nav>
+{% if week and not week.complete %}<p><strong>Only {{ week.days|length }} full days of this week are counted.</strong> The pictures that you did not publish change until the week is complete.</p>{% endif %}
+{% for post in posts %}
+<article id="{{ post.slug }}">
+<h2>{{ post.headline }}</h2>
+<div class="pictures">
+<figure><a href="{{ post.picture }}" target="_blank"><img src="{{ post.picture }}" alt="{{ post.headline }}"></a></figure>
+<div>
+<label for="text-{{ post.slug }}">Text for the post</label>
+<textarea id="text-{{ post.slug }}">{{ post.text }}
+
+{{ post.link }}</textarea>
+{% if post.published %}
+<p>Published: <a href="{{ post.link }}" target="_blank">{{ post.link }}</a></p>
+<p><a href="{{ post.picture }}" download="dement-street-{{ shown }}-{{ post.slug }}.png">Download the picture</a></p>
+{% endif %}
+<form method="post" action="{{ url_for('review_finding', monday=shown, slug=post.slug) }}">
+{% if post.published %}<button class="stop" name="action" value="undo">Take off the website</button>
+{% else %}<input type="hidden" name="digest" value="{{ post.digest }}"><button name="action" value="publish">Publish</button>{% endif %}
+</form>
+</div>
+</div>
+</article>
+{% else %}<p>Nothing here. A week needs at least 3 full days of counts.</p>
+{% endfor %}
+</body>
+</html>

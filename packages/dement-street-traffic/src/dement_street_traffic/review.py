@@ -1,4 +1,4 @@
-"""The review page: a person publishes or rejects the archived car pictures. Only for the home network.
+"""The review pages: a person publishes the archived car pictures, and posts for social media. Only for the home network.
 
 The bucket is the only state. A daily job on the camera host writes the first three objects of a car:
 
@@ -6,6 +6,10 @@ The bucket is the only state. A daily job on the camera host writes the first th
     <event_id>/event.json                                  time and speed
     <event_id>/published.jpg                               public: the car, with everything else blurred
     <event_id>/rejected                                    empty; a person rejected the car
+
+The posts are made from the counts of the public website, see findings.py. Only a published one is stored:
+
+    findings/<monday>.<slug>.<digest>.png                  public: the picture, with the words of the post in it
 """
 
 from __future__ import annotations
@@ -16,9 +20,11 @@ import logging
 import re
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
+from io import BytesIO
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 import boto3
@@ -27,7 +33,10 @@ from botocore.config import Config
 from flask import Flask, Response, abort, redirect, render_template, request, url_for
 
 from .cutout import Cutout, NoCar
+from .findings import SITE, Finding, Week, address, date_range, file_name, findings, parse_file_name, weeks
+from .poster import draw_poster, read_words
 from .sources import STREET_TIME_ZONE
+from .web import HISTORY_CACHE_SECONDS, Cached
 
 PICTURES = {"driveway.jpg": "Driveway", "driveway_ptz.jpg": "Closer lens"}
 CARS_PER_PAGE = 30
@@ -63,8 +72,20 @@ class Bucket:
         self._s3.delete_object(Bucket=self._name, Key=key)
 
 
-def create_app(bucket, cut_out: Callable[[bytes], bytes], website: str | None = None) -> Flask:
-    """cut_out makes the public version of a picture, see cutout.py. website is the address of the public website's host. It gets the published pictures and nothing else."""
+def fetch_history() -> dict:
+    # Cloudflare refuses the default user agent of Python.
+    with urlopen(Request(f"{SITE}/api/history", headers={"User-Agent": "dement-street-review"}), timeout=30) as answer:
+        return json.load(answer)
+
+
+def create_app(
+    bucket,
+    cut_out: Callable[[bytes], bytes],
+    website: str | None = None,
+    read_history: Callable[[], dict] = fetch_history,
+) -> Flask:
+    """cut_out makes the public version of a car picture, see cutout.py. website is the address of the public website's host.
+    It gets the published pictures and nothing else. read_history gives the counts for the posts."""
     app = Flask(__name__, static_folder=None)
 
     @lru_cache(maxsize=None)  # event.json never changes
@@ -76,6 +97,28 @@ def create_app(bucket, cut_out: Callable[[bytes], bytes], website: str | None = 
     @lru_cache(maxsize=200)
     def public_version(event_id: str, name: str) -> bytes:
         return cut_out(bucket.get(f"{event_id}/{name}"))
+
+    history = Cached(read_history, HISTORY_CACHE_SECONDS)
+
+    @lru_cache(maxsize=100)
+    def poster(finding: Finding, link: str) -> bytes:
+        return draw_poster(finding, link)
+
+    @lru_cache(maxsize=None)  # another content has another name
+    def words(name: str) -> dict[str, str]:
+        return read_words(BytesIO(bucket.get(f"findings/{name}")))
+
+    def published_findings() -> dict[tuple[str, str], str]:
+        """(monday, slug) -> file name."""
+        names = [key.removeprefix("findings/") for key in bucket.keys() if key.startswith("findings/")]
+        return {parsed: name for name in names if (parsed := parse_file_name(name))}
+
+    def candidate(monday: str, slug: str) -> tuple[Week, Finding]:
+        for week in weeks(history.get()):
+            for finding in findings(week):
+                if (str(week.monday), finding.slug) == (monday, slug):
+                    return week, finding
+        abort(404)
 
     def cars() -> dict[str, set[str]]:
         found = defaultdict(set)
@@ -91,7 +134,7 @@ def create_app(bucket, cut_out: Callable[[bytes], bytes], website: str | None = 
 
     @app.before_request
     def check_sender() -> None:
-        if request.remote_addr == website and request.endpoint not in ("approved", "approved_picture"):
+        if request.remote_addr == website and request.endpoint not in ("approved", "approved_picture", "approved_finding"):
             abort(403)
         # A page on another site must not be able to press the buttons through a visitor's browser.
         # Only the host is compared: Traefik ends HTTPS, so the scheme differs here.
@@ -161,7 +204,8 @@ def create_app(bucket, cut_out: Callable[[bytes], bytes], website: str | None = 
     @app.get("/approved/")
     def approved() -> str:
         published = [event_id for event_id, names in cars().items() if status(names) == "published"]
-        return "\n".join(f'<a href="{event_id}.jpg">{event_id}.jpg</a>' for event_id in sorted(published))
+        names = sorted(f"{event_id}.jpg" for event_id in published) + sorted(published_findings().values())
+        return "\n".join(f'<a href="{name}">{name}</a>' for name in names)
 
     @app.get("/approved/<event_id>.jpg")
     def approved_picture(event_id: str) -> Response:
@@ -169,12 +213,80 @@ def create_app(bucket, cut_out: Callable[[bytes], bytes], website: str | None = 
             abort(404)
         return Response(bucket.get(f"{event_id}/published.jpg"), mimetype="image/jpeg")
 
+    @app.get("/approved/<name>.png")
+    def approved_finding(name: str) -> Response:
+        if f"{name}.png" not in published_findings().values():
+            abort(404)
+        return Response(bucket.get(f"findings/{name}.png"), mimetype="image/png")
+
+    @app.get("/social")
+    def social() -> str:
+        published = published_findings()
+        by_monday = {str(week.monday): week for week in weeks(history.get())}
+        mondays = sorted({*by_monday, *(monday for monday, _ in published)}, reverse=True)
+        shown = request.args.get("week", mondays[0] if mondays else None)
+        if shown is not None and shown not in mondays:
+            abort(404)
+
+        posts = []
+        for (monday, slug), name in sorted(published.items()):
+            if monday == shown:
+                picture = url_for("approved_finding", name=name.removesuffix(".png"))
+                posts.append({"slug": slug, "published": name, "picture": picture, **words(name)})
+        for finding in findings(by_monday[shown]) if shown in by_monday else ():
+            if (shown, finding.slug) not in published:
+                picture = url_for("draft", monday=shown, slug=finding.slug, digest=finding.digest)
+                posts.append({"slug": finding.slug, "picture": picture, "headline": finding.headline, "text": finding.text, "digest": finding.digest})
+        for post in posts:
+            post["link"] = address(shown, post["slug"])
+
+        def title(monday: str) -> str:
+            first = date.fromisoformat(monday)
+            return date_range(first, first + timedelta(days=6))
+
+        return render_template(
+            "social.html",
+            shown=shown,
+            week=by_monday.get(shown),
+            titles={monday: title(monday) for monday in mondays},
+            posts=posts,
+        )
+
+    @app.get("/social/<monday>/<slug>/<digest>.png")
+    def draft(monday: str, slug: str, digest: str) -> Response:
+        """Exactly what "publish" makes public."""
+        _, finding = candidate(monday, slug)
+        if finding.digest != digest:
+            abort(404)
+        return Response(poster(finding, address(monday, slug)), mimetype="image/png")
+
+    @app.post("/social/<monday>/<slug>")
+    def review_finding(monday: str, slug: str) -> Response:
+        action = request.form["action"]
+        old = published_findings().get((monday, slug))
+        if action == "publish":
+            week, finding = candidate(monday, slug)
+            if finding.digest != request.form["digest"]:
+                abort(409, "The numbers changed after you opened the page. Go back, load the page again and check the picture.")
+            name = file_name(week, finding)
+            bucket.put(f"findings/{name}", poster(finding, address(monday, slug)))
+            if old not in (None, name):
+                bucket.delete(f"findings/{old}")
+        elif action == "undo":
+            if old is None:
+                abort(404)
+            bucket.delete(f"findings/{old}")
+        else:
+            abort(400)
+        log.info("%s/%s: %s", monday, slug, action)
+        return redirect(url_for("social", week=monday, _anchor=slug), code=303)
+
     return app
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="dement-street-review", description="Review the archived car pictures. Only for the home network."
+        prog="dement-street-review", description="Review the archived car pictures and the posts for social media. Only for the home network."
     )
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on (default: %(default)s)")
     parser.add_argument("--port", type=int, default=8097, help="port to listen on (default: %(default)s)")

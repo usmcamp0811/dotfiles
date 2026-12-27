@@ -2,7 +2,10 @@ import re
 from html.parser import HTMLParser
 
 import pytest
+from test_findings import CHRISTMAS
 
+from dement_street_traffic.findings import file_name, findings, weeks
+from dement_street_traffic.poster import draw_poster
 from dement_street_traffic.sources import Sample
 from dement_street_traffic.web import create_app
 
@@ -174,3 +177,23 @@ def test_history_is_cached_until_the_date_changes(monkeypatch):
 @pytest.mark.parametrize("path", ["/api/today", "/api/history"])
 def test_a_failed_query_is_an_error_not_empty_data(path):
     assert create_app(BrokenSource()).test_client().get(path).status_code == 500
+
+
+def test_a_published_finding_has_its_own_page(tmp_path):
+    client = create_app(BrokenSource(), tmp_path).test_client()  # it does not need the database
+    path = "/findings/2026-12-21/speeding"
+    assert client.get(path).status_code == client.get(f"{path}.png").status_code == 404
+    assert "Nothing is published yet" in client.get("/findings").text
+
+    (week,) = weeks(CHRISTMAS)
+    found = next(found for found in findings(week) if found.slug == "speeding")
+    picture = draw_poster(found, f"https://dementstreet.com{path}")
+    (tmp_path / file_name(week, found)).write_bytes(picture)
+    page = WithoutScript(client.get(path).text)
+    assert page.headings == [found.headline]
+    assert page.meta["og:url"] == f"https://dementstreet.com{path}"
+    assert page.meta["og:image"] == f"https://dementstreet.com{path}.png"
+    assert page.meta["og:description"] == found.text
+    answer = client.get(f"{path}.png")
+    assert answer.data == picture and answer.headers["Cache-Control"] == "no-store"
+    assert f'href="{path}"' in client.get("/findings").text
