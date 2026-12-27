@@ -296,7 +296,12 @@ stripe:(a,b)=>dome(a)+`<path d="M-13-165h28l2 5h-32z" fill="${b}"/>`+cuff(a)+pom
 slouch:(a,b)=>`<path d="M-15-154q-13-5-10-14 7-13 26-9 13 4 16 23z" fill="${a}"/>`+cuff(b),
 flaps:(a,b)=>`<path d="M-17-153h13l-4 17h-5z" fill="${a}"/>`+dome(a)+cuff(b)+pom(b),
 santa:()=>'<path d="M-15-154q0-21 17-23 11 3 15 23z" fill="#d9402a"/><path d="M4-177q-23-4-30 15l6 3q7-10 20-9z" fill="#b8321f"/><rect x="-18" y="-159" width="38" height="9" rx="4.5" fill="#fff"/><circle cx="-24" cy="-159" r="5.5" fill="#fff"/>'};
-function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat);
+// groceries: Star Market is up the street to the left, so only people walking left to right carry bags, about one walker in three of those
+const newLoad=()=>({kind:any(['paper','paper','tote']),color:any(['#17a2a8','#3f8a4c','#d9402a','#f2b632']),two:Math.random()<.35});
+const hand=ph=>{const a=.45*Math.sin(ph),b=a+.35;return[19*Math.sin(a)+18*Math.sin(b),19*Math.cos(a)+18*Math.cos(b)-114]};
+const bag=([x,y],l,ph)=>`<g transform="translate(${pt(x,y)}) rotate(${(5*Math.sin(ph)).toFixed(1)})">`+(l.kind=='paper'?'<path d="M4 9l7-20q4-1 4 3L10 11z" fill="#e0a860"/><path d="M-9 10q-5-11 0-15 2 3 3 6 1-7 5-9 3 5 0 18z" fill="#4f9a45"/><path d="M-11 7h23v27h-23z" fill="#c79a63"/><path d="M6 7h6v27h-6z" fill="#1d1c22" opacity=".14"/>'
+ :line('M-7 10Q0 -9 7 10',l.color,3)+`<path d="M-7 9q2-8 8-5 5-4 7 5z" fill="#d9402a"/><path d="M-12 8h24l-2 25h-20z" fill="${l.color}"/><path d="M-12 8h24l-.4 5h-23.2z" fill="#1d1c22" opacity=".16"/>`)+'</g>';
+function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat),load=t=='walker'&&p.d>0&&(p.load??=Math.random()<.33&&newLoad());
  if(rain&&t=='walker')s=s.slice(0,s.lastIndexOf('<path d="M0 -114L'));
  if(cold||cap||rain&&sport){
   for(const k of SKIN[t])s=s.replaceAll(`stroke="${k}" stroke-width="8"`,`stroke="${coat}" stroke-width="11"`);
@@ -308,8 +313,12 @@ function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.ki
  else if(hat.santa&&t!='bike')s+=HAT.santa();
  if(rain&&SHADE[t])s+=brolly(SHADE[t])+line('M0 -113L10 -92L20 -108',cold||cap?coat:SKIN[t].at(-1),cold||cap?11:8);
  if(wx.kind=='clear'&&wx.feels>=80&&$('hero').classList.contains('day')&&t!='bike')s+='<path d="M4-151h13v7h-10z" fill="#1d1c22"/><path d="M-13-150h18" stroke="#1d1c22" stroke-width="2"/>';
+ // in the rain one bag hangs from the arm that holds the umbrella
+ if(load)s=(load.two&&!rain?bag(hand(p.ph),load,p.ph):'')+s+bag(rain?[9,-93]:hand(p.ph+Math.PI),load,p.ph);
  return s}
 for(const t in FOLK){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
+// type groceries on the page to send someone home from the store
+let typed3='';addEventListener('keydown',e=>{typed3=(typed3+e.key).slice(-9).toLowerCase();if(typed3=='groceries'){typed3='';addFolk(0,'walker',1);folk.at(-1).load=newLoad()}});
 setScene=o=>{Object.assign(wx,o);dressScene();sky()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&moving)rollOn()}).observe($('scene'));draw();}
 

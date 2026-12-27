@@ -9,6 +9,7 @@ The street by day and on a cold night. On the phone it moves:
 
 - People, dogs, bicycles and cars go past. The sky and the clothes follow the weather: umbrellas in the rain, and hats and
   scarves in the cold. Around Christmas, some people wear a Santa hat.
+- Some people carry groceries home from Star Market. The store is to the left, so only people who walk to the right have bags.
 - The sun and the moon are where they really are over Huntsville, with the real sunset and the real phase of the moon.
 - The International Space Station crosses the sky while people in Huntsville can see it.
 
