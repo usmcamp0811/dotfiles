@@ -164,9 +164,9 @@ function sky(){const t=show?show.t:shown>=0?Date.parse(F.daily.time[shown]+'T18:
  const sx=720-half+2*half*(.1+.8*h.sun.u),sy=rise(h.sun.u),low=clamp(1-Math.abs(alt)/9);
  $('sun').setAttribute('cx',sx);$('sun').setAttribute('cy',sy);$('sun').setAttribute('fill',mix('#fff3b8','#ffd27a',clamp(1-alt/12)));$('sun').style.display=dull||alt<-8?'none':'';
  $('halo').setAttribute('cx',sx);$('halo').setAttribute('cy',Math.min(sy,270));$('halo').setAttribute('opacity',(dull?low*.25:low*.8).toFixed(2));
- // the moon keeps to the right, so it never sits behind the headline
+ // the moon keeps to the right, so it never sits behind the text; on a wide screen it rises from behind the five days
  const m=h.moon,mu=show?.moon?.5:m.u,seen=(m.up||show?.moon)&&!dull&&alt<-2;$('moon').style.display=seen?'':'none';
- if(seen){$('moon').setAttribute('transform',`translate(${(720+half*(.06+.72*mu)).toFixed(1)} ${rise(mu,wide?.1:1).toFixed(1)})`);$('moon').setAttribute('opacity',clamp((-2-alt)/4).toFixed(2));
+ if(seen){$('moon').setAttribute('transform',`translate(${(720+half*(wide?.3+.55*mu:.06+.72*mu)).toFixed(1)} ${rise(mu,wide?.1:1).toFixed(1)})`);$('moon').setAttribute('opacity',clamp((-2-alt)/4).toFixed(2));
   $('moon').innerHTML=`<circle r="40" fill="${mix(c1,'#ffffff',.1)}"/>${litMoon(h.D,40)}${h.lit>.55?`<g fill="#1d1c22" opacity=".09" transform="scale(${h.D>180?-1:1} 1)"><circle cx="14" cy="-13" r="8"/><circle cx="20" cy="10" r="5"/><circle cx="6" cy="17" r="6"/></g>`:''}`}
  $('stars').setAttribute('opacity',(dull?0:clamp((-5-alt)/6)*(kind=='cloudy'?.6:1)).toFixed(2));
  let say='';if(alt<-4&&(shown<0||show)&&(F||show)){const n=moonName(h.D,h.lit),pc=Math.round(h.lit*100);if(show?.moon||m.up&&!dull)say=`${n}, ${pc}% lit`;else if(m.up)say=`${n}, hidden by the clouds`;else{let r=t;while(!heavens(r).moon.up&&r<t+9e7)r+=3e5;say=`${n} rises at ${new Date(r).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})}`}}
@@ -205,7 +205,7 @@ const edge=()=>{const b=$('scene').getBoundingClientRect(),w=b.width/Math.max(b.
 const rates=()=>({every:24,mix:[['bike',5],['dog',5],['stroller',3],['runner',3],['walker',9]]});
 function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));return(m.find(q=>(k-=q[1])<0)||m[4])[0]}
 function addFolk(x,who,dir){let t=who||(x?'dog':pick());if(folk.some(p=>p.t==t))t='walker';const[a,b]=edge(),d=dir||(x||Math.random()<.5?1:-1),g=document.createElementNS('http://www.w3.org/2000/svg','g');folk.push({t,d,c:['#d9402a','#f4f1ea','#f2b632','#5b8f6a'][Math.random()*4|0],x:x||(d>0?a-120:b+120),ph:Math.random()*6,g})}
-function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';folk.sort((a,b)=>b.d-a.d?a.d-b.d:0);for(const p of folk){const k=p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
+function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';folk.sort((a,b)=>b.d-a.d?a.d-b.d:0);for(const p of folk){const k=p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c,p);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
   const X=p.x,Y=p.d>0?538:524;$('bonk').innerHTML=f<.8?`<g transform="translate(${p.hit-30} ${Y-205}) rotate(-8)"><path d="M0-48l16 22 32-16-8 28 40 6-32 18 18 26-36-6-4 28-26-20-26 20-4-28-36 6 18-26-32-18 40-6-8-28 32 16z" fill="#ffd13b" stroke="#1d1c22" stroke-width="4"/><text y="13" text-anchor="middle" fill="#1d1c22" style="font:900 26px Overpass,sans-serif">BONK!</text></g>`:f>.9&&f<2.4?[0,1,2].map(i=>{const q=f*6+i*2.1;return`<path transform="translate(${X-p.d*68+26*Math.cos(q)} ${Y-46+9*Math.sin(q)})" d="M0-9l2.6 6 6.4.5-5 4.300 1.600 6.200L0 4.600-5.600 8l1.600-6.200-5-4.300 6.400-.5z" fill="#ffd13b"/>`}).join(''):''}
  p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.d>0?538:524}) scale(${k*p.d} ${k}) ${lie}`);$('people').append(p.g)}
  drift();$('auto').style.display=car.on?'':'none';const s=1+car.y*.0009;$('auto').setAttribute('transform',`translate(${car.x} ${540+car.y}) scale(${s*(car.d||1)} ${s}) translate(-600 -540)`);
@@ -260,19 +260,30 @@ function drift(){const t=performance.now()/1000,k=wx.kind,slant=Math.min(.5,wx.w
 const SKIN={walker:['#a9714b','#c98d68'],dog:['#8a5439'],stroller:['#e0ac86'],runner:['#5f3826','#6b402c'],bike:['#c98d68']};
 const COAT={walker:'#2b3a67',dog:'#a8452f',stroller:'#7a4aa8',runner:'#e0641f',bike:'#3f8a4c'},SHADE={walker:'#d9402a',dog:'#ffd13b',stroller:'#17a2a8'};
 const brolly=c=>line('M20 -106V-216','#1d1c22',4)+`<path d="M-46-172Q-40-222 20-224Q80-222 86-172q-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0z" fill="${c}"/><path d="M20-224Q-4-208-2-172q11-9 22 0 11-9 22 0Q44-208 20-224z" fill="#1d1c22" opacity=".16"/>`;
-function dress(t,s,c){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike';
+// hats: everyone gets their own style and colors. In the week before and after Christmas about one person in five wears a Santa hat, cold or not.
+const HUES=['#17a2a8','#2b3a67','#f2b632','#7a4aa8','#3f8a4c','#e0641f','#d9402a','#8a8794','#c2477f'],any=a=>a[Math.random()*a.length|0];
+const santaTime=()=>{const[m,d]=new Date().toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'numeric',day:'numeric'}).split('/').map(Number);return m==12&&d>=18||m==1&&d==1};
+const newHat=coat=>{const a=any(HUES.filter(h=>h!=coat)),b=any([...HUES,'#f4f1ea'].filter(h=>h!=a&&!(a=='#d9402a'&&h=='#f4f1ea')));return{santa:santaTime()&&Math.random()<.2,style:any(['pom','plain','stripe','slouch','flaps']),a,b,scarf:any(HUES.filter(h=>h!=coat))}};
+const dome=c=>`<path d="M-15-155q0-19 16-19t16 19z" fill="${c}"/>`,cuff=c=>`<path d="M-17-158h36v7h-36z" fill="${c}"/>`,pom=c=>`<circle cx="1" cy="-176" r="5" fill="${c}"/>`;
+const HAT={pom:(a,b)=>dome(a)+cuff(b)+pom(b),plain:a=>dome(a)+cuff(a)+'<path d="M-17-158h36v7h-36z" fill="#1d1c22" opacity=".2"/>',
+stripe:(a,b)=>dome(a)+`<path d="M-13-165h28l2 5h-32z" fill="${b}"/>`+cuff(a)+pom(b),
+slouch:(a,b)=>`<path d="M-15-154q-13-5-10-14 7-13 26-9 13 4 16 23z" fill="${a}"/>`+cuff(b),
+flaps:(a,b)=>`<path d="M-17-153h13l-4 17h-5z" fill="${a}"/>`+dome(a)+cuff(b)+pom(b),
+santa:()=>'<path d="M-15-154q0-21 17-23 11 3 15 23z" fill="#d9402a"/><path d="M4-177q-23-4-30 15l6 3q7-10 20-9z" fill="#b8321f"/><rect x="-18" y="-159" width="38" height="9" rx="4.5" fill="#fff"/><circle cx="-24" cy="-159" r="5.5" fill="#fff"/>'};
+function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat);
  if(rain&&t=='walker')s=s.slice(0,s.lastIndexOf('<path d="M0 -114L'));
  if(cold||cap||rain&&sport){
   for(const k of SKIN[t])s=s.replaceAll(`stroke="${k}" stroke-width="8"`,`stroke="${coat}" stroke-width="11"`);
   s=t=='bike'?s.replace(/(<path d="M-32-88[^"]*" fill=")[^"]*/,`$1${coat}`):s.replace(/<path d="M-18-118q18-12 34 0l4 56h-41z" fill="[^"]*"\/>/,`<path d="M-19-119q19-13 36 0l${sport?'4 60h-43':'8 82h-51'}z" fill="${coat}"/>`)}
- if(cap){const x=t=='bike'?18:0;s+=line(`M${x-9} -129h18`,'#f2b632',9)+line(`M${x-9} -127Q${x-24} -126 ${x-34} ${-122+4*Math.sin(performance.now()/160)}`,'#f2b632',7);
-  if(t!='bike')s+='<path d="M-15-155q0-19 16-19t16 19z" fill="#d9402a"/><path d="M-17-158h36v7h-36z" fill="#f4f1ea"/><circle cx="1" cy="-176" r="5" fill="#f4f1ea"/>';
+ if(cap){const x=t=='bike'?18:0;s+=line(`M${x-9} -129h18`,hat.scarf,9)+line(`M${x-9} -127Q${x-24} -126 ${x-34} ${-122+4*Math.sin(performance.now()/160)}`,hat.scarf,7);
+  if(t!='bike')s+=HAT[hat.santa?'santa':hat.style](hat.a,hat.b);
   if(t=='dog')s+='<path d="M53-41h25l-2 23q-12 4-22 0z" fill="#17a2a8"/>'}
  else if(rain&&t=='runner')s+=`<path d="M-17-128q-6-36 18-36 14 0 16 14-14-4-17 8-1 10 2 14z" fill="${coat}"/>`;
+ else if(hat.santa&&t!='bike')s+=HAT.santa();
  if(rain&&SHADE[t])s+=brolly(SHADE[t])+line('M0 -113L10 -92L20 -108',cold||cap?coat:SKIN[t].at(-1),cold||cap?11:8);
  if(wx.kind=='clear'&&wx.feels>=80&&$('hero').classList.contains('day')&&t!='bike')s+='<path d="M4-151h13v7h-10z" fill="#1d1c22"/><path d="M-13-150h18" stroke="#1d1c22" stroke-width="2"/>';
  return s}
-for(const t in FOLK){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c)=>dress(t,plain(ph,c),c)}
+for(const t in FOLK){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
 setScene=o=>{Object.assign(wx,o);dressScene();sky()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&moving)rollOn()}).observe($('scene'));draw();}
 
