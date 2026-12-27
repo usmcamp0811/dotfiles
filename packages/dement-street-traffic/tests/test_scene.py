@@ -8,6 +8,7 @@ def test_the_choices_are_put_in_the_page():
     page = scene_page(Scene("rain", "night", 7, "2026-12-21"))
     assert "TRY['rain']" in page and "time='night'" in page and "SEED=7;" in page and "2026-12-21T18:00Z" in page
     assert "getWeather();setInterval" not in page and "googleapis" not in page
+    assert page.index("fetch=()=>") < page.index("fetch(")  # the network is off before the page can use it
 
 
 def test_all_weather_names_are_in_the_drawing():

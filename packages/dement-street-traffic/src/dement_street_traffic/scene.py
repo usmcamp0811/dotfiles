@@ -17,6 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 SIZE = 1200
+AT_THE_SAME_TIME = 3  # the review page asks for about seven pictures at once; Frigate needs the processor too
 
 # Names of TRY in site/index.html -> label on the review page.
 WEATHER = {
@@ -59,11 +60,12 @@ STYLE = """<style>.hero{height:1200px}.hero .in,.bar{display:none}
 #moon{transform:translate(1010px,115px)}</style>
 """
 
-# Before the scripts of the page: a fixed clock, and random numbers that can be repeated.
+# Before the scripts of the page: a fixed clock, no network, and random numbers that can be repeated.
 CLOCK = """<script>
 let NOW=Date.parse('DATE_T18:00Z'),SEED=PEOPLE_; // noon in Huntsville, 1 PM in summer
 Date=class extends Date{constructor(...a){a.length?super(...a):super(NOW)}static now(){return NOW}};
 performance.now=()=>3000;
+fetch=()=>new Promise(()=>{}); // no answers from the internet: Chromium waits seconds for them, and the picture does not use them
 Math.random=()=>(SEED=SEED*48271%2147483647)/2147483647;for(let i=0;i<20;i++)Math.random();
 </script>
 """
@@ -105,14 +107,16 @@ def scene_page(scene: Scene) -> str:
 
 
 class Camera:
-    """Takes the pictures, one at a time: each one starts Chromium for a few seconds."""
+    """Takes the pictures. Each one starts Chromium for a second or two."""
 
     def __init__(self, chromium: str) -> None:
         self._chromium = chromium
-        self._lock = threading.Lock()
+        # Kept between pictures: without its list of fonts, Chromium needs seconds more to start.
+        self._home = tempfile.TemporaryDirectory(prefix="scene-home-")
+        self._places = threading.BoundedSemaphore(AT_THE_SAME_TIME)
 
     def __call__(self, scene: Scene) -> Image.Image:
-        with self._lock, tempfile.TemporaryDirectory(prefix="scene-") as directory:
+        with self._places, tempfile.TemporaryDirectory(prefix="scene-") as directory:
             page, picture = Path(directory, "street.html"), Path(directory, "street.png")
             page.write_text(scene_page(scene), encoding="utf-8")
             command = [
@@ -128,7 +132,7 @@ class Camera:
                 f"--screenshot={picture}",
                 page.as_uri(),
             ]
-            done = subprocess.run(command, env={"HOME": directory}, capture_output=True, text=True, timeout=60)
+            done = subprocess.run(command, env={"HOME": self._home.name}, capture_output=True, text=True, timeout=60)
             if done.returncode or not picture.exists():
                 raise RuntimeError(f"Chromium made no picture: {done.stderr[-2000:]}")
             return Image.open(BytesIO(picture.read_bytes())).convert("RGB").crop((0, 0, SIZE, SIZE))
