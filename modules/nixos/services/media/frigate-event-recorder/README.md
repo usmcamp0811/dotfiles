@@ -105,11 +105,13 @@ All under `fmf.services.media.frigate-event-recorder`.
 | `cameras.<id>.leftToRight` | `"left_to_right"` | Direction name for left-to-right movement in the picture |
 | `cameras.<id>.companionOf` | `null` | Camera that this one is a second view of; see [Companion cameras](#companion-cameras) |
 | `timeZone` | `time.timeZone`, else `UTC` | Default time zone of the database: where a day starts in the reporting views |
+| `weather.enable` | `false` | Store the hourly weather too; see [Weather](#weather) |
+| `weather.latitude`, `weather.longitude` | required with `weather.enable` | Place of the cameras, as text, for example `"52.52"` |
 | `kvVersion`, `vault-address`, `role-id`, `secret-id` | the host's vault-agent settings | Sidecar login |
 
 ## Data
 
-Two schemas in the `frigate_events` database:
+Two schemas in the `frigate_events` database, and a third with [`weather.enable`](#weather):
 
 - **`frigate.tracked_objects`**: one row per Frigate event id, written only by the recorder. It
   contains license plates: query it yourself, but never publish from it.
@@ -127,6 +129,31 @@ Each column is described in the database (`\d+ frigate.tracked_objects` in psql)
 - **Snapshots** stay in Frigate. `event_id` opens them at `<frigate>/api/events/<event_id>/snapshot.jpg`
   for as long as Frigate retains the event. Frigate saves them only with `snapshots.enabled = true` (off by default).
 - Frigate does not publish objects it still considers false positives; they are not recorded.
+
+### Weather
+
+With `weather.enable`, `frigate-event-weather` stores one row per hour in `weather.hourly`, every day at 04:10: temperature and
+what it feels like (Fahrenheit), rain and melted snow (inches), cloud cover, wind (mph) and the WMO weather code. Use it to
+see how the weather changes what the cameras count.
+
+```nix
+fmf.services.media.frigate-event-recorder.weather = {
+  enable = true;
+  latitude = "52.52";
+  longitude = "13.41";
+};
+```
+
+The data comes from [Open-Meteo](https://open-meteo.com), free for non-commercial use, without a key. Weather models calculate it;
+it is not measured at the camera. Each run (`store-weather.sh`) asks for the last 92 days and replaces those hours. So the first
+run fills in the past, and a missed run repairs itself. To run it now:
+
+```bash
+sudo systemctl start frigate-event-weather
+journalctl -u frigate-event-weather -n 5 --no-pager   # ends with "... hours of weather stored, ... to ..."
+```
+
+`curl` errors in the journal mean that Open-Meteo or the internet connection is down.
 
 ### Companion cameras
 

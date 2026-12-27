@@ -70,6 +70,20 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       };
     })) {} "Direction names and role per Frigate camera (attribute name = camera ID). Cameras not listed use right_to_left and left_to_right.";
 
+    weather = {
+      enable = mkEnableOption "storing the hourly weather in the same database every day, in weather.hourly, to compare it with the recorded objects";
+      latitude = mkOption {
+        type = str;
+        example = "52.52";
+        description = "Latitude of the cameras, in degrees. It is sent to open-meteo.com: two decimals are enough.";
+      };
+      longitude = mkOption {
+        type = str;
+        example = "13.41";
+        description = "Longitude of the cameras, in degrees.";
+      };
+    };
+
     kvVersion = mkOpt (enum ["v1" "v2"]) "v2" "Vault KV version.";
     role-id = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.role-id or "/var/lib/vault/frigate-event-recorder/role-id") "Absolute path to the Vault AppRole role-id file.";
     secret-id = mkOpt str (config.fmf.services.identity.vault-agent.settings.vault.secret-id or "/var/lib/vault/frigate-event-recorder/secret-id") "Absolute path to the Vault AppRole secret-id file.";
@@ -128,6 +142,34 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         PrivateUsers = false;
       };
     };
+
+    systemd.services.frigate-event-weather = mkIf cfg.weather.enable {
+      description = "Store the hourly weather next to the recorded Frigate objects";
+      after = ["network-online.target" "postgresql.target"];
+      wants = ["network-online.target"];
+      requires = ["postgresql.target"];
+      startAt = "04:10";
+      environment = {
+        LATITUDE = cfg.weather.latitude;
+        LONGITUDE = cfg.weather.longitude;
+        PGHOST = cfg.databaseSocketDir;
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = getExe (pkgs.writeShellApplication {
+          name = "frigate-event-weather";
+          runtimeInputs = [pkgs.coreutils pkgs.curl pkgs.jq config.services.postgresql.package];
+          text = readFile ./store-weather.sh;
+        });
+        User = user;
+        Group = user;
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectHome = true;
+        ProtectSystem = "strict";
+      };
+    };
+    systemd.timers.frigate-event-weather = mkIf cfg.weather.enable {timerConfig.Persistent = true;};
 
     fmf.services.identity.vault-agent = {
       enable = true;
