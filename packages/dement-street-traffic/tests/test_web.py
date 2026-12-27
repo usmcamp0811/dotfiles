@@ -133,7 +133,7 @@ def test_the_wallpaper_has_the_street_without_the_forecast():
 
 def test_both_pages_calculate_the_same_sky():
     client = create_app(BrokenSource()).test_client()
-    block = re.compile(r"// where the sun and moon really are.*?^\$\('heaven'\)[^\n]*", re.S | re.M)
+    block = re.compile(r"// where the sun and moon really are.*?^window\.iss=[^\n]*\n[^\n]*", re.S | re.M)
     traffic, weather = (block.search(client.get(path).text) for path in ("/", "/weather"))
     assert traffic and weather and traffic[0] == weather[0]
 

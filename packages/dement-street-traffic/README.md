@@ -26,6 +26,9 @@ Weather Service, and radar from Windy or the National Weather Service. This serv
 Both pages calculate where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
 `moon` on either page to see a preview.
 
+They also show the International Space Station while people in Huntsville can see it. The browser gets its orbit from
+[wheretheiss.at](https://wheretheiss.at/) and calculates the rest. Type `iss` on either page to see the next pass.
+
 ## The wallpaper page
 
 `site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../dement-street-wallpaper/README.md),

@@ -154,7 +154,32 @@ function skyColors(kind,alt){const g=DULL[kind];if(g){const k=alt<-3?clamp((alt+
  let i=1;while(i<CLEAR.length-1&&alt>CLEAR[i][0])i++;const[p,q]=[CLEAR[i-1],CLEAR[i]],k=clamp((alt-p[0])/(q[0]-p[0]));return[mix(p[1],q[1],k),mix(p[2],q[2],k)]}
 // a few stars only: the city lights drown out the rest
 const STARS=(()=>{let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;return[0,1,2].map(()=>Array.from({length:14},()=>`<circle cx="${(r()*1440).toFixed(0)}" cy="${(r()*860-660).toFixed(0)}" r="${(1.7+r()*r()*2).toFixed(1)}"/>`).join(''))})();
-$('heaven').innerHTML=`<defs><radialGradient id="glow"><stop stop-color="#ffb36b"/><stop offset="1" stop-color="#ff8f4a" stop-opacity="0"/></radialGradient></defs><g id="stars" fill="#fff6dc">${STARS.map(q=>`<g>${q}</g>`).join('')}</g><circle id="halo" r="430" fill="url(#glow)"/><circle id="sun" r="62"/><g id="moon"></g>`;
+$('heaven').innerHTML=`<defs><radialGradient id="glow"><stop stop-color="#ffb36b"/><stop offset="1" stop-color="#ff8f4a" stop-opacity="0"/></radialGradient></defs><g id="stars" fill="#fff6dc">${STARS.map(q=>`<g>${q}</g>`).join('')}</g><circle id="halo" r="430" fill="url(#glow)"/><circle id="sun" r="62"/><g id="moon"></g><g id="iss" fill="#fffbe8" style="display:none"><title>The International Space Station</title><circle r="16" opacity="0"/><circle r="8" opacity=".22"/><circle r="3.4"/></g>`;
+// the space station, only while it can really be seen from Huntsville: up, lit by the sun, and the sky here dark and not overcast.
+// Its orbit comes from wheretheiss.at, at most twice a day for each visitor. Good to about a degree for some days.
+let orbit=null,view=null;
+function readOrbit(a,b){const day=+a.slice(20,32),n=+b.slice(52,63)*2*Math.PI/86400,q=(i,j)=>+b.slice(i,j)*RAD,inc=q(8,16),e=+('.'+b.slice(26,33)),J=1.5*.001082616*6378.135**2,C=(3*Math.cos(inc)**2-1)/2;
+ const a1=(398600.8/n**2)**(1/3),d=J*C/a1**2,sma=a1*(1-d/3),k=J/sma**2/(1-e*e)**2*n;if(!(sma>6600&&sma<7000&&day>0))throw Error('orbit');
+ return{t0:Date.UTC(2000+ +a.slice(18,20),0,1)+(day-1)*864e5,n,sma,e,inc,M:q(43,51),w:q(34,42),O:q(17,25),dn:+a.slice(33,43)*2*Math.PI/86400**2,dO:-k*Math.cos(inc),dw:k*(2-2.5*Math.sin(inc)**2)}}
+// el: degrees above the horizon, az: compass direction, lit: 0 in the earth's shadow, 1 in sunlight
+function station(t){const o=orbit,s=(t-o.t0)/1e3,M=o.M+(o.n+o.dn*s)*s,w=o.w+o.dw*s,O=o.O+o.dO*s,v=M+2*o.e*Math.sin(M)+1.25*o.e**2*Math.sin(2*M),r=o.sma*(1-o.e*Math.cos(M)),u=v+w;
+ const x=r*(Math.cos(O)*Math.cos(u)-Math.sin(O)*Math.sin(u)*Math.cos(o.inc)),y=r*(Math.sin(O)*Math.cos(u)+Math.cos(O)*Math.sin(u)*Math.cos(o.inc)),z=r*Math.sin(u)*Math.sin(o.inc);
+ const d=t/864e5-10957.5,T=280.46062+360.98564737*d+LON,A=6378.137/Math.sqrt(1-.00669438*sin(LAT)**2),dx=x-A*cos(LAT)*cos(T),dy=y-A*cos(LAT)*sin(T),dz=z-A*.99330562*sin(LAT);
+ const E=-sin(T)*dx+cos(T)*dy,N=-sin(LAT)*(cos(T)*dx+sin(T)*dy)+cos(LAT)*dz,U=cos(LAT)*(cos(T)*dx+sin(T)*dy)+sin(LAT)*dz;
+ const g=357.529+.98560028*d,S=280.459+.98564736*d+1.915*sin(g)+.02*sin(2*g),k=x*cos(S)+y*sin(S)*cos(23.439)+z*sin(S)*sin(23.439);
+ return{el:Math.atan2(U,Math.hypot(E,N))/RAD,az:(Math.atan2(E,N)/RAD+360)%360,lit:k>0?1:clamp((Math.sqrt(r*r-k*k)-6378)/60)}}
+const inView=(t,q=station(t))=>q.el>10&&q.lit>0&&heavens(t).sun.alt<-5;
+// the next pass that can be seen, within 10 days; null if there is none
+function nextPass(from){if(!orbit)return null;for(let t=from;t<from+864e6;t+=2e4)if(inView(t)){let a=t,b=t,top=station(t);while(inView(a-2e3))a-=2e3;while(inView(b+2e3)){b+=2e3;const q=station(b);if(q.el>top.el)top=q}if(b-a>6e4)return{a,b,top};t=b}return null}
+function paintStation(t,dull){const g=$('iss'),q=orbit&&!dull?station(t):null,on=q&&inView(t,q);g.style.display=on?'':'none';if(!on)return;
+ g.setAttribute('transform',`translate(${(720-view.half*.94*sin(q.az)*cos(q.el)).toFixed(1)} ${(230+(view.top-230)*sin(q.el)**.7).toFixed(1)})`);g.setAttribute('opacity',(clamp((q.el-10)/4)*q.lit).toFixed(2))}
+async function getOrbit(){let c;try{c=JSON.parse(localStorage.iss)}catch{c=getOrbit.last}
+ if(!(Date.now()-c?.at<432e5))try{const r=await fetch('https://api.wheretheiss.at/v1/satellites/25544/tles');if(!r.ok)throw Error(r.status);const{line1,line2}=await r.json();readOrbit(line1,line2);c={at:Date.now(),line1,line2};getOrbit.last=c;localStorage.iss=JSON.stringify(c)}catch{}
+ try{orbit=Date.now()-c.at<4e8?readOrbit(c.line1,c.line2):null}catch{orbit=null}if(view)sky()}
+getOrbit();setInterval(getOrbit,36e5);
+// type iss on the page to watch the next pass in 15 seconds, or run iss() in the console to see when it is
+window.iss=()=>{const p=nextPass(Date.now());if(!p)return orbit?'No visible pass in the next 10 days.':'The orbit has not loaded.';const f=o=>new Date(p.a).toLocaleString('en-US',{timeZone:'America/Chicago',...o});
+ return`Next visible pass: ${f({weekday:'long',month:'long',day:'numeric'})} at ${f({hour:'numeric',minute:'2-digit'})} Huntsville time, for ${Math.max(1,Math.round((p.b-p.a)/6e4))} min, up to ${Math.round(p.top.el)} degrees high in the ${['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(p.top.az/45)%8]}.`};
 let show=null; // a preview being played: sunrise, sunset or the month's moons
 function sky(){const t=show?show.t:shown>=0?Date.parse(F.daily.time[shown]+'T18:00Z'):Date.now(),h=heavens(t),alt=h.sun.alt,kind=$('hero').dataset.wx,dull=kind in DULL,[c1,c2]=skyColors(kind,alt);
  const H=$('hero'),L=lum(mix(c1,c2,.35)),dark=L<.175;H.style.setProperty('--sky',c1);H.style.setProperty('--sky2',c2);H.classList.toggle('day',!dark);H.classList.toggle('night',dark);
@@ -169,15 +194,16 @@ function sky(){const t=show?show.t:shown>=0?Date.parse(F.daily.time[shown]+'T18:
  if(seen){$('moon').setAttribute('transform',`translate(${(720+half*(wide?.3+.55*mu:.06+.72*mu)).toFixed(1)} ${rise(mu,wide?.1:1).toFixed(1)})`);$('moon').setAttribute('opacity',clamp((-2-alt)/4).toFixed(2));
   $('moon').innerHTML=`<circle r="40" fill="${mix(c1,'#ffffff',.1)}"/>${litMoon(h.D,40)}${h.lit>.55?`<g fill="#1d1c22" opacity=".09" transform="scale(${h.D>180?-1:1} 1)"><circle cx="14" cy="-13" r="8"/><circle cx="20" cy="10" r="5"/><circle cx="6" cy="17" r="6"/></g>`:''}`}
  $('stars').setAttribute('opacity',(dull?0:clamp((-5-alt)/6)*(kind=='cloudy'?.6:1)).toFixed(2));
+ view={half,top};view.near=shown<0&&orbit&&!dull&&station(t).el>-12;paintStation(t,dull);
  let say='';if(alt<-4&&(shown<0||show)&&(F||show)){const n=moonName(h.D,h.lit),pc=Math.round(h.lit*100);if(show?.moon||m.up&&!dull)say=`${n}, ${pc}% lit`;else if(m.up)say=`${n}, hidden by the clouds`;else{let r=t;while(!heavens(r).moon.up&&r<t+9e7)r+=3e5;say=`${n} rises at ${new Date(r).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})}`}}
  $('moon-line').textContent=say}
 setInterval(sky,6e4);addEventListener('resize',sky);
 // type sunset, sunrise or moon on the page to watch one: two hours of sky, or a month of moons, in 15 seconds
 function play(what){if($('b-move').textContent=='Play')return;const now=Date.now(); // the drawing moves the preview along, so not while it is paused
- let t=now-now%864e5+6*36e5;if(what!='moon'){const up=what=='sunrise';while(!(sunUp(t)==up&&sunUp(t-6e4)!=up))t+=6e4}
- show={what,moon:what=='moon',from:what=='moon'?t:t-(what=='sunset'?70:75)*6e4,span:what=='moon'?29.53*864e5:145*6e4,at:performance.now()};show.t=show.from;setScene({kind:'clear'})}
+ let t=now-now%864e5+6*36e5;const pass=what=='iss'&&nextPass(now);if(what=='iss'&&!pass)return;if(what!='moon'&&!pass){const up=what=='sunrise';while(!(sunUp(t)==up&&sunUp(t-6e4)!=up))t+=6e4}
+ show={what,moon:what=='moon',from:pass?pass.a-1e4:what=='moon'?t:t-(what=='sunset'?70:75)*6e4,span:pass?pass.b-pass.a+2e4:what=='moon'?29.53*864e5:145*6e4,at:performance.now()};show.t=show.from;setScene({kind:'clear'})}
 function playOn(){const k=(performance.now()-show.at)/15e3;if(k>=1){show=null;if(F)return shown<0?showNow():showDay(shown)}else if(show.moon){const n=Math.floor(k*29.53);show.t=show.from+n*864e5;let i=0;while(heavens(show.t).sun.alt>-13&&i++<48)show.t+=18e5}else show.t=show.from+k*show.span;sky()}
-let typed2='';addEventListener('keydown',e=>{typed2=(typed2+e.key).slice(-7).toLowerCase();const w=['sunset','sunrise','moon'].find(q=>typed2.endsWith(q));if(w){typed2='';play(w)}});
+let typed2='';addEventListener('keydown',e=>{typed2=(typed2+e.key).slice(-7).toLowerCase();const w=['sunset','sunrise','moon','iss'].find(q=>typed2.endsWith(q));if(w){typed2='';play(w)}});
 
 // moving street scene: people cross the drawing at walking or biking pace, one car at a time drives past, about one in four speeds
 {const pt=(x,y)=>x.toFixed(1)+' '+y.toFixed(1);
@@ -250,7 +276,7 @@ function dressScene(){const k=wx.kind,gray=GRAY.includes(k),slant=Math.min(.5,wx
   +(k=='fog'?'<path d="M0-700h1440V560H0z" fill="light-dark(#e6e7e6,#565862)" opacity=".25"/>':'')+(k=='storm'?'<path id="flash" d="M0-700h1440V560H0z" fill="#fff" opacity="0"/>':'');
  draw()}
 function drift(){const t=performance.now()/1000,k=wx.kind,slant=Math.min(.5,wx.wind/45)*(k=='snow'?1.4:1);
- if(show)playOn();
+ if(show)playOn();else if(view?.near)paintStation(Date.now());
  [...$('stars').children].forEach((g,i)=>g.setAttribute('opacity',(.8+.2*Math.sin(t*(.7+i*.4)+i*2)).toFixed(2)));
  $('clouds').setAttribute('transform',`translate(${(40*Math.sin(t*(.02+wx.wind/900))).toFixed(1)} 0)`);
  if(wet()||k=='snow')[...$('fall').children].slice(0,2).forEach((p,i)=>{const y=t*(k=='snow'?[45,75]:[620,900])[i]%600;p.setAttribute('transform',`translate(${(-slant*y+(k=='snow'?12*Math.sin(t*.8+i):0)).toFixed(1)} ${y.toFixed(1)})`)});
