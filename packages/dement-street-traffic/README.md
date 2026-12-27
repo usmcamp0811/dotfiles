@@ -32,11 +32,32 @@ They also show the International Space Station while people in Huntsville can se
 ## The wallpaper page
 
 `site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../dement-street-wallpaper/README.md),
-which the host signs at each deploy (`--wallpaper-app`), and still pictures for iPhone. `wallpaper.py` makes the moving street of the page and
-of the app from `site/weather.html`.
+which the host signs at each deploy (`--wallpaper-app`), and still pictures for iPhone. `wallpaper.py` makes the moving street
+of the page and of the app from `site/weather.html`.
 
-`site/img/wallpaper-share.png` is the picture for Nextdoor and link previews. To make it again after a change of
-`share/wallpaper-share.html`:
+The pictures are `site/img/dement-street-day.png` and `dement-street-night.png` (1500 x 3251). The README of the app and the
+picture for Nextdoor use them too. Make them again when the drawing changes. The time, the weather and the place of the space
+station are fixed, so the result is always the same:
+
+```bash
+# Run in: packages/dement-street-traffic, with bash and python3
+W=src/dement_street_traffic
+python3 $W/wallpaper.py $W/site/weather.html > /tmp/street.html
+picture() { # name, time, scene, extra CSS
+  sed "s|^let middle=720|Date.now=()=>Date.parse('$2');Math.random=()=>.37;&|; s|^sky();weather();.*|setScene($3);|; s|</style>|$4</style>|" \
+    /tmp/street.html > "/tmp/$1.html"
+  nix run nixpkgs#chromium -- --headless --force-prefers-reduced-motion --hide-scrollbars --virtual-time-budget=4000 \
+    --force-device-scale-factor=3 --window-size=500,1200 --screenshot="/tmp/$1.png" "file:///tmp/$1.html"
+  nix run nixpkgs#imagemagick -- "/tmp/$1.png" -crop 1500x3251+0+0 +repage "$W/site/img/$1.png"
+}
+phone='.hero{bottom:auto;height:1084px}#scene{bottom:141px;height:499px}#days{height:217px}'
+picture dement-street-day 2026-12-26T18:00Z "{kind:'clear',feels:65}" "$phone"
+picture dement-street-night 2026-12-28T11:55Z "{kind:'clear',feels:35}" \
+  "$phone#iss{display:inline!important;transform:translate(600px,-20px)}"
+```
+
+`site/img/wallpaper-share.png` is the picture for Nextdoor and link previews. It contains the night picture. To make it again after a change of
+that picture or of `share/wallpaper-share.html`:
 
 ```bash
 # Run in: packages/dement-street-traffic

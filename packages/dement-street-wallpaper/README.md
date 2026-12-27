@@ -3,15 +3,20 @@
 An Android live wallpaper that shows the moving street of [weather.dementstreet.com](https://weather.dementstreet.com), in the
 weather there now. People get it from [dementstreet.com/wallpaper](https://dementstreet.com/wallpaper). It needs Android 13.
 
-<img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-day.png" width="220" alt="The wallpaper by day: a person walks a dog on the road, a car comes from behind, with houses and the Huntsville skyline"> <img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-night.png" width="220" alt="The same street at night, with a dark purple sky and lit windows">
+<img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-day.png" width="220" alt="The wallpaper by day: a person walks a dog on the road, a car comes from behind, with houses, the Huntsville skyline and the sun"> <img src="../dement-street-traffic/src/dement_street_traffic/site/img/dement-street-night.png" width="220" alt="The same street on a cold night: the person has a coat, a hat and a scarf, and the moon, stars and the space station are in the sky">
 
-The street by day and at night. On the phone it moves: people, bicycles and cars go past, and the sky and the clothes follow the
-weather.
+The street by day and on a cold night. On the phone it moves:
+
+- People, dogs, bicycles and cars go past. The sky and the clothes follow the weather: umbrellas in the rain, and hats and
+  scarves in the cold. Around Christmas, some people wear a Santa hat.
+- The sun and the moon are where they really are over Huntsville, with the real sunset and the real phase of the moon.
+- The International Space Station crosses the sky while people in Huntsville can see it.
 
 ## How it works
 
 - `wallpaper.py` of the [website](../dement-street-traffic/README.md) makes a page with only the drawing. The app has that
-  page inside, and asks Open-Meteo for the weather every 15 minutes.
+  page inside. It asks Open-Meteo for the weather every 15 minutes, and wheretheiss.at for the orbit of the space station at
+  most twice a day.
 - `java/StreetWallpaper.java`: a wallpaper has a surface but no views. So a WebView shows the page on a virtual display, and
   that display draws on the surface. Everything stops when the wallpaper is not visible.
 - `java/Choose.java`: the app icon opens Android's own preview, which has the button to set the wallpaper.
