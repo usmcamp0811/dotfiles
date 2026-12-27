@@ -19,22 +19,21 @@ weather.
 
 ## Release a version
 
-You need the keystore `dement-street.jks` and its password. They are not in this repository. Without them, nobody can update an
-installed app: people must remove it and install a new one.
+The signing key and its password are in Vault, not in this repository. Without them, nobody can update an installed app: people
+must remove it and install a new one.
 
 1. Increase `versionCode` and `versionName` in `AndroidManifest.xml`. Commit and push.
-2. Build and sign it. The command asks for the password:
+2. Sign and push the app:
 
    ```bash
-   # Run in the root of this repository, on the computer that has the keystore
-   mkdir -p packages/dement-street-traffic/src/dement_street_traffic/site/app
-   nix run .#dement-street-wallpaper -- ~/keys/dement-street.jks \
-     packages/dement-street-traffic/src/dement_street_traffic/site/app/dement-street.apk
+   # Run in a checkout of this repository, on a computer that is logged in to Vault and can push
+   git pull --ff-only && nix run .#dement-street-wallpaper
    ```
 
-   The last line starts with `signed:`. The SHA-256 digest of the certificate must be the same for every version.
-3. Install it on a phone with `adb install -r <file>`, and look at it.
-4. Commit and push the signed app. The website has it after the next deploy.
+   The last line starts with `Signed and pushed:`. The command stops before it changes anything if the checkout is not the
+   pushed version, if the version code is not higher, or if the key is not the key of the last version.
+3. Install the signed app on a phone and look at it before the next deploy, which puts it on the website:
+   `adb install -r packages/dement-street-traffic/src/dement_street_traffic/site/app/dement-street.apk`
 
 ## Troubleshooting
 
