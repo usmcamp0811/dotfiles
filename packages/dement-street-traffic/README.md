@@ -26,6 +26,9 @@ Weather Service, and radar from Windy or the National Weather Service. This serv
 Both pages calculate where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
 `moon` on either page to see a preview.
 
+`RIDES` in both pages has the vehicles, and how often each one comes by day and by night. Type `truck` on either page to see the next
+truck at work.
+
 About one in three walkers from the left carries groceries: Star Market is up the street on that side. Type `groceries` on either
 page to see one.
 

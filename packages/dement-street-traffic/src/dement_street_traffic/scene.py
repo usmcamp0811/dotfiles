@@ -83,8 +83,7 @@ for(const q of folk)q.g.remove();folk.length=0;
 const who=['walker','walker','walker','dog','stroller','runner','bike'].sort(()=>Math.random()-.5);
 for(const x of places.slice(0,1+Math.random()*3|0)){addFolk(x+Math.random()*90-45,'walker',Math.random()<.5?1:-1);folk.at(-1).t=who.pop()}
 Object.assign(car,{on:Math.random()<.85,x:at,y:-66,d:Math.random()<.6?1:-1});
-$('auto').style.setProperty('--c',any(['#d9402a','#f2b632','#4d7fb8','#e8e4da','#3f8a6c']));
-dressScene();
+dressScene();ride=null;newRide();draw(); // after dressScene: trucks work by day
 // The sky behind the words must stay free: at noon the sun goes just above the houses, and STYLE does the same for the moon.
 if(time=='day')$('sun').style.cy='115px'}
 """
