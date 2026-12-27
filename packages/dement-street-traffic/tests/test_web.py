@@ -120,7 +120,9 @@ def test_the_wallpaper_page_offers_the_app_and_the_pictures():
 
 def test_the_wallpaper_has_the_street_without_the_forecast():
     street = create_app(BrokenSource()).test_client().get("/wallpaper/street").text
-    assert 'id="scene"' in street and "setScene" in street
+    assert 'id="scene"' in street and "setScene" in street and "window.street={" in street
+    # sky() needs these; the forecast has the originals.
+    assert 'id="days"' in street and 'id="moon-line"' in street and "F=null" in street
     assert 'id="list"' not in street and "windy.com" not in street
 
 

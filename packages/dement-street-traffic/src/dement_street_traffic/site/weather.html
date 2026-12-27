@@ -50,6 +50,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .hero button{background:var(--sky)}.hero button[aria-pressed=true]{background:#1d1c22;color:#fff;border-color:#1d1c22}
 #scene{display:block;overflow:visible;width:100%;height:max(320px,min(38.9vw,620px),31vw)}
 #streak{opacity:0}.fastcar #streak{opacity:.8}
+#moon-line{font-size:15px}
 .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-self:end}
 .days button{padding:10px 2px 6px;display:grid;justify-items:center;gap:6px;line-height:1.1}
 .days svg{width:min(44px,100%);height:auto}.days span{font-weight:400}
@@ -62,13 +63,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 }
 
 /* live weather in the scene */
-.hero[data-wx=overcast]{--sky:light-dark(#c3cdd6,#2a2c3a);--sky2:light-dark(#e6e4dc,#474a5c)}
-.hero[data-wx=fog]{--sky:light-dark(#d0d4d7,#34363f);--sky2:light-dark(#e9e8e4,#565862)}
-.hero[data-wx=rain]{--sky:light-dark(#a6b6c3,#1f2533);--sky2:light-dark(#d2d9dd,#3a4256)}
-.hero[data-wx=snow]{--sky:light-dark(#c5d0dc,#2b3346);--sky2:light-dark(#eef1f4,#56607a)}
-.hero[data-wx=storm]{--sky:light-dark(#95a1b1,#191c2b);--sky2:light-dark(#bcc3cd,#33374d)}
 .hero:is([data-wx=overcast],[data-wx=fog],[data-wx=rain],[data-wx=snow],[data-wx=storm]) #scene>path[d^="M0 270C180"]{fill:light-dark(#8f9faa,#333b4e)}
-.hero:is([data-wx=overcast],[data-wx=fog],[data-wx=rain],[data-wx=snow],[data-wx=storm]) #scene>circle{display:none}
 #scene :is(#clouds,#wet,#fall){pointer-events:none}
 .hero[data-wx=snow] #scene>:is(path[d^="M0 372h1440"],path[d^="M0 544h1440"]){fill:light-dark(#f2f5f7,#cfd6e0)}
 
@@ -99,7 +94,7 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <div class="in">
 <div><h1 id="now">Dement Street weather</h1>
 <p id="say">Checking the sky over Huntsville.</p>
-<div class="row"><button id="b-move">Pause</button><button id="b-now" hidden>Back to now</button></div></div>
+<div class="row"><button id="b-move">Pause</button><button id="b-now" hidden>Back to now</button><span id="moon-line"></span></div></div>
 <div class="days" id="days" role="group" aria-label="Pick a day to see it on the street"></div>
 </div>
 <svg id="scene" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Moving drawing of Dement Street with the downtown Huntsville skyline behind it. The sky, the road and what people wear match the weather.">
@@ -107,7 +102,7 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <pattern id="win" width="10" height="13" patternUnits="userSpaceOnUse"><path d="M2 2h5v7H2z" fill="light-dark(#ffcf6b,#e8b867)" opacity=".75"/></pattern>
 <symbol id="tree" viewBox="0 0 160 260" overflow="visible"><path d="M72 250 76 140h12l6 110z" fill="#5b3a35"/><path d="M80 6c34 0 48 24 46 44 26 8 34 34 22 56-8 32-40 40-66 34-30 8-62-4-68-34C2 82 14 58 34 50 34 26 50 6 80 6z" fill="var(--leaf,#3f8a4c)"/><path d="M80 6c34 0 48 24 46 44 26 8 34 34 22 56-8 32-40 40-66 34 34-14 44-44 30-70 2-30-12-54-32-64z" fill="#1d1c22" opacity=".16"/></symbol>
 </defs>
-<circle cx="1130" cy="120" r="62" fill="light-dark(#fff3b8,#ffd9c2)"/>
+<g id="heaven"></g>
 <path d="M0 270C180 190 330 250 520 215S860 170 1040 225s280 0 400-10v200H0z" fill="light-dark(#e99a3a,#4b3264)"/>
 <g id="skyline" transform="translate(0 -19.6) scale(1 1.178)"><path d="M46 200l6-70 6 70h3v135H43V200zM70 252q8-14 16 0 8-14 16 0 8-14 16 0 8-14 16 0 8-14 16 0v83H70zM158 226l46-24 46 24v9h-92zM158 296h92v39h-92zM164 235h7v62h-7zM179 235h7v62h-7zM194 235h7v62h-7zM209 235h7v62h-7zM224 235h7v62h-7zM239 235h7v62h-7zM262 182h84V335h-84zM272 174h64v8h-64zM356 160h130V335h-130zM430 160l28-28 28 28zM510 166h46V335h-46zM516 156h34v10h-34zM526 146h14v10h-14zM532 130h2v16h-2zM496 262h74V335h-74zM574 200h56V335h-56zM582 192h40v8h-40zM598 184h8v8h-8zM644 146h94V335h-94zM656 138h70v8h-70zM690 112h2v26h-2zM692 112l16 4-16 6zM746 170h42V335h-42zM788 248h62V335h-62zM858 250l22-20 22 20v85h-44zM870 206l9-48 9 48v60h-18zM1052 180h9v155h-9zM1046 262h30V335h-30zM1076 226h112V335h-112zM1066 226l66-14 66 14zM1180 206h20V335h-20zM1222 184q24-20 48 0v30q-24 12-48 0zM1226 214h4l-6 121h-4zM1262 214h4l6 121h-4zM1244 214h4v121h-4zM1222 256h48v3h-48zM1220 296h52v3h-52z" fill="light-dark(#a9553a,#181230)"/><path d="M430 160l28-28v28z" fill="#fff" opacity=".18"/><g fill="url(#win)"><path d="M516 174h36v84h-36zM580 208h48v84h-48zM654 156h80v130h-80zM752 178h32v110h-32zM1084 236h100v56h-100zM500 268h64v24h-64zM794 256h52v36h-52z"/></g><path d="M268 192h72v5h-72zM268 206h72v5h-72zM268 220h72v5h-72zM268 234h72v5h-72zM268 248h72v5h-72zM268 262h72v5h-72zM875 214h8v14h-8zM876 262h8v16h-8z" fill="light-dark(#ffcf6b,#e8b867)" opacity=".75"/></g>
 <path d="M0 376v-14q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0q20-16 40 0v14z" fill="light-dark(#3c7d48,#234f3c)"/>
@@ -137,12 +132,52 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 'use strict';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),sum=a=>a.reduce((x,y)=>x+y,0),r0=Math.round;
 let setScene,shown=-1;
-// day or night scene from the sun's height over Huntsville, whatever time zone the visitor is in
-function sunUp(t){const R=Math.PI/180,d=t/864e5-10957.5,g=(357.529+.98560028*d)*R,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,
-dec=Math.asin(Math.sin(e)*Math.sin(l)),h=(280.46062+360.98564737*d-86.58)*R-Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),lat=34.74*R;
-return Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(h)>Math.sin(-.833*R)}
-function sky(){const up=shown>=0||sunUp(Date.now());$('hero').classList.toggle('day',up);$('hero').classList.toggle('night',!up)}
-sky();setInterval(sky,6e4);
+// where the sun and moon really are over Huntsville, whatever time zone the visitor is in. Angles in degrees, good to about half a degree.
+const RAD=Math.PI/180,sin=a=>Math.sin(a*RAD),cos=a=>Math.cos(a*RAD),LAT=34.74,LON=-86.58;
+function heavens(t){const d=t/864e5-10957.5,g=357.529+.98560028*d,S=280.459+.98564736*d+1.915*sin(g)+.02*sin(2*g);
+ const M=134.963+13.064993*d,Fm=93.272+13.22935*d,E=297.850+12.190749*d,L=218.316+13.176396*d+6.289*sin(M)+1.274*sin(2*E-M)+.658*sin(2*E)+.214*sin(2*M)-.186*sin(g)-.114*sin(2*Fm),B=5.128*sin(Fm);
+ // place in the sky: alt is height above the horizon, u runs from 0 at rising to 1 at setting
+ const place=(l,b,rise)=>{const e=23.439,dec=Math.asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(l))/RAD,ra=Math.atan2(sin(l)*cos(e)-Math.tan(b*RAD)*sin(e),cos(l))/RAD;
+  const H=((280.46062+360.98564737*d+LON-ra)%360+540)%360-180,alt=Math.asin(sin(LAT)*sin(dec)+cos(LAT)*cos(dec)*cos(H))/RAD,H0=Math.acos((sin(rise)-sin(LAT)*sin(dec))/(cos(LAT)*cos(dec)))/RAD;return{alt,u:.5+H/(2*H0),up:Math.abs(H)<H0}};
+ const D=((L-S)%360+360)%360;return{sun:place(S,0,-.833),moon:place(L,B,.12),D,lit:(1-cos(D)*cos(B))/2}}
+const sunUp=t=>heavens(t).sun.up;
+const moonName=(D,lit)=>lit<.02?'New moon':lit>.98?'Full moon':Math.abs(lit-.5)<.04?D<180?'First quarter moon':'Last quarter moon':`${D<180?'Waxing':'Waning'} ${lit<.5?'crescent':'gibbous'} moon`;
+// the lit part of the moon, radius r around 0 0: right side lit while it grows, left side while it shrinks
+const litMoon=(D,r)=>{const c=cos(D),k=(Math.abs(c)*r).toFixed(2);return`<path${D>180?' transform="scale(-1 1)"':''} d="M0-${r}A${r} ${r} 0 0 1 0 ${r}A${k} ${r} 0 0 ${c>0?0:1} 0-${r}z" fill="#fff3cf"/>`};
+// sky colors by the sun's height, top then horizon, for clear skies; gray skies fade between a day and a night pair
+const CLEAR=[[-12,'#1b1838','#473463'],[-7,'#2a2350','#8a4766'],[-3,'#47326c','#c9564b'],[-1.3,'#5f3f74','#d8604c'],[-.7,'#b5707c','#ff8f4a'],[4,'#e79a5c','#ffb04a'],[10,'#ffd13b','#ffb23e']];
+const DULL={overcast:['#2a2c3a','#474a5c','#c3cdd6','#e6e4dc'],fog:['#34363f','#565862','#d0d4d7','#e9e8e4'],rain:['#1f2533','#3a4256','#a6b6c3','#d2d9dd'],snow:['#2b3346','#56607a','#c5d0dc','#eef1f4'],storm:['#191c2b','#33374d','#95a1b1','#bcc3cd']};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,k)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*k).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const[r,g,b]=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+function skyColors(kind,alt){const g=DULL[kind];if(g){const k=alt<-3?clamp((alt+8)/5)*.22:alt<-2.4?.22+(alt+3)/.6*.44:.66+clamp((alt+2.4)/6.4)*.34;return[mix(g[0],g[2],k),mix(g[1],g[3],k)]}
+ let i=1;while(i<CLEAR.length-1&&alt>CLEAR[i][0])i++;const[p,q]=[CLEAR[i-1],CLEAR[i]],k=clamp((alt-p[0])/(q[0]-p[0]));return[mix(p[1],q[1],k),mix(p[2],q[2],k)]}
+// a few stars only: the city lights drown out the rest
+const STARS=(()=>{let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;return[0,1,2].map(()=>Array.from({length:14},()=>`<circle cx="${(r()*1440).toFixed(0)}" cy="${(r()*860-660).toFixed(0)}" r="${(1.7+r()*r()*2).toFixed(1)}"/>`).join(''))})();
+$('heaven').innerHTML=`<defs><radialGradient id="glow"><stop stop-color="#ffb36b"/><stop offset="1" stop-color="#ff8f4a" stop-opacity="0"/></radialGradient></defs><g id="stars" fill="#fff6dc">${STARS.map(q=>`<g>${q}</g>`).join('')}</g><circle id="halo" r="430" fill="url(#glow)"/><circle id="sun" r="62"/><g id="moon"></g>`;
+let show=null; // a preview being played: sunrise, sunset or the month's moons
+function sky(){const t=show?show.t:shown>=0?Date.parse(F.daily.time[shown]+'T18:00Z'):Date.now(),h=heavens(t),alt=h.sun.alt,kind=$('hero').dataset.wx,dull=kind in DULL,[c1,c2]=skyColors(kind,alt);
+ const H=$('hero'),L=lum(mix(c1,c2,.35)),dark=L<.175;H.style.setProperty('--sky',c1);H.style.setProperty('--sky2',c2);H.classList.toggle('day',!dark);H.classList.toggle('night',dark);
+ // the free piece of sky: above the five days on a wide screen, just under them on a narrow one
+ const s=$('scene').getBoundingClientRect(),z=Math.max(s.width/1440,s.height/560),half=s.width/z/2,wide=innerWidth>=1000,q=$('days').getBoundingClientRect(),y=p=>560-(s.bottom-p)/z;
+ const top=wide?y((H.getBoundingClientRect().top+(q.height?q.top:s.top))/2):y(q.height?q.bottom:s.top)+70,rise=(u,flat=1)=>{const v=Math.sin(Math.PI*clamp(u,-.2,1.2));return 300+(top-300)*Math.sign(v)*Math.abs(v)**flat};
+ const sx=720-half+2*half*(.1+.8*h.sun.u),sy=rise(h.sun.u),low=clamp(1-Math.abs(alt)/9);
+ $('sun').setAttribute('cx',sx);$('sun').setAttribute('cy',sy);$('sun').setAttribute('fill',mix('#fff3b8','#ffd27a',clamp(1-alt/12)));$('sun').style.display=dull||alt<-8?'none':'';
+ $('halo').setAttribute('cx',sx);$('halo').setAttribute('cy',Math.min(sy,270));$('halo').setAttribute('opacity',(dull?low*.25:low*.8).toFixed(2));
+ // the moon keeps to the right, so it never sits behind the headline
+ const m=h.moon,mu=show?.moon?.5:m.u,seen=(m.up||show?.moon)&&!dull&&alt<-2;$('moon').style.display=seen?'':'none';
+ if(seen){$('moon').setAttribute('transform',`translate(${(720+half*(.06+.72*mu)).toFixed(1)} ${rise(mu,wide?.1:1).toFixed(1)})`);$('moon').setAttribute('opacity',clamp((-2-alt)/4).toFixed(2));
+  $('moon').innerHTML=`<circle r="40" fill="${mix(c1,'#ffffff',.1)}"/>${litMoon(h.D,40)}${h.lit>.55?`<g fill="#1d1c22" opacity=".09" transform="scale(${h.D>180?-1:1} 1)"><circle cx="14" cy="-13" r="8"/><circle cx="20" cy="10" r="5"/><circle cx="6" cy="17" r="6"/></g>`:''}`}
+ $('stars').setAttribute('opacity',(dull?0:clamp((-5-alt)/6)*(kind=='cloudy'?.6:1)).toFixed(2));
+ let say='';if(alt<-4&&(shown<0||show)&&(F||show)){const n=moonName(h.D,h.lit),pc=Math.round(h.lit*100);if(show?.moon||m.up&&!dull)say=`${n}, ${pc}% lit`;else if(m.up)say=`${n}, hidden by the clouds`;else{let r=t;while(!heavens(r).moon.up&&r<t+9e7)r+=3e5;say=`${n} rises at ${new Date(r).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})}`}}
+ $('moon-line').textContent=say}
+setInterval(sky,6e4);addEventListener('resize',sky);
+// type sunset, sunrise or moon on the page to watch one: two hours of sky, or a month of moons, in 15 seconds
+function play(what){if($('b-move').textContent=='Play')return;const now=Date.now(); // the drawing moves the preview along, so not while it is paused
+ let t=now-now%864e5+6*36e5;if(what!='moon'){const up=what=='sunrise';while(!(sunUp(t)==up&&sunUp(t-6e4)!=up))t+=6e4}
+ show={what,moon:what=='moon',from:what=='moon'?t:t-(what=='sunset'?70:75)*6e4,span:what=='moon'?29.53*864e5:145*6e4,at:performance.now()};show.t=show.from;setScene({kind:'clear'})}
+function playOn(){const k=(performance.now()-show.at)/15e3;if(k>=1){show=null;if(F)return shown<0?showNow():showDay(shown)}else if(show.moon){const n=Math.floor(k*29.53);show.t=show.from+n*864e5;let i=0;while(heavens(show.t).sun.alt>-13&&i++<48)show.t+=18e5}else show.t=show.from+k*show.span;sky()}
+let typed2='';addEventListener('keydown',e=>{typed2=(typed2+e.key).slice(-7).toLowerCase();const w=['sunset','sunrise','moon'].find(q=>typed2.endsWith(q));if(w){typed2='';play(w)}});
 
 // moving street scene: people cross the drawing at walking or biking pace, one car at a time drives past, about one in four speeds
 {const pt=(x,y)=>x.toFixed(1)+' '+y.toFixed(1);
@@ -215,6 +250,8 @@ function dressScene(){const k=wx.kind,gray=GRAY.includes(k),slant=Math.min(.5,wx
   +(k=='fog'?'<path d="M0-700h1440V560H0z" fill="light-dark(#e6e7e6,#565862)" opacity=".25"/>':'')+(k=='storm'?'<path id="flash" d="M0-700h1440V560H0z" fill="#fff" opacity="0"/>':'');
  draw()}
 function drift(){const t=performance.now()/1000,k=wx.kind,slant=Math.min(.5,wx.wind/45)*(k=='snow'?1.4:1);
+ if(show)playOn();
+ [...$('stars').children].forEach((g,i)=>g.setAttribute('opacity',(.8+.2*Math.sin(t*(.7+i*.4)+i*2)).toFixed(2)));
  $('clouds').setAttribute('transform',`translate(${(40*Math.sin(t*(.02+wx.wind/900))).toFixed(1)} 0)`);
  if(wet()||k=='snow')[...$('fall').children].slice(0,2).forEach((p,i)=>{const y=t*(k=='snow'?[45,75]:[620,900])[i]%600;p.setAttribute('transform',`translate(${(-slant*y+(k=='snow'?12*Math.sin(t*.8+i):0)).toFixed(1)} ${y.toFixed(1)})`)});
  // one soft glow every 11 seconds, kept faint and slow so it is not a strobe
@@ -236,7 +273,7 @@ function dress(t,s,c){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind
  if(wx.kind=='clear'&&wx.feels>=80&&$('hero').classList.contains('day')&&t!='bike')s+='<path d="M4-151h13v7h-10z" fill="#1d1c22"/><path d="M-13-150h18" stroke="#1d1c22" stroke-width="2"/>';
  return s}
 for(const t in FOLK){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c)=>dress(t,plain(ph,c),c)}
-setScene=o=>{Object.assign(wx,o);dressScene()};
+setScene=o=>{Object.assign(wx,o);dressScene();sky()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&moving)rollOn()}).observe($('scene'));draw();}
 
 
@@ -245,7 +282,7 @@ const kindOf=(w,cc)=>w>=95?'storm':w>=71&&w<=77||w==85||w==86?'snow':w>=51?'rain
 const amount=w=>[51,53,56,61,71,77,80,85].includes(w)?.35:[65,67,75,82,86,95,96,97,99].includes(w)?1:.7;
 const NAME={clear:'Sunny',cloudy:'Partly cloudy',overcast:'Overcast',fog:'Fog',rain:'Rain',snow:'Snow',storm:'Thunderstorms'};
 const cloud=(c,y=0)=>`<path transform="translate(0 ${y})" d="M14 40a9 9 0 0 1 1-18 13 13 0 0 1 24-5 11 11 0 0 1 9 23z" fill="${c}" stroke="#1d1c22" stroke-width="2" stroke-linejoin="round"/>`;
-const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd13b" stroke="#1d1c22" stroke-width="2"/>`,moon='<path d="M38 10a19 19 0 1 0 12 31A17 17 0 0 1 38 10z" fill="#ffe9a8" stroke="#1d1c22" stroke-width="2" stroke-linejoin="round"/>';
+const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd13b" stroke="#1d1c22" stroke-width="2"/>`,moon=`<g transform="translate(31 30)"><circle r="17" fill="#77738a"/>${litMoon(heavens(Date.now()).D,17)}<circle r="17" fill="none" stroke="#1d1c22" stroke-width="2"/></g>`;
 const drops=(d,c,w)=>`<path d="${d}" stroke="#1d1c22" stroke-width="${w+2.5}" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 const ART=(k,night)=>({clear:night?moon:sun(31,30,17),cloudy:(night?`<g transform="translate(12 -6) scale(.8)">${moon}</g>`:sun(42,19,12))+cloud('#fff',8),overcast:cloud('#d3d8de',4)+'',
  fog:cloud('#e6e7e6',-6)+drops('M12 43h38M18 52h28','#c3cdd6',3),rain:cloud('#b9c6d1',-6)+drops('M22 42l-3 10M33 42l-3 10M44 42l-3 10','#3fa7d0',3),
@@ -259,13 +296,13 @@ let F,count=10,open=-1,read=0;
 
 function wear(feels,wet,sunny){return wet?feels<40?'Hat, coat and umbrella weather.':feels<50?'Coat and umbrella weather.':'Umbrella weather.':feels<40?'Hat, scarf and coat weather.':feels<50?'Coat weather.':feels>=95?'Too hot for a long walk. Bring water.':feels>=80&&sunny?'Sunglasses weather.':'Good weather for a walk.'}
 // the scene shows the sky right now, or the day that was picked
-function showNow(){const c=F.current,k=kindOf(c.weather_code,c.cloud_cover),d=F.daily,h=F.hourly,wetK=k=='rain'||k=='storm',night=!sunUp(Date.now());shown=-1;sky();
+function showNow(){const c=F.current,k=kindOf(c.weather_code,c.cloud_cover),d=F.daily,h=F.hourly,wetK=k=='rain'||k=='storm',night=!sunUp(Date.now());shown=-1;
  setScene({kind:k,feels:c.apparent_temperature,wind:c.wind_speed_10m,n:amount(c.weather_code)});
  $('now').textContent=`${r0(c.temperature_2m)}° and ${{clear:night?'clear':'sunny',cloudy:'partly cloudy',overcast:'overcast',fog:'foggy',rain:'raining',snow:'snowing',storm:'storming'}[k]} on Dement Street`;
  const P=h.precipitation_probability,next=P.findIndex((p,i)=>i&&(wetK||k=='snow'?p<30:p>=50));
  const change=next<0?'':wetK||k=='snow'?` It should ease off around ${hr(hour(h.time[next]))}.`:` ${kindOf(h.weather_code[next],0)=='snow'?'Snow':'Rain'} is likely around ${hr(hour(h.time[next]))}.`;
  $('say').textContent=`Feels like ${r0(c.apparent_temperature)}°. High ${r0(d.temperature_2m_max[0])}°, low ${r0(d.temperature_2m_min[0])}°. ${wear(c.apparent_temperature,wetK,k=='clear'&&!night)}${change}`;marks()}
-function showDay(i){const d=F.daily,k=kindOf(d.weather_code[i],0),hi=d.apparent_temperature_max[i];shown=i;sky();
+function showDay(i){const d=F.daily,k=kindOf(d.weather_code[i],0),hi=d.apparent_temperature_max[i];shown=i;
  setScene({kind:k,feels:hi,wind:d.wind_speed_10m_max[i],n:amount(d.weather_code[i])});
  $('now').textContent=`${dayName(i)}: ${NAME[k].toLowerCase()}, high of ${r0(d.temperature_2m_max[i])}°`;
  $('say').textContent=`Low of ${r0(d.temperature_2m_min[i])}°, ${d.precipitation_probability_max[i]??0}% chance of ${k=='snow'?'snow':'rain'}, wind up to ${r0(d.wind_speed_10m_max[i])} mph. ${wear(hi,k=='rain'||k=='storm',k=='clear')}`;marks()}
@@ -306,7 +343,7 @@ function radar(){$('r-windy').setAttribute('aria-pressed',source=='windy');$('r-
  if(source=='windy')return $('map').innerHTML='<iframe title="Live radar map centered on Huntsville, from Windy" loading="lazy" src="https://embed.windy.com/embed.html?type=map&amp;location=coordinates&amp;metricRain=in&amp;metricTemp=%C2%B0F&amp;metricWind=mph&amp;zoom=8&amp;overlay=radar&amp;product=radar&amp;level=surface&amp;lat=34.74&amp;lon=-86.58"></iframe>';
  const i=new Image;i.alt='Animated radar loop from the National Weather Service radar at Hytop, Alabama';i.onerror=()=>{if(source=='nws')$('map').innerHTML='<p>The radar loop didn\'t load. Try the links below.</p>'};i.src='https://radar.weather.gov/ridge/standard/KHTX_loop.gif?'+Math.floor(Date.now()/3e5);$('map').replaceChildren(i)}
 $('r-windy').onclick=()=>{source='windy';radar()};$('r-nws').onclick=()=>{source='nws';radar()};
-radar();load();alerts();setInterval(load,9e5);setInterval(alerts,3e5);
+sky();radar();load();alerts();setInterval(load,9e5);setInterval(alerts,3e5);
 </script>
 </body>
 </html>

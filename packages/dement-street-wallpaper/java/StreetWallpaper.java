@@ -65,9 +65,9 @@ public class StreetWallpaper extends WallpaperService {
             if (page == null) return;
             if (visible) {
                 page.onResume();
-                page.evaluateJavascript("window.show&&show(true)", null);
+                page.evaluateJavascript("window.street&&street.show(true)", null);
             } else {
-                page.evaluateJavascript("window.show&&show(false)", null);
+                page.evaluateJavascript("window.street&&street.show(false)", null);
                 page.onPause();
             }
         }
@@ -75,7 +75,7 @@ public class StreetWallpaper extends WallpaperService {
         /** The view moves along the street with the pages of the home screen, if the launcher reports them. */
         @Override
         public void onOffsetsChanged(float x, float y, float xStep, float yStep, int xPixels, int yPixels) {
-            if (page != null && xStep > 0 && xStep < 1) page.evaluateJavascript("window.pan&&pan(" + x + ")", null);
+            if (page != null && xStep > 0 && xStep < 1) page.evaluateJavascript("window.street&&street.pan(" + x + ")", null);
         }
 
         @Override
