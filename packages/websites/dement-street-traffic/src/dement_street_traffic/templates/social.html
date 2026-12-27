@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<nav class="pages" aria-label="Pages"><a href="{{ url_for('page') }}">Car pictures</a><a href="{{ url_for('social') }}" aria-current="page">Social posts</a></nav>
+{% include "pages.html" %}
 <h1>Social posts</h1>
 <p>Each picture is made from the counts of one week. Choose the weather, the time and the people in it, and publish the ones you like. A picture and its link are public on dementstreet.com after a few minutes. Open the link before you post it: Facebook remembers a page that was not there yet.</p>
 <nav aria-label="Weeks">

@@ -20,10 +20,10 @@ def cut_out(picture):
 SCENE = {"weather": "rain", "time": "night", "people": "7"}
 
 
-def take_picture(scene):
+def take_picture(scene, view):
     # Another scene, another picture.
-    street = STREET.copy()
-    street.putpixel((0, 1199), (len(scene.weather), len(scene.time), scene.people % 256))
+    street = STREET.resize((view.width * view.scale, view.height * view.scale))
+    street.putpixel((0, street.height - 1), (len(scene.weather), len(scene.time), scene.people % 256))
     return street
 
 

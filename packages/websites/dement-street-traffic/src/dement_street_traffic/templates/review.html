@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<nav class="pages" aria-label="Pages"><a href="{{ url_for('page') }}" aria-current="page">Car pictures</a><a href="{{ url_for('social') }}">Social posts</a></nav>
+{% include "pages.html" %}
 <h1>Review car pictures</h1>
 <p>Publish a picture only if it shows the correct car, and no license plate, person or place can be recognized. You see what will be public: everything except the car is blurred. Select a picture to see the original. A published picture is public on dementstreet.com after a few minutes.</p>
 <nav aria-label="Pictures">

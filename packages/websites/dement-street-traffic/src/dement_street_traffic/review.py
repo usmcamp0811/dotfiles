@@ -10,6 +10,8 @@ The bucket is the only state. A daily job on the camera host writes the first th
 The posts are made from the counts of the public website, see findings.py. Only a published one is stored:
 
     findings/<monday>.<slug>.<digest>.png                  public: the picture, with the words of the post in it
+
+The pictures for the Facebook page (page_pictures.py) are only downloaded, never stored.
 """
 
 from __future__ import annotations
@@ -35,8 +37,9 @@ from PIL.Image import Image
 
 from .cutout import Cutout, NoCar
 from .findings import SITE, Finding, address, date_range, file_name, findings, parse_file_name, weeks
+from .page_pictures import PROFILES, WORDS, draw_cover, draw_sign, first_words, png
 from .poster import draw_poster, read_words
-from .scene import TIMES, WEATHER, Camera, Scene, first_scene
+from .scene import COVER, POST, TIMES, WEATHER, Camera, Scene, View, first_scene, profile_view
 from .sources import STREET_TIME_ZONE
 from .web import HISTORY_CACHE_SECONDS, Cached
 
@@ -83,12 +86,12 @@ def fetch_history() -> dict:
 def create_app(
     bucket,
     cut_out: Callable[[bytes], bytes],
-    take_picture: Callable[[Scene], Image],
+    take_picture: Callable[[Scene, View], Image],
     website: str | None = None,
     read_history: Callable[[], dict] = fetch_history,
 ) -> Flask:
     """cut_out makes the public version of a car picture, see cutout.py. website is the address of the public website's host.
-    It gets the published pictures and nothing else. take_picture draws the street behind a post, see scene.py. read_history gives the counts for the posts."""
+    It gets the published pictures and nothing else. take_picture draws the street, see scene.py. read_history gives the counts for the posts."""
     app = Flask(__name__, static_folder=None)
 
     @lru_cache(maxsize=None)  # event.json never changes
@@ -105,12 +108,12 @@ def create_app(
 
     @lru_cache(maxsize=100)
     def poster(finding: Finding, link: str, scene: Scene) -> bytes:
-        return draw_poster(finding, link, take_picture(scene))
+        return draw_poster(finding, link, take_picture(scene, POST))
 
-    def chosen_scene(monday: str, choice) -> Scene:
+    def chosen_scene(day: str, choice) -> Scene:
         """choice is the query of a preview, or the form that publishes it: both have the same fields."""
         try:
-            return Scene(choice["weather"], choice["time"], int(choice["people"]), monday)
+            return Scene(choice["weather"], choice["time"], int(choice["people"]), day)
         except ValueError:
             abort(400)
 
@@ -305,6 +308,40 @@ def create_app(
             abort(400)
         log.info("%s/%s: %s", monday, slug, action)
         return redirect(url_for("social", week=monday, _anchor=slug), code=303)
+
+    def today() -> date:
+        return datetime.now(ZoneInfo(STREET_TIME_ZONE)).date()
+
+    @app.get("/facebook")
+    def facebook() -> str:
+        day = today()
+        return render_template(
+            "facebook.html",
+            words=first_words(day),
+            suggestions=WORDS,
+            scene=first_scene(str(day), "cover"),
+            profiles=PROFILES,
+            weather=WEATHER,
+            times=TIMES,
+        )
+
+    @app.get("/facebook/cover.png")
+    def cover() -> Response:
+        street = take_picture(chosen_scene(str(today()), request.args), COVER)
+        try:
+            return Response(draw_cover(request.args["words"].replace("\r", ""), street), mimetype="image/png")
+        except ValueError as error:
+            abort(400, str(error))
+
+    @app.get("/facebook/profile.png")
+    def profile() -> Response:
+        who = request.args["who"]
+        if who not in PROFILES:
+            abort(400)
+        scene = chosen_scene(str(today()), request.args)
+        if who == "sign":
+            return Response(draw_sign(take_picture(scene, profile_view(None))), mimetype="image/png")
+        return Response(png(take_picture(scene, profile_view(who))), mimetype="image/png")
 
     return app
 

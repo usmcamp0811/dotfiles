@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facebook page</title>
+<style>
+{% include "review.css" %}
+</style>
+</head>
+<body>
+{% include "pages.html" %}
+<h1>Facebook page</h1>
+<p>Make a banner and a profile picture for the page, download them, and upload them to Facebook. Nothing here is published on the website. The date is today, so in December some people wear Santa hats.</p>
+{% macro scene_choices(weather_now, time_now) %}
+<label>Weather <select name="weather">{% for name, label in weather.items() %}<option value="{{ name }}"{% if name == weather_now %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Time <select name="time">{% for name, label in times.items() %}<option value="{{ name }}"{% if name == time_now %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+{% endmacro %}
+<article id="cover">
+<h2>Banner</h2>
+<p>Facebook cuts the top and bottom on a computer, and the sides on a phone. The words and the people stay in view on both.</p>
+<img class="wide" alt="Banner" width="3280" height="1440">
+<form data-picture="{{ url_for('cover') }}">
+<div class="choices">
+<label>Suggestions <select data-words>{% for each in suggestions %}<option value="{{ each }}"{% if each == words %} selected{% endif %}>{{ each|replace("\n", " ") }}</option>{% endfor %}</select></label>
+{{ scene_choices(scene.weather, scene.time) }}
+<button type="button" class="plain" data-shuffle>Other people and cars</button>
+</div>
+<label for="words">Words, on one or two lines</label>
+<textarea class="short" id="words" name="words" maxlength="100">{{ words }}</textarea>
+<input type="hidden" name="people" value="{{ scene.people }}">
+<p><button type="button" data-download="dement-street-banner.png">Download</button> <span role="status"></span></p>
+</form>
+</article>
+<article id="profile">
+<h2>Profile picture</h2>
+<p>The file is a square. Facebook cuts the circle.</p>
+<img class="round" alt="Profile picture" width="1200" height="1200">
+<form data-picture="{{ url_for('profile') }}">
+<div class="choices">
+<label>Picture <select name="who">{% for name, label in profiles.items() %}<option value="{{ name }}">{{ label }}</option>{% endfor %}</select></label>
+{{ scene_choices("clear", "day") }}
+<button type="button" class="plain" data-shuffle>Other clothes</button>
+</div>
+<input type="hidden" name="people" value="3">
+<p><button type="button" data-download="dement-street-profile.png">Download</button> <span role="status"></span></p>
+</form>
+</article>
+<script>
+// Each choice draws the picture again. "Download" saves the picture that is shown.
+for (const form of document.querySelectorAll('form[data-picture]')) {
+  const image = form.closest('article').querySelector('img'), download = form.querySelector('[data-download]'), status = form.querySelector('[role=status]');
+  let last = 0, file = null;
+  const draw = async () => {
+    const mine = ++last;
+    download.disabled = true; image.style.opacity = .35; status.textContent = 'Drawing, a few seconds…';
+    let message = '';
+    try {
+      const answer = await fetch(form.dataset.picture + '?' + new URLSearchParams(new FormData(form)));
+      if (answer.status == 400) message = new DOMParser().parseFromString(await answer.text(), 'text/html').querySelector('p').textContent;
+      else if (!answer.ok) throw answer.status;
+      else {
+        const picture = await answer.blob();
+        if (mine != last) return;
+        if (file) URL.revokeObjectURL(file);
+        image.src = file = URL.createObjectURL(picture);
+      }
+    } catch { message = 'No picture. Try again; if it stays, see the journal of dement-street-review.' }
+    if (mine != last) return; // a newer choice is being drawn
+    status.textContent = message; download.disabled = !!message; image.style.opacity = message ? .35 : 1;
+  };
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('change', event => { if (event.target.matches('[data-words]')) form.elements.words.value = event.target.value; draw() });
+  form.querySelector('[data-shuffle]').onclick = () => { form.elements.people.value = 1 + Math.floor(Math.random() * 1e6); draw() };
+  download.onclick = () => Object.assign(document.createElement('a'), {href: file, download: download.dataset.download}).click();
+  draw();
+}
+</script>
+</body>
+</html>

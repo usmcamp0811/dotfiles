@@ -116,6 +116,15 @@ A week needs three full days of counts. A published finding keeps its numbers. T
 To add a kind of finding, write a function in `findings.py`, add it to `KINDS`, and add it to `test_every_kind_of_finding`.
 `poster.py` draws up to three large numbers (`stats`), or bars. A headline that does not fit fails with `too long for the picture`.
 
+## Pictures for the Facebook page
+
+The private review page makes a banner and a profile picture at `/facebook`. A person chooses the words, the weather, the time and the
+people, and downloads the picture. Nothing is stored or published.
+
+`page_pictures.py` has the suggested words (`WORDS`) and draws the words and the street sign. `scene.py` draws the street:
+`COVER` is the banner, `profile_view` the profile picture. To offer another person for the profile picture, add the name from
+`FOLK` in `site/index.html` to `PROFILES` in both files.
+
 ## Files
 
 All in `src/dement_street_traffic/`:
@@ -129,6 +138,7 @@ All in `src/dement_street_traffic/`:
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
 | `web.py` | Web server: the three pages, `/api/history`, `/api/today`, and the published photos and findings |
 | `findings.py`, `poster.py`, `scene.py` | The facts for social media, their pictures, and the street in them |
+| `page_pictures.py` | The banner and the profile picture of the Facebook page |
 | `review.py`, `cutout.py` | Private pages to check findings and car photos; a published photo has everything except the car blurred |
 | `sample.json` | Made-up numbers, for a server without a database |
 

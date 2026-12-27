@@ -40,9 +40,9 @@ def wrap(text: str, face: ImageFont.FreeTypeFont, width: int) -> list[str]:
     return lines
 
 
-def text_colors(picture: Image.Image) -> tuple[tuple, tuple]:
-    """(for text, for bars that are not the highlight), to be readable on the sky of this picture."""
-    sky = ImageStat.Stat(picture.crop((0, 0, SIZE, 690))).mean
+def text_colors(picture: Image.Image, bottom: int = 690) -> tuple[tuple, tuple]:
+    """(for text, for bars that are not the highlight), to be readable on the sky of this picture, down to bottom."""
+    sky = ImageStat.Stat(picture.crop((0, 0, picture.width, bottom))).mean
     brightness = 0.299 * sky[0] + 0.587 * sky[1] + 0.114 * sky[2]
     ink = DARK if brightness > 120 else LIGHT
     return ink, tuple(round(0.6 * back + 0.4 * front) for back, front in zip(sky, ink))

@@ -1,0 +1,1 @@
+<nav class="pages" aria-label="Pages">{% for name, title in (('page', 'Car pictures'), ('social', 'Social posts'), ('facebook', 'Facebook page')) %}<a href="{{ url_for(name) }}"{% if request.endpoint == name %} aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav>

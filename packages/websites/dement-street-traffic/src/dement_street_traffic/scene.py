@@ -1,4 +1,4 @@
-"""The street behind the words of a finding: a screenshot of site/index.html with a chosen weather, time of day and people.
+"""Pictures of the street: a screenshot of site/index.html with a chosen weather, time of day and people.
 
 The review page uses it. Chromium opens the drawing of the website, so a change of the drawing changes these pictures too.
 """
@@ -16,7 +16,6 @@ from pathlib import Path
 
 from PIL import Image
 
-SIZE = 1200
 AT_THE_SAME_TIME = 3  # the review page asks for about seven pictures at once; Frigate needs the processor too
 
 # Names of TRY in site/index.html -> label on the review page.
@@ -54,10 +53,75 @@ def first_scene(date: str, name: str) -> Scene:
     return Scene(pick.choice(USUAL_WEATHER), pick.choice(list(TIMES)), pick.randrange(1, 10**6), date)
 
 
+
+@dataclass(frozen=True)
+class View:
+    """What a picture shows of the street, and its size."""
+
+    width: int
+    height: int
+    style: str  # CSS for the drawing
+    people: str  # JavaScript that puts people and the car on the road; the names of the drawing can be used
+    after: str = ""  # JavaScript for after the drawing
+    scale: int = 1  # pixels of the picture for each CSS pixel
+
+
+def somebody(places: list[int], jitter: int, least: int) -> str:
+    """Four places along the road: one for the car, and `least` to three with somebody in them."""
+    return f"""const places={places}.sort(()=>Math.random()-.5),at=places.pop();
+const who=['walker','walker','walker','dog','stroller','runner','bike'].sort(()=>Math.random()-.5);
+for(const x of places.slice(0,{least}+Math.random()*{4 - least}|0)){{addFolk(x+Math.random()*{2 * jitter}-{jitter},'walker',Math.random()<.5?1:-1);folk.at(-1).t=who.pop()}}
+Object.assign(car,{{on:Math.random()<.85,x:at,y:-66,d:Math.random()<.6?1:-1}});"""
+
+
+# The background of a finding, for poster.py. The sky behind the words must stay free: at noon the sun goes just above the
+# houses, and so does the moon.
+POST = View(
+    1200,
+    1200,
+    "#scene{position:absolute;left:0;bottom:0;width:1200px;height:560px}#moon{transform:translate(1010px,115px)}",
+    somebody([230, 540, 850, 1160], 45, 1),
+    "if(time=='day')$('sun').style.cy='115px'",
+)
+
+# The banner of a Facebook page. Facebook cuts the top and bottom on a computer (1640 x 624 stay) and the sides on a phone
+# (1280 x 720 stay). So the people are near the middle, there is more grass below the road, and a lower skyline leaves
+# room for the words.
+COVER = View(
+    1640,
+    720,
+    "#scene{position:absolute;left:0;bottom:46px;width:1640px;height:638px}#skyline{transform:translate(0,57px) scale(1,.95)}"
+    "#moon{transform:translate(1130px,150px)}"
+    ".hero::after{content:'';position:absolute;left:0;right:0;bottom:0;height:48px;background:#4e9a55}",
+    somebody([440, 640, 860, 1080], 20, 2),
+    "if(time=='day')for(const i of ['sun','halo']){$(i).style.cx='1010px';$(i).style.cy='222px'}",
+    scale=2,
+)
+
+# People for a profile picture -> left edge and size of the part of the drawing that shows them.
+PROFILES = {"dog": (819, 226), "stroller": (812, 226), "bike": (785, 230), "walker": (787, 226), "runner": (787, 226)}
+
+
+def profile_view(who: str | None) -> View:
+    """One person, large, on a road with only sky behind: Facebook shows it as a circle, often 40 pixels wide. None: nobody."""
+    left, size = PROFILES[who] if who else (787, 226)
+    person = f"addFolk(900,'walker',1);Object.assign(folk.at(-1),{{t:'{who}',ph:.7,load:false,cup:false}});" if who else ""
+    return View(
+        1200,
+        1200,
+        "#scene{position:absolute;left:0;top:0;width:1200px;height:1200px}",
+        f"{person}Object.assign(car,{{on:false}});",
+        # An umbrella or a winter hat needs room above the head. The feet stay at the same height.
+        f"""const more=wet()?48:wx.feels<50?14:0;
+$('scene').setAttribute('viewBox',`${{{left}-more/2}} ${{577-{size}-more}} ${{{size}+more}} ${{{size}+more}}`);
+$('people').insertAdjacentHTML('beforebegin',`<path d="M0 0h1440v486H0z" fill="var(--sky)"/>${{time=='night'&&kind in {{clear:1,cold:1,hot:1}}?'<circle cx="975" cy="393" r="17" fill="#fff4d6"/>':''}}<path d="M0 483h1440v5H0z" fill="#d8d3c7"/>`);
+$('scene').insertAdjacentHTML('beforeend','<path d="M0 546h1440v90H0z" fill="#4e9a55"/>');""",
+    )
+
+
 # The page fills the picture with the street, and has no text.
-STYLE = """<style>.hero{height:1200px}.hero .in,.bar{display:none}
-#scene{position:absolute;left:0;bottom:0;width:1200px;height:560px}
-#moon{transform:translate(1010px,115px)}</style>
+STYLE = """<style>body{overflow:hidden}.hero{height:HEIGHT_px!important;min-height:0!important}.hero .in,.bar{display:none}
+VIEW_</style>
 """
 
 # Before the scripts of the page: a fixed clock, no network, and random numbers that can be repeated.
@@ -77,15 +141,10 @@ if(time=='sunrise'){NOW-=12*36e5;until(true);NOW+=15*6e4}
 if(time=='sunset'){until(false);NOW-=15*6e4}
 if(time=='night'){until(false);NOW+=3*36e5}
 Object.assign(wx,{kind,feels,wind:kind=='storm'?22:8,n:kind=='storm'?1:.7});
-// Four places along the road: one for the car, and one to three with somebody in them.
-const places=[230,540,850,1160].sort(()=>Math.random()-.5),at=places.pop();
 for(const q of folk)q.g.remove();folk.length=0;
-const who=['walker','walker','walker','dog','stroller','runner','bike'].sort(()=>Math.random()-.5);
-for(const x of places.slice(0,1+Math.random()*3|0)){addFolk(x+Math.random()*90-45,'walker',Math.random()<.5?1:-1);folk.at(-1).t=who.pop()}
-Object.assign(car,{on:Math.random()<.85,x:at,y:-66,d:Math.random()<.6?1:-1});
+VIEW_PEOPLE_
 dressScene();ride=null;newRide();draw(); // after dressScene: trucks work by day
-// The sky behind the words must stay free: at noon the sun goes just above the houses, and STYLE does the same for the moon.
-if(time=='day')$('sun').style.cy='115px'}
+VIEW_AFTER_}
 """
 
 
@@ -95,11 +154,13 @@ def replace(page: str, old: str, new: str) -> str:
     return page.replace(old, new)
 
 
-def scene_page(scene: Scene) -> str:
+def scene_page(scene: Scene, view: View = POST) -> str:
     page = resources.files(__package__).joinpath("site", "index.html").read_text(encoding="utf-8")
     clock = CLOCK.replace("DATE_", scene.date).replace("PEOPLE_", str(scene.people))
-    page = replace(page, "</head>", STYLE + clock + "</head>")
+    style = STYLE.replace("HEIGHT_", str(view.height)).replace("VIEW_", view.style)
+    page = replace(page, "</head>", style + clock + "</head>")
     choose = CHOOSE.replace("TIME_", scene.time).replace("WEATHER_", scene.weather)
+    choose = choose.replace("VIEW_PEOPLE_", view.people).replace("VIEW_AFTER_", view.after)
     page = replace(page, "getWeather();setInterval(getWeather,9e5);", choose)
     # The drawing has no text, so it needs no fonts from the internet.
     return page.replace("https://fonts.googleapis.com", "about:blank#")
@@ -114,10 +175,10 @@ class Camera:
         self._home = tempfile.TemporaryDirectory(prefix="scene-home-")
         self._places = threading.BoundedSemaphore(AT_THE_SAME_TIME)
 
-    def __call__(self, scene: Scene) -> Image.Image:
+    def __call__(self, scene: Scene, view: View = POST) -> Image.Image:
         with self._places, tempfile.TemporaryDirectory(prefix="scene-") as directory:
             page, picture = Path(directory, "street.html"), Path(directory, "street.png")
-            page.write_text(scene_page(scene), encoding="utf-8")
+            page.write_text(scene_page(scene, view), encoding="utf-8")
             command = [
                 self._chromium,
                 "--headless",
@@ -127,11 +188,12 @@ class Camera:
                 "--force-prefers-reduced-motion",
                 "--virtual-time-budget=3000",
                 f"--user-data-dir={directory}/profile",
-                f"--window-size={SIZE},{SIZE + 100}",  # a part of the window is not in the picture
+                f"--force-device-scale-factor={view.scale}",
+                f"--window-size={view.width},{view.height + 140}",  # a part of the window is not in the picture
                 f"--screenshot={picture}",
                 page.as_uri(),
             ]
             done = subprocess.run(command, env={"HOME": self._home.name}, capture_output=True, text=True, timeout=60)
             if done.returncode or not picture.exists():
                 raise RuntimeError(f"Chromium made no picture: {done.stderr[-2000:]}")
-            return Image.open(BytesIO(picture.read_bytes())).convert("RGB").crop((0, 0, SIZE, SIZE))
+            return Image.open(BytesIO(picture.read_bytes())).convert("RGB").crop((0, 0, view.width * view.scale, view.height * view.scale))
