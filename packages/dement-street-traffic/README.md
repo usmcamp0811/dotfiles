@@ -66,6 +66,23 @@ nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scr
 nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/wallpaper-share.png
 ```
 
+## The picture to share the street
+
+`site/img/street-share.png` is a picture of the main page for Nextdoor, Reddit and flyers. It has numbers in it, so it gets old.
+To make a new one, change the numbers in `share/street-share.html`, and then:
+
+```bash
+# Run in: packages/dement-street-traffic, with bash
+css='.hero{height:1200px}.hero .in,.bar{display:none}#scene{position:absolute;left:0;bottom:0;width:1200px;height:560px}#sun{display:none}'
+sed "s|^sky();setInterval.*|Date.now=()=>Date.parse('2026-12-26T18:00Z');sky();|; s|^getWeather();.*||; s|</style>|$css</style>|" \
+  src/dement_street_traffic/site/index.html > /tmp/street-scene.html
+nix run nixpkgs#chromium -- --headless --force-prefers-reduced-motion --hide-scrollbars --virtual-time-budget=6000 \
+  --window-size=1200,1300 --screenshot=/tmp/street-scene.png file:///tmp/street-scene.html
+nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scrollbars --virtual-time-budget=8000 \
+  --window-size=1200,1300 --screenshot=/tmp/share.png "file://$PWD/share/street-share.html"
+nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/street-share.png
+```
+
 ## Files
 
 All in `src/dement_street_traffic/`:

@@ -1,0 +1,18 @@
+<!-- The picture for Nextdoor, Reddit and so on about the street itself, 1200 x 1200. README.md has the commands that make it. -->
+<!-- The numbers are from the top of dementstreet.com. Update them, the dates and the number of full days (/api/history lists the
+     incomplete ones) before you make it again. -->
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Share picture</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;width:1200px;height:1200px;overflow:hidden;position:relative;background:url(/tmp/street-scene.png);color:#1d1c22;font:700 30px/1.3 Overpass,sans-serif}
+h1{position:absolute;left:64px;top:60px;width:800px;margin:0;font-size:98px;line-height:1.02;font-weight:900}
+.scan{position:absolute;right:64px;top:68px;width:232px;text-align:center;font-size:27px}.scan img{display:block;width:232px;height:232px;border-radius:10px;margin-bottom:12px}
+.counts{position:absolute;left:64px;right:64px;top:400px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;border-top:6px solid #1d1c22;padding-top:22px}
+.counts b{display:block;font-size:104px;line-height:1;font-weight:900}
+.from{position:absolute;left:64px;top:640px;font-size:24px;font-weight:400}
+</style>
+<h1>Dement Street needs a safe place to walk</h1>
+<div class="scan"><img src="../src/dement_street_traffic/site/img/street-qr.svg" alt="">dementstreet.com</div>
+<div class="counts"><div><b>21</b>people walk here on an average day</div><div><b>197</b>cars drive on the same pavement</div><div><b>29%</b>of cars go over the 25 mph limit</div></div>
+<div class="from">Counted by a camera on the street, December 19 to 27, 2026. Daily averages are from the 7 full days.</div></html>
