@@ -134,6 +134,7 @@ def profile_view(who: str | None) -> View:
     """One person, large, on a road with only sky behind: Facebook shows it as a circle, often 40 pixels wide. None: nobody."""
     left, size = PROFILES[who] if who else (787, 226)
     person = f"addFolk(900,'walker',1);Object.assign(folk.at(-1),{{t:'{who}',ph:.7,load:false,cup:false}});" if who else ""
+    moon = 975 if who in ("dog", "stroller", "bike") else 940  # not behind a head, and not cut by the circle
     return View(
         1200,
         1200,
@@ -142,7 +143,7 @@ def profile_view(who: str | None) -> View:
         # An umbrella or a winter hat needs room above the head. The feet stay at the same height.
         f"""const more=wet()?48:wx.feels<50?14:0;
 $('scene').setAttribute('viewBox',`${{{left}-more/2}} ${{577-{size}-more}} ${{{size}+more}} ${{{size}+more}}`);
-$('people').insertAdjacentHTML('beforebegin',`<path d="M0 0h1440v486H0z" fill="var(--sky)"/>${{time=='night'&&kind in {{clear:1,cold:1,hot:1}}?'<circle cx="975" cy="393" r="17" fill="#fff4d6"/>':''}}<path d="M0 483h1440v5H0z" fill="#d8d3c7"/>`);
+$('people').insertAdjacentHTML('beforebegin',`<path d="M0 0h1440v486H0z" fill="var(--sky)"/>${{time=='night'&&kind in {{clear:1,cold:1,hot:1}}?'<circle cx="{moon}" cy="393" r="17" fill="#fff4d6"/>':''}}<path d="M0 483h1440v5H0z" fill="#d8d3c7"/>`);
 $('scene').insertAdjacentHTML('beforeend','<path d="M0 546h1440v90H0z" fill="#4e9a55"/>');""",
     )
 
