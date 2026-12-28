@@ -465,12 +465,16 @@ const head=(skin,hair,long)=>(long?`<path d="M-15-152q-7 26-1 42l13-4v-30z" fill
 const wheel=(x,y,r,a,c,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/><path d="${[0,1,2].map(i=>{const t=a+i*Math.PI/3,u=Math.cos(t)*r,v=Math.sin(t)*r;return`M${pt(x-u,y-v)}L${pt(x+u,y+v)}`}).join('')}" stroke="${c}" stroke-width="1.5" opacity=".7"/>`;
 const shade=(x,w)=>`<ellipse cx="${x}" rx="${w}" ry="6" fill="#17161b" opacity=".4"/>`;
 const FOLK={
-walker:{v:66,k:.085,draw:(ph,c)=>shade(0,30)+arm(ph,'#a9714b')+legs(ph,'#33303c')+torso(c)+head('#c98d68','#3a2a22')+arm(ph+Math.PI,'#c98d68')},
+walker:{v:66,k:.085,draw:(ph,c,p)=>shade(0,30)+arm(ph,'#a9714b')+legs(ph,'#33303c')+torso(c)+head('#c98d68','#3a2a22',p?.who?.long)+arm(ph+Math.PI,'#c98d68')},
 // the regular: no shirt when it feels like 70 or more, a sleeveless one in the 60s, not out when it is colder or wet
 regular:{v:66,k:.085,draw:(ph,c)=>{const skin='#c98d68',shirt=c=='shirt'||c!='bare'&&wx.feels<70;return shade(0,30)+arm(ph,'#a9714b')+legs(ph,skin)+[Math.PI,0].map(o=>{const[a,b]=limb(0,-68,ph+o,31,.42,.7);return line(`M0 -68L${pt(a*.8,-68+(b+68)*.8)}`,'#2f5c7e',17)}).join('')
  +torso(skin)+(shirt?'<path d="M-19-100q9-5 9-21h5q4 10 10 0h5q0 12 8 19l2 40h-41z" fill="#f4f1ea"/>':'')+'<path d="M-21-72h41l1 11h-43z" fill="#2f5c7e"/>'+head(skin,'#3a2a22')+(shirt?'':arm(ph+Math.PI,'#a9714b').replace('width="8"','width="12"'))+arm(ph+Math.PI,skin)}},
 dog:{v:62,k:.085,draw:ph=>shade(24,84)+legs(ph,'#2b3a67')+torso('#fff')+line('M0 -112L13 -84L40 -84','#8a5439',8)+head('#8a5439','#231a1c')+line('M41 -84Q56 -60 72 -46','#d9402a',3)
  +[0,Math.PI,Math.PI,0].map((o,i)=>{const x=[52,56,76,80][i];return line(`M${x} -24L${pt(x+7*Math.sin(ph*1.7+o),-3)}`,'#9c6124',6)}).join('')+`<path d="M46-40h36l8-16 8 4 12 6-2 8-12 1-4 17H50l-6-14z" fill="#b7752f"/>`+line(`M47 -36L${pt(38,-48+4*Math.sin(ph*3))}`,'#b7752f',5)},
+// two dogs in harnesses on one split leash. Only one house has them
+dogs:{v:62,k:.085,draw:(ph,c,p)=>{const pup=(x,y,o,coat,leg,gear)=>`<g transform="translate(${x} ${y})">`+[0,Math.PI,Math.PI,0].map((q,i)=>{const u=[52,56,76,80][i];return line(`M${u} -24L${pt(u+7*Math.sin(ph*1.7+q+o),-3)}`,leg,6)}).join('')
+ +`<path d="M46-40h36l8-16 8 4 12 6-2 8-12 1-4 17H50l-6-14z" fill="${coat}"/>`+line(`M47 -36L${pt(38,-48+4*Math.sin(ph*3+o))}`,coat,5)+(wx.feels<40||wx.kind=='snow'?`<path d="M53-41h25l-2 23q-12 4-22 0z" fill="${gear}"/>`:'')+line('M71 -39L69 -16M72 -37L87 -27',gear,4)+'</g>';
+ return shade(34,98)+legs(ph,'#33303c')+torso(c)+head('#c98d68','#3a2a22',p?.who?.long)+pup(24,-9,2,'#4a4038','#352d27','#17a2a8')+line('M58 -66L94 -49','#1d1c22',2.5)+pup(-11,0,0,'#d9b98a','#c29f6c','#d9402a')+line('M39 -84L58 -66L60 -40','#1d1c22',2.5)+line('M0 -112L13 -84L40 -84','#c98d68',8)}},
 stroller:{v:54,k:.085,draw:ph=>shade(30,84)+legs(ph,'#33303c',.36)+torso('#7a4aa8')+head('#e0ac86','#6d3f22',1)+line('M0 -112L14 -90L38 -86','#e0ac86',8)
  +line('M38 -88L56 -46L88 -46M56 -46L84 -14M88 -46L58 -14','#1d1c22',4)+'<path d="M50-66h52q0 28-24 28h-12q-14 0-16-28z" fill="#17a2a8"/><path d="M76-68V-96q-27 2-28 28z" fill="#0b6b77"/><circle cx="86" cy="-70" r="8" fill="#e0ac86"/>'+wheel(58,-11,11,ph*2.6,'#1d1c22',4)+wheel(90,-11,11,ph*2.6,'#1d1c22',4)},
 runner:{v:135,k:.075,draw:ph=>shade(0,34)+arm(ph,'#5f3826',.8,1.5)+legs(ph,'#231a1c',.75,1.25,-70)+torso('#ffd13b')+head('#6b402c','#231a1c')+arm(ph+Math.PI,'#6b402c',.8,1.5)},
@@ -515,25 +519,51 @@ const edge=()=>{const b=$('scene').getBoundingClientRect(),w=b.width/Math.max(b.
 let pace;const rates=()=>{if(pace||!D?.days?.length)return pace;const full=D.days.filter(d=>!D.incomplete?.includes(d.date)),avg=full.length?full:D.days,a=f=>sum(avg.map(f))/avg.length,p=a(d=>sum(d.person)),b=a(d=>sum(d.bicycle)),g=Math.min(p,a(d=>d.dog)),w=p-g;return pace={every:600/Math.max(1,p+b),mix:[['bike',b],['dog',g],['stroller',w*.2],['runner',w*.2],['walker',w*.6]]}};
 function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));const t=(m.find(q=>(k-=q[1])<0)||m[4])[0];return t=='walker'&&wx.feels>=60&&!wet()&&Math.random()<1/3?'regular':t}
 function addFolk(x,who,dir){let t=who||(x?'dog':pick());if(folk.some(p=>p.t==t))t='walker';const[a,b]=edge(),d=dir||(x||Math.random()<.5?1:-1),g=document.createElementNS('http://www.w3.org/2000/svg','g');folk.push({t,d,c:['#d9402a','#f4f1ea','#f2b632','#5b8f6a'][Math.random()*4|0],x:x||(d>0?a-120:b+120),ph:Math.random()*6,g})}
-function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';folk.sort((a,b)=>b.d-a.d?a.d-b.d:0);for(const p of folk){const k=p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c,p);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
+// Every house has its own couple, all made up. They cross the road, run an errand off the drawing, and come home from it:
+// Star Market and Olde Towne Coffee are to the left, Light On Yoga is to the right. Everyone else only walks by. HOMES=0 turns this off.
+// Doors: left, top, width and height in the drawing. People: skin, hair, long hair, top. The third entry is what only that house has
+const HOMES=.5,CURB=397,STEP=387,SKINS=[['#e0ac86','#c48d68'],['#c98d68','#a9714b'],['#8a5439','#6f4029'],['#6b402c','#5f3826']],HAIR=['#231a1c','#3a2a22','#6d3f22','#b5793c','#d8b25f','#a9a6ad'];
+const COUPLES=[[[14,346,24,25],'0501#5b8f6a 0510#d9402a'],[[165,351,14,24],'3000#f2b632 3010#17a2a8'],[[254,354,12,30],'0200#4a678f 0210#7a4aa8','stroller'],[[392,353,22,20],'0400#8a8794 1210#f2b632'],[[470,350,20,21],'2000#d9402a 1010#5b8f6a'],
+ [[620,348,11,40],'1100#4a678f 0410#c2477f','dogs'],[[751,352,18,36],'1000#f4f1ea 2010#e0641f'],[[872,354,16,31],'2000#f4f1ea 1110#c2477f','dog'],[[968,346,14,39],'0500#4a678f 1510#7a4aa8'],[[1107,350,12,38],'1000#17a2a8 0300#f2b632'],[[1386,350,11,38],'3010#c2477f 2000#3f8a4c']]
+ .map(([door,two,own])=>two.split(' ').map((q,i,l)=>({door,x:door[0]+door[2]/2,skin:SKINS[q[0]],hair:HAIR[q[1]],long:q[2]=='1',c:q.slice(4),own:(own=='stroller'?i==1:i==0)&&own,out:0})));
+for(const h of COUPLES)h.forEach((r,i)=>r.mate=h[1-i]);
+const LOCALS=COUPLES.flat(),far=document.createElementNS('http://www.w3.org/2000/svg','g');$('auto').before(far);
+const inView=r=>{const[a,b]=edge();return r.door[0]>a+5&&r.door[0]<b-25},small=y=>.22+(y-STEP)*.0051;
+function appear(r,d,more){const e=r.errand,g=document.createElementNS('http://www.w3.org/2000/svg','g');r.out=1;
+ folk.push({t:e.t||'walker',who:r,d,c:r.c,hat:r.hat,ph:Math.random()*6,g,load:false,cup:false,mat:e.to=='yoga'&&(r.mat??=newMat()),age:0,...more})}
+function openDoor(p){const[x,y,w,h]=p.who.door;p.door=document.createElementNS('http://www.w3.org/2000/svg','path');p.door.setAttribute('d',`M${x} ${y}h${w}v${h}h${-w}z`);p.door.setAttribute('fill',$('hero').classList.contains('night')?'#ffe2a0':'#2a2328');p.door.setAttribute('opacity',0);far.append(p.door)}
+// someone leaves the house, and one time in three their partner comes too
+function outing(who){const free=LOCALS.filter(r=>!r.out&&inView(r));if(!free.length)return false;const r=who||any(free.flatMap(r=>r.own?.startsWith?.('dog')?[r,r,r]:[r])),to=who?'own':any(['market','market','yoga','yoga','coffee','walk',...r.own?['own','own','own','own']:[]]),both=to!='own'&&!r.mate.out&&folk.length<2&&Math.random()<1/3,d=to=='yoga'||to!='market'&&to!='coffee'&&Math.random()<.5?1:-1;
+ for(const q of both?[r,r.mate]:[r]){q.errand={to,d,t:to=='own'?r.own:0};appear(q,d,{x:q.x,y:STEP,age:q==r?0:-1.1});openDoor(folk.at(-1))}return true}
+// back from the errand: from the same side with the shopping, or from the other side after a walk around the block
+function homeward(now){const r=now?.own?now:LOCALS.filter(r=>r.out==2&&(now||r.ready<=0)).sort((a,b)=>a.ready-b.ready)[0];if(!r)return false;if(!inView(r)){r.out=0;return false}
+ const[a,b]=edge(),e=r.errand,d=['walk','own'].includes(e.to)?e.d:-e.d;
+ [r,...r.mate.out==2&&r.mate.errand.to==e.to&&folk.length<2?[r.mate]:[]].forEach((q,i)=>appear(q,d,{x:(d>0?a-140:b+140)-d*70*i,back:true,load:e.to=='market'&&newLoad(),cup:e.to=='coffee'}));return true}
+function cross(p,dt,v){const s=small(p.y),lane=p.d>0?538:524;p.age+=dt;if(!p.back&&(p.age<.5||p.y>=CURB&&p.y<CURB+1&&car.on))return;p.ph+=v*FOLK[p.t].k*dt*.75;
+ if(!p.back){p.y+=55*s*dt;p.x+=p.d*40*s*dt;if(p.y>=lane){p.y=0;p.door.remove()}return}
+ p.y-=55*s*dt;p.x=p.who.x+(p.from-p.who.x)*Math.max(0,p.y-STEP)/(lane-STEP);if(p.y<=STEP){p.door.remove();p.g.remove();p.who.hat=p.hat;p.who.out=0;folk.splice(folk.indexOf(p),1)}}
+// true while someone waits to cross to their house
+function atHome(p){if(!p.back||(p.who.x-p.x)*p.d>110)return false;if(!car.on){p.y=p.d>0?538:524;p.from=p.x;openDoor(p)}return true}
+function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';const at=p=>p.y||(p.d>0?538:524);folk.sort((a,b)=>at(a)-at(b));for(const p of folk){const k=p.y?Math.min(small(p.y),p.d>0?.98:.92):p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c,p);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
   const X=p.x,Y=p.d>0?538:524;$('bonk').innerHTML=f<.8?`<g transform="translate(${p.hit-30} ${Y-205}) rotate(-8)"><path d="M0-48l16 22 32-16-8 28 40 6-32 18 18 26-36-6-4 28-26-20-26 20-4-28-36 6 18-26-32-18 40-6-8-28 32 16z" fill="#ffd13b" stroke="#1d1c22" stroke-width="4"/><text y="13" text-anchor="middle" fill="#1d1c22" style="font:900 26px Overpass,sans-serif">BONK!</text></g>`:f>.9&&f<2.4?[0,1,2].map(i=>{const q=f*6+i*2.1;return`<path transform="translate(${X-p.d*68+26*Math.cos(q)} ${Y-46+9*Math.sin(q)})" d="M0-9l2.6 6 6.4.5-5 4.300 1.600 6.200L0 4.600-5.600 8l1.600-6.200-5-4.300 6.400-.5z" fill="#ffd13b"/>`}).join(''):''}
- p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.d>0?538:524}) scale(${k*p.d} ${k}) ${lie}`);$('people').append(p.g)}
+ p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${at(p).toFixed(1)}) scale(${k*p.d} ${k}) ${lie}`);if(p.y){const o=p.back?[(p.y-STEP)/3,(CURB+3-p.y)/4]:[p.age*2,Math.min(p.age*4,3-p.age)];[p.g,p.door].forEach((g,i)=>g.setAttribute('opacity',Math.max(0,Math.min(1,o[i])).toFixed(2)))}(p.y&&p.y<497?far:$('people')).append(p.g)}
  drift();$('auto').style.display=car.on?'':'none';const s=1+car.y*.0009;$('auto').setAttribute('transform',`translate(${car.x} ${540+car.y}) scale(${s*(car.d||1)} ${s}) translate(-600 -540)`);
  const r=ride.r,y=541-r,h=r*.44,a=(car.x||0)/r;$('hubs').setAttribute('d',ride.w.map(x=>`M${pt(x-h*Math.cos(a),y-h*Math.sin(a))}L${pt(x+h*Math.cos(a),y+h*Math.sin(a))}`).join(''))}
 function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
- for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1)}}
- if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){addFolk();nextFolk=(rates()?.every||25)*(.5+Math.random())}
- if(!car.on){if((car.wait-=dt)<0){car.n++;car.fast=!egg&&!car.next&&(car.n==2||(car.n>2&&Math.random()<.28));car.d=egg||car.fast||Math.random()<.6?1:-1;car.v=car.fast?1050:300+Math.random()*60;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>p.x<a+320)?-66:0;
+ for(const r of LOCALS)if(r.out==2)r.ready-=dt;
+ for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v;if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
+ if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=(rates()?.every||25)*(.5+Math.random())}
+ if(!car.on){if((car.wait-=dt)<0&&!folk.some(p=>p.y>=CURB)){car.n++;car.fast=!egg&&!car.next&&(car.n==2||(car.n>2&&Math.random()<.28));car.d=egg||car.fast||Math.random()<.6?1:-1;car.v=car.fast?1050:300+Math.random()*60;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
   newRide();$('auto').classList.toggle('fastcar',car.fast)}}
  else{
   // easter egg: about one car in a million bonks a lone walker or runner, who gets up and carries on
-  if(egg&&!built&&car.d>0&&!car.mark&&!car.work)car.mark=folk.find(p=>(p.t=='walker'||p.t=='runner')&&p.x>car.x+400&&p.x<b-260)||null;
+  if(egg&&!built&&car.d>0&&!car.mark&&!car.work)car.mark=folk.find(p=>!p.y&&(p.t=='walker'||p.t=='runner')&&p.x>car.x+400&&p.x<b-260)||null;
   const m=car.mark;if(m&&!m.fall&&egg&&m.x<car.x+160){m.fall=.001;m.hit=m.x;egg=false}
   car.v=m?.fall?Math.max(0,car.v-1400*dt):Math.min(car.top,car.v+260*dt);if(m&&m.fall===0)car.mark=null;
-  car.x+=car.d*car.v*dt;const near=folk.some(p=>p!=car.mark&&p.x>car.x+(car.back||455)-715&&p.x-130<car.x+145+car.v*(car.fast?.32:.7)),to=car.d<0||built||near&&!(m&&!m.fall&&m.x<car.x+420)?-66:0;if(car.v>30)car.y+=(to-car.y)*(1-Math.exp(-dt*(car.fast?13:6)));
+  car.x+=car.d*car.v*dt;const near=folk.some(p=>!p.y&&p!=car.mark&&p.x>car.x+(car.back||455)-715&&p.x-130<car.x+145+car.v*(car.fast?.32:.7)),to=car.d<0||built||near&&!(m&&!m.fall&&m.x<car.x+420)?-66:0;if(car.v>30)car.y+=(to-car.y)*(1-Math.exp(-dt*(car.fast?13:6)));
   if(car.d>0?car.x>b+520:car.x<a-520){car.on=false;car.wait=1.5+Math.random()*3}}}
 // click or tap 5 times within 2 seconds, type "bonk" on the keyboard, or run bonk() in the console, to see the easter egg
-window.bonk=()=>{if($('hero').classList.contains('built'))return'Nobody gets bonked on the walkway.';const[,b]=edge();egg=true;if(!folk.some(p=>(p.t=='walker'||p.t=='runner')&&p.x>b-500&&p.d<0)){addFolk(0,'walker',-1);folk.at(-1).x=b+40}car.wait=Math.min(car.wait,4);return'Watch the street.'};
+window.bonk=()=>{if($('hero').classList.contains('built'))return'Nobody gets bonked on the walkway.';const[,b]=edge();egg=true;if(!folk.some(p=>!p.y&&(p.t=='walker'||p.t=='runner')&&p.x>b-500&&p.d<0)){addFolk(0,'walker',-1);folk.at(-1).x=b+40}car.wait=Math.min(car.wait,4);return'Watch the street.'};
 let typed='';addEventListener('keydown',e=>{typed=(typed+e.key).slice(-4).toLowerCase();if(typed=='bonk'){typed='';bonk()}});
 let taps=[];addEventListener('pointerup',e=>{if(e.target.closest?.('a,button,input,summary'))return;taps=[...taps,e.timeStamp].slice(-5);if(taps.length==5&&taps[4]-taps[0]<2000){taps=[];bonk()}});
 function tick(t){if(!moving||!seen)return last=0;if(last)step(Math.min(.05,(t-last)/1000));last=t;draw();requestAnimationFrame(tick)}
@@ -569,8 +599,8 @@ function drift(){const t=performance.now()/1000,k=wx.kind,slant=Math.min(.5,wx.w
  // one soft glow every 11 seconds, kept faint and slow so it is not a strobe
  if(k=='storm'){const f=t%11;$('flash').setAttribute('opacity',(f<.2?f*1.5:Math.max(0,.3-(f-.2)*.35)).toFixed(3))}}
 // clothes: the plain figures are drawn first, then changed for the weather
-const SKIN={walker:['#a9714b','#c98d68'],dog:['#8a5439'],stroller:['#e0ac86'],runner:['#5f3826','#6b402c'],bike:['#c98d68']};
-const COAT={walker:'#2b3a67',dog:'#a8452f',stroller:'#7a4aa8',runner:'#e0641f',bike:'#3f8a4c'},SHADE={walker:'#d9402a',dog:'#ffd13b',stroller:'#17a2a8'};
+const SKIN={walker:['#a9714b','#c98d68'],dogs:['#c98d68'],dog:['#8a5439'],stroller:['#e0ac86'],runner:['#5f3826','#6b402c'],bike:['#c98d68']};
+const COAT={walker:'#2b3a67',dogs:'#4a678f',dog:'#a8452f',stroller:'#7a4aa8',runner:'#e0641f',bike:'#3f8a4c'},SHADE={walker:'#d9402a',dogs:'#f2b632',dog:'#ffd13b',stroller:'#17a2a8'};
 const brolly=c=>line('M20 -106V-216','#1d1c22',4)+`<path d="M-46-172Q-40-222 20-224Q80-222 86-172q-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0z" fill="${c}"/><path d="M20-224Q-4-208-2-172q11-9 22 0 11-9 22 0Q44-208 20-224z" fill="#1d1c22" opacity=".16"/>`;
 // hats: everyone gets their own style and colors. In the week before and after Christmas about one person in five wears a Santa hat, cold or not.
 const HUES=['#17a2a8','#2b3a67','#f2b632','#7a4aa8','#3f8a4c','#e0641f','#d9402a','#8a8794','#c2477f'],any=a=>a[Math.random()*a.length|0];
@@ -610,13 +640,17 @@ function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.ki
  if(cup)s+=CUP;
  if(roll){const i=s.lastIndexOf('<path d="M0 -114L');s=mat(p.mat)+s.slice(0,i)+line('M9 -118L-18 -80','#1d1c22',3)+s.slice(i)}
  return s}
-for(const t in FOLK)if(t!='regular'){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
+for(const t in FOLK)if(t!='regular'){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>{const s=dress(t,plain(ph,c,p),c,p),r=(t=='walker'||t=='dogs')&&p.who;return r?s.replace(/#c98d68|#a9714b|#3a2a22/g,k=>k=='#c98d68'?r.skin[0]:k=='#a9714b'?r.skin[1]:r.hair):s}}
 // type groceries on the page to send someone home from the store
 let typed3='';addEventListener('keydown',e=>{typed3=(typed3+e.key).slice(-9).toLowerCase();if(typed3=='groceries'){typed3='';addFolk(0,'walker',1);folk.at(-1).load=newLoad()}});
 // type coffee on the page to send someone back from the coffee shop
 let typed6='';addEventListener('keydown',e=>{typed6=(typed6+e.key).slice(-6).toLowerCase();if(typed6=='coffee'){typed6='';addFolk(0,'walker',1);Object.assign(folk.at(-1),{load:false,cup:true})}});
 // type yoga on the page to see someone with a mat, on the way there or back
 let typed7='';addEventListener('keydown',e=>{typed7=(typed7+e.key).slice(-4).toLowerCase();if(typed7=='yoga'){typed7='';addFolk(0,'walker');Object.assign(folk.at(-1),{load:false,cup:false,mat:newMat()})}});
+// type home on the page to see someone leave a house, and once they are out of sight, type it again to see them come back
+let typed8='';addEventListener('keydown',e=>{typed8=(typed8+e.key).slice(-4).toLowerCase();if(typed8=='home'){typed8='';homeward(true)||outing()}});
+// type dogs on the page to see the two dogs go out, and again once they are out of sight to see them come back
+let typed9='';addEventListener('keydown',e=>{typed9=(typed9+e.key).slice(-4).toLowerCase();if(typed9=='dogs'){typed9='';const r=LOCALS.find(r=>r.own=='dogs');if(r.out==2)homeward(r);else if(!r.out&&inView(r))outing(r)}});
 // type shirt on the page to see the regular, whatever the weather. Again: he changes
 let typed5='';addEventListener('keydown',e=>{typed5=(typed5+e.key).slice(-5).toLowerCase();if(typed5=='shirt'){typed5='';let q=folk.find(p=>p.t=='regular');if(!q){addFolk(0,'regular');q=folk.at(-1)}q.c=q.c=='bare'?'shirt':'bare'}});
 const TRY={clear:['clear',65],clouds:['cloudy',65],gray:['overcast',55],fog:['fog',55],rain:['rain',62],storm:['storm',70],snow:['snow',28],cold:['clear',35],hot:['clear',92]};

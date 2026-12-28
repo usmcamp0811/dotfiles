@@ -38,6 +38,10 @@ About one in three walkers from the left carries groceries: Star Market is up th
 page to see one. About one in four of the others has a cup from Olde Towne Coffee, which is that way too: type `coffee`.
 About one in seven of the rest, in both directions, carries a mat to or from Light On Yoga: type `yoga`.
 
+Every house has its own made-up couple. They go to Star Market, yoga or coffee, or for a walk, and come back home from it. One
+house has a baby, one has a dog, and one has two dogs that walk in harnesses on a split leash: type `dogs`. Type `home` to see someone leave, and again once they are out of sight to see them come back.
+`COUPLES` in both pages has the people, and `HOMES=0` turns this off.
+
 One regular walks without a shirt when it feels like 70 °F or more, and in a sleeveless shirt in the 60s. Type `shirt` to see him,
 and again to see him change.
 
