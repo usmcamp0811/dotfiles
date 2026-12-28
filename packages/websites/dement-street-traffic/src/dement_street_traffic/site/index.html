@@ -544,31 +544,54 @@ function openDoor(p){const[x,y,w,h]=p.who.door;p.door=document.createElementNS('
 // of it and never pass it. seen: true for a trip past the camera, false for one that is not, nothing for either.
 const CAM=640,NEAR=.2,SIDE={market:-1,coffee:-1,yoga:1},homeDir=r=>SIDE[r.errand.to]?-r.errand.d:r.errand.d;
 // someone leaves the house, and one time in three their partner comes too
-function outing(who,seen){const free=LOCALS.filter(r=>!r.out&&inView(r));if(!free.length)return false;const r=who||any(free.flatMap(r=>r.own?.startsWith?.('dog')?[r,r,r]:[r])),way=seen==null?0:(r.x<CAM)==seen?1:-1,to=who?'own':any(['market','market','yoga','yoga','coffee','walk',...r.own?['own','own','own','own']:[]].filter(t=>!way||(SIDE[t]||way)==way)),both=to!='own'&&!r.mate.out&&folk.length<2&&Math.random()<1/3,d=SIDE[to]||way||(Math.random()<.5?1:-1);
- for(const q of both?[r,r.mate]:[r]){q.errand={to,d,t:to=='own'?r.own:0};appear(q,d,{x:q.x,y:STEP,age:q==r?0:-1.1});openDoor(folk.at(-1))}return true}
+function outing(who,seen){const free=LOCALS.filter(r=>!r.out&&inView(r));if(!free.length)return false;const r=who||any(free.flatMap(r=>r.own?.startsWith?.('dog')?[r,r,r]:[r])),way=seen==null?0:(r.x<CAM)==seen?1:-1,to=who?'own':any(['market','market','yoga','yoga','coffee','walk',...r.own?['own','own','own','own']:[]].filter(t=>!way||(SIDE[t]||way)==way)),both=to!='own'&&!r.mate.out&&folk.length<2&&Math.random()<1/3,d=SIDE[to]||way||(Math.random()<.5?1:-1),go=route(r,to,d,d>0?1:0,1);
+ for(const q of both?[r,r.mate]:[r]){q.errand={to,d,t:to=='own'?r.own:0};appear(q,go?go.d:d,{x:q.x,y:STEP,age:q==r?0:-1.1,...go&&{[go.close?'verge':'turn']:go.s}});openDoor(folk.at(-1))}return true}
 // back from the errand: from the same side with the shopping, or from the other side after a walk around the block
 function homeward(now,seen){const r=now?.own?now:LOCALS.filter(r=>r.out==2&&(now||r.ready<=0)&&(seen==null||(r.x-CAM)*homeDir(r)>0==seen)).sort((a,b)=>a.ready-b.ready)[0];if(!r)return false;if(!inView(r)){r.out=0;return false}
- const[a,b]=edge(),e=r.errand,d=homeDir(r);
- [r,...r.mate.out==2&&r.mate.errand.to==e.to&&folk.length<2?[r.mate]:[]].forEach((q,i)=>appear(q,d,{x:(d>0?a-140:b+140)-d*70*i,back:true,load:e.to=='market'&&newLoad(),cup:e.to=='coffee'}));return true}
+ const[a,b]=edge(),e=r.errand,d=homeDir(r),go=route(r,e.to,d,d>0?0:1,-1);
+ [r,...r.mate.out==2&&r.mate.errand.to==e.to&&folk.length<2?[r.mate]:[]].forEach((q,i)=>{appear(q,go?go.d:d,{x:(d>0?a-140:b+140)-d*70*i,back:true,load:e.to=='market'&&newLoad(),cup:e.to=='coffee'});if(go)Object.assign(comeOut(folk.at(-1),go.s,1.2*i),{verge:go.close&&go.s})});return true}
 function cross(p,dt,v){const s=small(p.y),lane=p.d>0?538:524;p.age+=dt;if(!p.back&&(p.age<.5||p.y>=CURB&&p.y<CURB+1&&car.on))return;p.ph+=v*FOLK[p.t].k*dt*.75;
  if(!p.back){p.y+=55*s*dt;p.x+=p.d*40*s*dt;if(p.y>=lane){p.y=0;p.door.remove()}return}
- p.y-=55*s*dt;p.x=p.who.x+(p.from-p.who.x)*Math.max(0,p.y-STEP)/(lane-STEP);if(p.y<=STEP){p.door.remove();p.g.remove();p.who.hat=p.hat;p.who.out=0;folk.splice(folk.indexOf(p),1)}}
+ p.y-=55*s*dt;p.x=p.who.x+(p.from-p.who.x)*Math.max(0,p.y-STEP)/(lane-STEP);if(p.y<=STEP)indoors(p)}
+function indoors(p){p.door.remove();p.g.remove();p.who.hat=p.hat;p.who.out=0;folk.splice(folk.indexOf(p),1)}
 // true while someone waits to cross to their house
 function atHome(p){if(!p.back||(p.who.x-p.x)*p.d>110)return false;if(!car.on){p.y=p.d>0?538:524;p.from=p.x;openDoor(p)}return true}
+// The two side streets in the drawing: some people come out of one onto Dement, or turn off Dement into one. TURNS: how often, a guess. 0 turns this off.
+// Whoever counts as passing the camera still does: they come out before it and turn off after it. p.turn: where to turn off; p.via: the side street someone is on
+const TURNS=.3,STREETS=[343,1069],TOP=373,VERGE=395,corner=i=>{const[a,b]=edge(),s=STREETS[i];return s>a+60&&s<b-60?s:0};
+// Now and then residents use the side streets too, a little more often for walks than for errands. A house close to one needs no crossing: they keep to their own side of Dement.
+// out: 1 when leaving, -1 when coming home. Nobody carries shopping the other way around, because bags are only drawn on people walking right
+function route(r,to,d,i,out){const s=corner(i),e=Math.sign(s-r.x)*out;return s&&(!SIDE[to]||e==d)&&Math.random()<TURNS/(SIDE[to]?2:1)&&{s,d:e,close:Math.abs(s-r.x)<=230}}
+function verge(p,dt,v){if(p.hold>0){p.hold-=dt;return}p.age+=dt;if(!p.back&&p.age<.5)return;const go=55*small(p.y)*dt*v/66,to=p.back?p.who.x:p.verge;p.ph+=v*FOLK[p.t].k*dt*.75;
+ if(p.via&&!p.back){p.y-=go;if(p.y<=TOP)gone(p);return}
+ if(p.y<VERGE&&!p.down){p.y+=go;if(p.y>=VERGE)p.down=true;return}
+ if((to-p.x)*p.d>0){p.via=0;p.x+=p.d*1.2*go;if(p.back&&!p.door&&(to-p.x)*p.d<10)openDoor(p);return}
+ if(p.back){p.y-=go;if(p.y<=STEP)indoors(p)}else{p.via=p.verge;p.door.remove()}}
+const comeOut=(p,s,hold=0)=>Object.assign(p,{x:s,y:TOP,via:s,hold});
+function turns(p){if(!['walker','dog','stroller','runner'].includes(p.t))return;const i=p.d>0?0:1,on=corner(i),off=corner(1-i);if(on&&Math.random()<TURNS)comeOut(p,on);if(off&&Math.random()<TURNS)p.turn=off}
+// between a side street and the near end of the drawing, so never past the camera
+function shortWalk(out=Math.random()<.5){const i=Math.random()<.5?0:1,s=corner(i),d=(i?1:-1)*(out?1:-1);if(!s)return false;addFolk(0,any(['walker','walker','runner','dog','stroller']),d);const p=folk.at(-1);out?comeOut(p,s):p.turn=s;return true}
+function gone(p){p.g.remove();folk.splice(folk.indexOf(p),1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}
+function side(p,dt,v){if(p.hold>0){p.hold-=dt;return}const lane=p.d>0?538:524,go=55*small(p.y)*dt*v/66;
+ if(!p.up&&!p.off&&p.y>=CURB){if(car.on)return;p.off=true}p.ph+=v*FOLK[p.t].k*dt*.75;
+ if(p.up){p.y-=go;p.x=p.via+(p.from-p.via)*Math.max(0,p.y-CURB)/(lane-CURB);if(p.y<=TOP)gone(p);return}
+ p.y+=go;if(p.off)p.x+=p.d*.727*go;if(p.y>=lane)p.y=p.via=0}
+// true while someone waits to cross to the side street
+function atTurn(p){if(!p.turn||(p.turn-p.x)*p.d>100)return false;if(!car.on)Object.assign(p,{via:p.turn,up:true,y:p.d>0?538:524,from:p.x});return true}
 function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';const at=p=>p.y||(p.d>0?538:524);folk.sort((a,b)=>at(a)-at(b));for(const p of folk){const k=p.y?Math.min(small(p.y),p.d>0?.98:.92):p.d>0?.98:.92;p.g.innerHTML=FOLK[p.t].draw(p.ph,p.c,p);let lie='';if(p.fall){const f=p.fall,u=Math.min(1,f/.9),up=Math.max(0,(f-2.4)/.6),th=270*u+90*up,h=75-61*u+61*up+150*4*u*(1-u);lie=`translate(0 ${-h}) rotate(${th}) translate(0 75)`;
   const X=p.x,Y=p.d>0?538:524;$('bonk').innerHTML=f<.8?`<g transform="translate(${p.hit-30} ${Y-205}) rotate(-8)"><path d="M0-48l16 22 32-16-8 28 40 6-32 18 18 26-36-6-4 28-26-20-26 20-4-28-36 6 18-26-32-18 40-6-8-28 32 16z" fill="#ffd13b" stroke="#1d1c22" stroke-width="4"/><text y="13" text-anchor="middle" fill="#1d1c22" style="font:900 26px Overpass,sans-serif">BONK!</text></g>`:f>.9&&f<2.4?[0,1,2].map(i=>{const q=f*6+i*2.1;return`<path transform="translate(${X-p.d*68+26*Math.cos(q)} ${Y-46+9*Math.sin(q)})" d="M0-9l2.6 6 6.4.5-5 4.300 1.600 6.200L0 4.600-5.600 8l1.600-6.200-5-4.300 6.400-.5z" fill="#ffd13b"/>`}).join(''):''}
- p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${at(p).toFixed(1)}) scale(${k*p.d} ${k}) ${lie}`);if(p.y){const o=p.back?[(p.y-STEP)/3,(CURB+3-p.y)/4]:[p.age*2,Math.min(p.age*4,3-p.age)];[p.g,p.door].forEach((g,i)=>g.setAttribute('opacity',Math.max(0,Math.min(1,o[i])).toFixed(2)))}(p.y&&p.y<497?far:$('people')).append(p.g)}
+ p.g.setAttribute('transform',`translate(${p.x.toFixed(1)} ${at(p).toFixed(1)}) scale(${k*p.d} ${k}) ${lie}`);if(p.via)p.g.setAttribute('opacity',Math.max(0,Math.min(1,(p.y-TOP)/5)).toFixed(2));else if(p.y){const o=p.back?[(p.y-STEP)/3,(CURB+3-p.y)/4]:[p.age*2,Math.min(p.age*4,3-p.age)];[p.g,p.door].forEach((g,i)=>g?.setAttribute('opacity',Math.max(0,Math.min(1,o[i])).toFixed(2)))}(p.y&&p.y<497?far:$('people')).append(p.g)}
  drift();$('auto').style.display=car.on?'':'none';const s=1+car.y*.0009;$('auto').setAttribute('transform',`translate(${car.x} ${540+car.y}) scale(${s*(car.d||1)} ${s}) translate(-600 -540)`);
  const r=ride.r,y=541-r,h=r*.44,a=(car.x||0)/r;$('hubs').setAttribute('d',ride.w.map(x=>`M${pt(x-h*Math.cos(a),y-h*Math.sin(a))}L${pt(x+h*Math.cos(a),y+h*Math.sin(a))}`).join(''))}
 // seconds until the next one comes, after the people from number n on: a couple counts as two
 const rest=n=>{let s=0;do s+=rates()?gap(rates().people):25;while(++n<folk.length);return s};
 function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
  for(const r of LOCALS)if(r.out==2)r.ready-=dt;
- for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v*gait(p);if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
+ for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v*gait(p);if(p.y){(p.verge?verge:p.via?side:cross)(p,dt,v);continue}if(!p.fall&&(atHome(p)||atTurn(p)))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130)gone(p)}
  // with the painted walkway 20% more people come out: a guess, not a count
  const room=folk.length<(b-a>900?8:6),n=folk.length,t=pick();
- if((nextFolk-=built?dt*1.2:dt)<0&&room){if(!['walker','stroller'].includes(t)||!homeward(false,true)&&!(Math.random()<HOMES&&outing(null,true)))addFolk(0,t);nextFolk=rest(n)}
- else if((nextNear-=built?dt*1.2:dt)<0&&room){homeward(false,false)||outing(null,false);nextNear=rest(n)/NEAR}
+ if((nextFolk-=built?dt*1.2:dt)<0&&room){if(!['walker','stroller'].includes(t)||!homeward(false,true)&&!(Math.random()<HOMES&&outing(null,true))){addFolk(0,t);turns(folk.at(-1))}nextFolk=rest(n)}
+ else if((nextNear-=built?dt*1.2:dt)<0&&room){homeward(false,false)||TURNS&&Math.random()<.5&&shortWalk()||outing(null,false);nextNear=rest(n)/NEAR}
  if(!car.on){if((car.wait-=dt)<0&&!folk.some(p=>p.y>=CURB)){car.n++;const r=rates(),mph=egg||car.next?17:+(chance(r?.mph||[])??17);car.fast=mph>(r?.limit||25);car.d=egg||Math.random()<.6?1:-1;car.v=Math.max(10,mph+Math.random()-.5)*MPH;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
   newRide();$('auto').classList.toggle('fastcar',car.fast)}}
  else{
@@ -667,6 +690,8 @@ let typed7='';addEventListener('keydown',e=>{typed7=(typed7+e.key).slice(-4).toL
 let typed8='';addEventListener('keydown',e=>{typed8=(typed8+e.key).slice(-4).toLowerCase();if(typed8=='home'){typed8='';homeward(true)||outing()}});
 // type dogs on the page to see the two dogs go out, and again once they are out of sight to see them come back
 let typed9='';addEventListener('keydown',e=>{typed9=(typed9+e.key).slice(-4).toLowerCase();if(typed9=='dogs'){typed9='';const r=LOCALS.find(r=>r.own=='dogs');if(r.out==2)homeward(r);else if(!r.out&&inView(r))outing(r)}});
+// type turn on the page to see someone come out of a side street, and again to see someone turn into one
+let typed10='',out=false;addEventListener('keydown',e=>{typed10=(typed10+e.key).slice(-4).toLowerCase();if(typed10=='turn'){typed10='';shortWalk(out=!out)}});
 // type shirt on the page to see the regular, whatever the weather. Again: he changes
 let typed5='';addEventListener('keydown',e=>{typed5=(typed5+e.key).slice(-5).toLowerCase();if(typed5=='shirt'){typed5='';let q=folk.find(p=>p.t=='regular');if(!q){addFolk(0,'regular');q=folk.at(-1)}q.c=q.c=='bare'?'shirt':'bare'}});
 const TRY={clear:['clear',65],clouds:['cloudy',65],gray:['overcast',55],fog:['fog',55],rain:['rain',62],storm:['storm',70],snow:['snow',28],cold:['clear',35],hot:['clear',92]};

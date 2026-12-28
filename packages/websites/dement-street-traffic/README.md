@@ -61,6 +61,10 @@ Every house has its own made-up couple. They go to Star Market, yoga or coffee, 
 house has a baby, one has a dog, and one has two dogs that walk in harnesses on a split leash: type `dogs`. Type `home` to see someone leave, and again once they are out of sight to see them come back.
 `COUPLES` in both pages has the people, and `HOMES=0` turns this off.
 
+Some people come out of the two side streets onto Dement, or turn off Dement into one. Type `turn` to see one come out, and again
+to see one turn off. Now and then residents use them too, and a house close to one needs no crossing. `TURNS` in both pages is how often, a guess, and `TURNS=0` turns this off. The number of people who pass the
+camera stays the same.
+
 One regular walks without a shirt when it feels like 70 °F or more, and in a sleeveless shirt in the 60s. Type `shirt` to see him,
 and again to see him change.
 
