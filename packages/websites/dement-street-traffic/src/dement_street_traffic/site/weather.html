@@ -132,7 +132,7 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <script>
 'use strict';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),sum=a=>a.reduce((x,y)=>x+y,0),r0=Math.round;
-let setScene,shown=-1;
+let setScene,setDays,shown=-1;
 // where the sun and moon really are over Huntsville, whatever time zone the visitor is in. Angles in degrees, good to about half a degree.
 const RAD=Math.PI/180,sin=a=>Math.sin(a*RAD),cos=a=>Math.cos(a*RAD),LAT=34.74,LON=-86.58;
 function heavens(t){const d=t/864e5-10957.5,g=357.529+.98560028*d,S=280.459+.98564736*d+1.915*sin(g)+.02*sin(2*g);
@@ -266,10 +266,20 @@ function newRide(){const night=$('hero').classList.contains('night')?1:0,all=Obj
 // type truck on the page to send the next working vehicle down the street
 let typed4='';addEventListener('keydown',e=>{typed4=(typed4+e.key).slice(-5).toLowerCase();if(typed4=='truck'){typed4='';const w=Object.keys(RIDES).filter(k=>RIDES[k].work);car.next=w[nextWork++%w.length];car.wait=Math.min(car.wait,.5)}});
 const edge=()=>{const b=$('scene').getBoundingClientRect(),w=b.width/Math.max(b.width/1440,b.height/560)/2;return[720-w,720+w]};
-// How often people and cars appear: one day of recorded averages (20 on foot, 5 of them with a dog, 5 on bikes, and 200 cars, 28% of them
-// over the limit) squeezed into 10 minutes. The next car waits until the last one is gone, so fewer drive past.
-const rates=()=>({every:24,car:3,fast:.28,mix:[['bike',5],['dog',5],['stroller',3],['runner',3],['walker',9]]});
-function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));const t=(m.find(q=>(k-=q[1])<0)||m[4])[0];return t=='walker'&&wx.feels>=60&&!wet()&&Math.random()<1/3?'regular':t}
+// How often people and cars appear, and how fast the cars go, from the recorded days (/api/history): one day squeezed into 10 minutes, and
+// the hours without anyone left out. Bikes and dogs are counted; the camera does not tell strollers or runners from other walkers, so
+// those are a guess: one in five each. Only one car at a time is on the road, so fewer cars drive past than were counted.
+const pacing=h=>{const full=h.days.filter(d=>!h.incomplete?.includes(d.date)),avg=full.length?full:h.days,a=f=>sum(avg.map(f))/avg.length,p=a(d=>sum(d.person)),b=a(d=>sum(d.bicycle)),g=Math.min(p,a(d=>d.dog)),w=p-g,hours=f=>avg[0].car.map((_,i)=>a(d=>f(d,i)));
+ return{people:hours((d,i)=>d.person[i]+d.bicycle[i]),cars:hours((d,i)=>d.car[i]),mph:avg.flatMap(d=>Object.values(d.speed).flatMap(Object.entries)),limit:h.limit_mph,mix:[['bike',b],['dog',g],['stroller',w*.2],['runner',w*.2],['walker',w*.6]]}};
+// One average day, for the app, and for this page until it has the recorded days. average_day.py writes this line: do not change it by hand.
+const AVERAGE={"from":"2026-12-20","to":"2026-12-26","limit_mph":25,"days":[{"person":[0.0,0.0,0.0,0.14,0.0,0.0,0.29,0.43,0.29,1.86,2.0,1.14,2.0,3.29,1.43,2.0,2.29,1.14,0.43,1.0,0.29,0.29,0.43,0.14],"bicycle":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.29,0.0,0.0,0.86,0.0,0.43,0.86,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"car":[0.0,0.0,0.0,0.0,0.0,0.0,1.29,6.14,11.57,16.14,19.71,20.14,24.57,22.29,26.0,20.86,19.57,4.86,1.57,1.14,0.43,0.57,0.0,0.0],"dog":1.14,"speed":{"both":{"0":3,"1":5,"2":3,"3":2,"4":5,"5":5,"6":3,"7":9,"8":10,"9":17,"10":27,"11":35,"12":51,"13":42,"14":61,"15":65,"16":80,"17":69,"18":70,"19":55,"20":55,"21":49,"22":56,"23":64,"24":52,"25":57,"26":49,"27":54,"28":52,"29":41,"30":39,"31":42,"32":31,"33":17,"34":6,"35":11,"36":4,"37":5,"41":1}}}]};
+let pace=pacing(AVERAGE);const rates=()=>pace;
+const chance=l=>{let k=Math.random()*sum(l.map(q=>q[1]));return(l.find(q=>(k-=q[1])<0)||l.at(-1))?.[0]};
+// Seconds until the next one: take one of the people or cars of the day, and the traffic of its hour. An hour lasts 25 seconds here.
+const gap=hours=>-Math.log(1-Math.random())*25/(chance(hours.map(n=>[n,n]))||1);
+// 20 pixels a second is 1 mph, for people and for cars. The camera does not measure how fast people walk: their spread is a guess.
+const MPH=20,gait=p=>{const q=p.who||p;return q.gait??=q.mate?.gait??Math.min(1.35,Math.max(.65,1+.15*Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.283*Math.random())))};
+function pick(){const m=rates()?.mix;if(!m)return'walker';const t=chance(m);return t=='walker'&&wx.feels>=60&&!wet()&&Math.random()<1/3?'regular':t}
 function addFolk(x,who,dir){let t=who||(x?'dog':pick());if(folk.some(p=>p.t==t))t='walker';const[a,b]=edge(),d=dir||(x||Math.random()<.5?1:-1),g=document.createElementNS('http://www.w3.org/2000/svg','g');folk.push({t,d,c:['#d9402a','#f4f1ea','#f2b632','#5b8f6a'][Math.random()*4|0],x:x||(d>0?a-120:b+120),ph:Math.random()*6,g})}
 // Every house has its own couple, all made up. They cross the road, run an errand off the drawing, and come home from it:
 // Star Market and Olde Towne Coffee are to the left, Light On Yoga is to the right. Everyone else only walks by. HOMES=0 turns this off.
@@ -303,10 +313,9 @@ function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';const at=p=>p.y|
  const r=ride.r,y=541-r,h=r*.44,a=(car.x||0)/r;$('hubs').setAttribute('d',ride.w.map(x=>`M${pt(x-h*Math.cos(a),y-h*Math.sin(a))}L${pt(x+h*Math.cos(a),y+h*Math.sin(a))}`).join(''))}
 function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
  for(const r of LOCALS)if(r.out==2)r.ready-=dt;
- for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v;if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
- if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=(rates()?.every||25)*(.5+Math.random())}
- car.wait-=dt;
- if(!car.on){if(car.wait<0&&!folk.some(p=>p.y>=CURB)){car.n++;car.wait=(rates()?.car||3)*(.5+Math.random());car.fast=!egg&&!car.next&&(car.n==2||(car.n>2&&Math.random()<(rates()?.fast??.28)));car.d=egg||car.fast||Math.random()<.6?1:-1;car.v=car.fast?1050:300+Math.random()*60;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
+ for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v*gait(p);if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
+ if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=rates()?gap(rates().people):25}
+ if(!car.on){if((car.wait-=dt)<0&&!folk.some(p=>p.y>=CURB)){car.n++;const r=rates(),mph=egg||car.next?17:+(chance(r?.mph||[])??17);car.fast=mph>(r?.limit||25);car.d=egg||Math.random()<.6?1:-1;car.v=Math.max(10,mph+Math.random()-.5)*MPH;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
   newRide();$('auto').classList.toggle('fastcar',car.fast)}}
  else{
   // easter egg: about one car in a million bonks a lone walker or runner, who gets up and carries on
@@ -314,7 +323,7 @@ function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
   const m=car.mark;if(m&&!m.fall&&egg&&m.x<car.x+160){m.fall=.001;m.hit=m.x;egg=false}
   car.v=m?.fall?Math.max(0,car.v-1400*dt):Math.min(car.top,car.v+260*dt);if(m&&m.fall===0)car.mark=null;
   car.x+=car.d*car.v*dt;const near=folk.some(p=>!p.y&&p!=car.mark&&p.x>car.x+(car.back||455)-715&&p.x-130<car.x+145+car.v*(car.fast?.32:.7)),to=car.d<0||built||near&&!(m&&!m.fall&&m.x<car.x+420)?-66:0;if(car.v>30)car.y+=(to-car.y)*(1-Math.exp(-dt*(car.fast?13:6)));
-  if(car.d>0?car.x>b+520:car.x<a-520)car.on=false}}
+  if(car.d>0?car.x>b+520:car.x<a-520){car.on=false;car.wait=rates()?gap(rates().cars):3}}}
 // click or tap 5 times within 2 seconds, type "bonk" on the keyboard, or run bonk() in the console, to see the easter egg
 window.bonk=()=>{if($('hero').classList.contains('built'))return'Nobody gets bonked on the walkway.';const[,b]=edge();egg=true;if(!folk.some(p=>!p.y&&(p.t=='walker'||p.t=='runner')&&p.x>b-500&&p.d<0)){addFolk(0,'walker',-1);folk.at(-1).x=b+40}car.wait=Math.min(car.wait,4);return'Watch the street.'};
 let typed='';addEventListener('keydown',e=>{typed=(typed+e.key).slice(-4).toLowerCase();if(typed=='bonk'){typed='';bonk()}});
@@ -405,6 +414,7 @@ let typed9='';addEventListener('keydown',e=>{typed9=(typed9+e.key).slice(-4).toL
 // type shirt on the page to see the regular, whatever the weather. Again: he changes
 let typed5='';addEventListener('keydown',e=>{typed5=(typed5+e.key).slice(-5).toLowerCase();if(typed5=='shirt'){typed5='';let q=folk.find(p=>p.t=='regular');if(!q){addFolk(0,'regular');q=folk.at(-1)}q.c=q.c=='bare'?'shirt':'bare'}});
 setScene=o=>{Object.assign(wx,o);dressScene();sky()};
+setDays=h=>{if(h.days?.length)pace=pacing(h)};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&moving)rollOn()}).observe($('scene'));draw();}
 
 
@@ -474,6 +484,8 @@ function radar(){$('r-windy').setAttribute('aria-pressed',source=='windy');$('r-
  if(source=='windy')return $('map').innerHTML='<iframe title="Live radar map centered on Huntsville, from Windy" loading="lazy" src="https://embed.windy.com/embed.html?type=map&amp;location=coordinates&amp;metricRain=in&amp;metricTemp=%C2%B0F&amp;metricWind=mph&amp;zoom=8&amp;overlay=radar&amp;product=radar&amp;level=surface&amp;lat=34.74&amp;lon=-86.58"></iframe>';
  const i=new Image;i.alt='Animated radar loop from the National Weather Service radar at Hytop, Alabama';i.onerror=()=>{if(source=='nws')$('map').innerHTML='<p>The radar loop didn\'t load. Try the links below.</p>'};i.src='https://radar.weather.gov/ridge/standard/KHTX_loop.gif?'+Math.floor(Date.now()/3e5);$('map').replaceChildren(i)}
 $('r-windy').onclick=()=>{source='windy';radar()};$('r-nws').onclick=()=>{source='nws';radar()};
+// the drawing follows the recorded days; without them it keeps the average day
+json('/api/history').then(h=>setDays(h)).catch(e=>console.log('no recorded days: '+e.message));
 sky();radar();load();alerts();setInterval(load,9e5);setInterval(alerts,3e5);
 </script>
 </body>

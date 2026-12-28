@@ -26,14 +26,27 @@ radar.
 
 `site/weather.html` is served at `/weather`, and at `/` when the host name starts with `weather.`. The browser of the visitor
 gets everything from public services: the forecast from [Open-Meteo](https://open-meteo.com), alerts from the National
-Weather Service, and radar from Windy or the National Weather Service. This server and its database are not involved.
+Weather Service, and radar from Windy or the National Weather Service. Only the moving street uses this server: it follows the
+recorded days.
 
 Both pages calculate where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
 `moon` on either page to see a preview.
 
-`rates` in both pages sets how many people and cars go by: one average day squeezed into 10 minutes. The front page uses the recorded
-counts and the recorded share of cars over the limit. The weather page and the wallpaper have fixed numbers. Only one car at a time
-is on the road, so fewer drive past than were counted.
+`pacing` in both pages sets how many people and cars go by, and how fast the cars go, from the recorded days in `/api/history`. One day
+is squeezed into 10 minutes. The time until the next person or car is drawn from the counts of each hour, and the speed of a car from the
+recorded speeds, to the same scale as the people. A car slower than 10 mph is drawn at 10. Only one car at a time is on the road, so fewer
+drive past than were counted.
+
+The Android wallpaper does not read the recorded days. It has one average day, `AVERAGE` in `site/weather.html`. The weather page uses it
+too when it cannot get the recorded days. To bring it up to date, once a month for example, run this in the root of a checkout of this
+repository, then commit, push and deploy. The app then has a new version name.
+
+```bash
+nix run nixpkgs#python3 -- packages/websites/dement-street-traffic/src/dement_street_traffic/average_day.py
+```
+
+It gets the days from the public website, prints the average number of cars and people, and changes one line. `git diff` shows it. If it
+fails, it changes nothing.
 
 `RIDES` in both pages has the vehicles, and how often each one comes by day and by night. Type `truck` on either page to see the next
 truck at work.
@@ -153,6 +166,7 @@ All in `src/dement_street_traffic/`:
 | `site/index.html` | The traffic page: HTML, CSS, JavaScript and drawings |
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
+| `average_day.py` | Writes the average day for the Android wallpaper into `site/weather.html` |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
 | `web.py` | Web server: the three pages, `/api/history`, `/api/today`, and the published photos and findings |

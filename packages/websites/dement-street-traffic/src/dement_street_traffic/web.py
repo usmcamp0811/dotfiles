@@ -65,7 +65,7 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
         # weather.dementstreet.com is this same server.
         return html("weather.html" if request.host.startswith("weather.") else "index.html")
 
-    # The weather page needs nothing else from this server: the browser gets the weather from public services.
+    # The browser gets the weather from public services. The moving street of this page follows /api/history.
     @app.get("/weather", strict_slashes=False)
     def weather() -> Response:
         return html("weather.html")
