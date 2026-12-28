@@ -60,12 +60,15 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 #nav .in{display:flex;height:100%;overflow-x:auto;scrollbar-width:none;gap:4px 26px}
 #nav a{flex:none;display:flex;align-items:center;color:#fff;font-size:16px;font-weight:600;line-height:1;text-decoration:none;border-block:4px solid transparent}
 #nav a[aria-current]{border-bottom-color:var(--sign)}@media(hover:hover){#nav a:hover{border-bottom-color:var(--sign)}}#nav a:focus-visible{outline:3px solid var(--sign);outline-offset:-3px}
-.bar{top:48px}@media(max-width:600px){.bar{position:static}#data section{scroll-margin-top:0}}
+.bar{top:48px}
 /* keeps the links in view through the footer, which is outside main */
 main{display:contents}
 /* these sections are only there once the traffic data has loaded */
 body:not(:has(#data:not([hidden]))) #nav a:is([href="#counts"],[href="#speeds"],[href="#crashes"]){display:none}
 .bar .in{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+/* on a phone only the buttons stick, to save room. The dates scroll away */
+@media(max-width:600px){.bar,.bar .in{display:contents}#range{position:sticky;top:48px;z-index:5;flex-wrap:nowrap;padding:6px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+#range button{flex:auto;padding-inline:4px}#span{display:block;padding:12px max(5vw,16px) 0}#data section{scroll-margin-top:56px}}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 32px;margin:0}
 .figs dt{font-size:16px;color:var(--soft);line-height:1.35}.figs dd{margin:0;font-size:clamp(40px,4.4vw,56px);font-weight:900;line-height:1}
 .figs div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}
@@ -720,7 +723,7 @@ const fail=()=>{$('err').textContent='The traffic data could not be loaded. Try 
 // Draw again without moving the page. The parts above can grow or shrink, so keep one element where it is on the screen.
 function redraw(keep){const top=e=>e.getBoundingClientRect().top,y=top(keep);draw();if(keep.getClientRects().length)scrollBy({top:top(keep)-y,behavior:'instant'})}
 // The heading of what is being read: the lowest one in the upper half of the screen. Before the date range sticks, the date range itself.
-function reading(){const top=e=>e.getBoundingClientRect().top;if(top($('data'))>=top(document.querySelector('.bar'))-1)return $('range');
+function reading(){const top=e=>e.getBoundingClientRect().top;if(top($('data'))>=$('nav').getBoundingClientRect().bottom-1)return $('range');
  const h=[...$('data').querySelectorAll('h2,h3,summary')].filter(e=>e.getClientRects().length),up=h.filter(e=>top(e)<=innerHeight/2);return up.length?up.reduce((a,b)=>top(b)>=top(a)?b:a):h[0]}
 $('range').onclick=e=>{const b=e.target.closest('button');if(b){range=+b.dataset.r;redraw(reading());$('range').querySelector(`[data-r="${range}"]`).focus({preventScroll:true})}};
 $('kinds').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;redraw($('kinds'));$('kinds').querySelector(`[data-k="${kind}"]`).focus({preventScroll:true})}};
