@@ -35,7 +35,9 @@ Both pages calculate where the sun and the moon are over Huntsville, and the pha
 `pacing` in both pages sets how many people and cars go by, and how fast the cars go, from the recorded days in `/api/history`. One day
 is squeezed into 10 minutes. The time until the next person or car is drawn from the counts of each hour, and the speed of a car from the
 recorded speeds, to the same scale as the people. A car slower than 10 mph is drawn at 10. Only one car at a time is on the road, so fewer
-drive past than were counted. With the painted walkway on the front page, people come 20% more often. That number is a guess, not a count.
+drive past than were counted. The recorded number of people passes the dark house in the middle (`CAM`), as if the camera were there.
+Another 20% (`NEAR`) come from the houses or go home without passing it. With the painted walkway on the front page, all people come 20%
+more often. Both numbers are guesses, not counts.
 
 The Android wallpaper does not read the recorded days. It has one average day, `AVERAGE` in `site/weather.html`. The weather page uses it
 too when it cannot get the recorded days. To bring it up to date, once a month for example, run this in the root of a checkout of this
