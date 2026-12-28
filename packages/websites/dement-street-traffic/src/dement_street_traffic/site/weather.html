@@ -338,7 +338,10 @@ const bag=([x,y],l,ph)=>`<g transform="translate(${pt(x,y)}) rotate(${(5*Math.si
  :line('M-7 10Q0 -9 7 10',l.color,3)+`<path d="M-7 9q2-8 8-5 5-4 7 5z" fill="#d9402a"/><path d="M-12 8h24l-2 25h-20z" fill="${l.color}"/><path d="M-12 8h24l-.4 5h-23.2z" fill="#1d1c22" opacity=".16"/>`)+'</g>';
 // coffee: Olde Towne Coffee is that way too, so about one in four of the others walking left to right has a cup. Not with an umbrella
 const CUP='<path d="M19-119h14l-2 22h-10z" fill="#fff"/><path d="M19.5-113h13l-.8 9h-11.4z" fill="#8a5a33"/><path d="M18-122h16v4h-16z" fill="#1d1c22"/>';
-function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat),load=t=='walker'&&p.d>0&&(p.load??=Math.random()<.33&&newLoad()),cup=t=='walker'&&p.d>0&&!load&&(p.cup??=Math.random()<.25)&&!rain;
+// yoga: Light On Yoga is up the street to the right, and people walk home again, so about one in seven of the others has a mat, both ways. Not in the rain
+const newMat=()=>any(['#7d5ba6','#17a2a8','#d4568a','#3f6fb5']);
+const mat=c=>`<g transform="translate(-25 -96) rotate(14)"><path d="M-9-29h18v58q-9 5-18 0z" fill="${c}"/><path d="M3-29h6v58l-6 2z" fill="#1d1c22" opacity=".16"/><path d="M-9-14h18v4h-18zM-9 12h18v4h-18z" fill="#f4f1ea"/><ellipse cy="-29" rx="9" ry="4.5" fill="${c}"/><ellipse cy="-29" rx="9" ry="4.5" fill="#fff" opacity=".35"/><path d="M-5-29a5 2.4 0 1 1 5 2.4a2.5 1.2 0 1 1 1-2.2" fill="none" stroke="#1d1c22" stroke-width="1.3" opacity=".6"/></g>`;
+function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.kind=='snow',coat=t=='walker'&&c!='#d9402a'?c=='#f4f1ea'?'#2b3a67':c:COAT[t],sport=t=='runner'||t=='bike',hat=p.hat??=newHat(coat),load=t=='walker'&&p.d>0&&(p.load??=Math.random()<.33&&newLoad()),cup=t=='walker'&&p.d>0&&!load&&(p.cup??=Math.random()<.25)&&!rain,roll=t=='walker'&&!load&&!p.cup&&(p.mat??=Math.random()<.15&&newMat())&&!rain;
  if((rain||cup)&&t=='walker')s=s.slice(0,s.lastIndexOf('<path d="M0 -114L'));
  if(cup)s+=line('M0 -114L5 -95L23 -104','#c98d68',8);
  if(cold||cap||rain&&sport){
@@ -354,12 +357,15 @@ function dress(t,s,c,p){const rain=wet(),cold=wx.feels<50,cap=wx.feels<40||wx.ki
  // in the rain one bag hangs from the arm that holds the umbrella
  if(load)s=(load.two&&!rain?bag(hand(p.ph),load,p.ph):'')+s+bag(rain?[9,-93]:hand(p.ph+Math.PI),load,p.ph);
  if(cup)s+=CUP;
+ if(roll){const i=s.lastIndexOf('<path d="M0 -114L');s=mat(p.mat)+s.slice(0,i)+line('M9 -118L-18 -80','#1d1c22',3)+s.slice(i)}
  return s}
 for(const t in FOLK)if(t!='regular'){const plain=FOLK[t].draw;FOLK[t].draw=(ph,c,p)=>dress(t,plain(ph,c),c,p)}
 // type groceries on the page to send someone home from the store
 let typed3='';addEventListener('keydown',e=>{typed3=(typed3+e.key).slice(-9).toLowerCase();if(typed3=='groceries'){typed3='';addFolk(0,'walker',1);folk.at(-1).load=newLoad()}});
 // type coffee on the page to send someone back from the coffee shop
 let typed6='';addEventListener('keydown',e=>{typed6=(typed6+e.key).slice(-6).toLowerCase();if(typed6=='coffee'){typed6='';addFolk(0,'walker',1);Object.assign(folk.at(-1),{load:false,cup:true})}});
+// type yoga on the page to see someone with a mat, on the way there or back
+let typed7='';addEventListener('keydown',e=>{typed7=(typed7+e.key).slice(-4).toLowerCase();if(typed7=='yoga'){typed7='';addFolk(0,'walker');Object.assign(folk.at(-1),{load:false,cup:false,mat:newMat()})}});
 // type shirt on the page to see the regular, whatever the weather. Again: he changes
 let typed5='';addEventListener('keydown',e=>{typed5=(typed5+e.key).slice(-5).toLowerCase();if(typed5=='shirt'){typed5='';let q=folk.find(p=>p.t=='regular');if(!q){addFolk(0,'regular');q=folk.at(-1)}q.c=q.c=='bare'?'shirt':'bare'}});
 setScene=o=>{Object.assign(wx,o);dressScene();sky()};

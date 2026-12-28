@@ -36,6 +36,7 @@ truck at work.
 
 About one in three walkers from the left carries groceries: Star Market is up the street on that side. Type `groceries` on either
 page to see one. About one in four of the others has a cup from Olde Towne Coffee, which is that way too: type `coffee`.
+About one in seven of the rest, in both directions, carries a mat to or from Light On Yoga: type `yoga`.
 
 One regular walks without a shirt when it feels like 70 °F or more, and in a sleeveless shirt in the 60s. Type `shirt` to see him,
 and again to see him change.

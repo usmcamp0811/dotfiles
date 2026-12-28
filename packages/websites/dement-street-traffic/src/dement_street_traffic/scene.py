@@ -133,7 +133,7 @@ PROFILES = {"dog": (819, 226), "stroller": (812, 226), "bike": (785, 230), "walk
 def profile_view(who: str | None) -> View:
     """One person, large, on a road with only sky behind: Facebook shows it as a circle, often 40 pixels wide. None: nobody."""
     left, size = PROFILES[who] if who else (787, 226)
-    person = f"addFolk(900,'walker',1);Object.assign(folk.at(-1),{{t:'{who}',ph:.7,load:false,cup:false}});" if who else ""
+    person = f"addFolk(900,'walker',1);Object.assign(folk.at(-1),{{t:'{who}',ph:.7,load:false,cup:false,mat:false}});" if who else ""
     moon = 975 if who in ("dog", "stroller", "bike") else 940  # not behind a head, and not cut by the circle
     return View(
         1200,
