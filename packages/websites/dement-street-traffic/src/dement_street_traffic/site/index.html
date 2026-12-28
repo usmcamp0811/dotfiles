@@ -560,7 +560,8 @@ function draw(){if(!folk.some(p=>p.fall))$('bonk').innerHTML='';const at=p=>p.y|
 function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
  for(const r of LOCALS)if(r.out==2)r.ready-=dt;
  for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v*gait(p);if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
- if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=rates()?gap(rates().people):25}
+ // with the painted walkway 20% more people come out: a guess, not a count
+ if((nextFolk-=built?dt*1.2:dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=rates()?gap(rates().people):25}
  if(!car.on){if((car.wait-=dt)<0&&!folk.some(p=>p.y>=CURB)){car.n++;const r=rates(),mph=egg||car.next?17:+(chance(r?.mph||[])??17);car.fast=mph>(r?.limit||25);car.d=egg||Math.random()<.6?1:-1;car.v=Math.max(10,mph+Math.random()-.5)*MPH;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
   newRide();$('auto').classList.toggle('fastcar',car.fast)}}
  else{
