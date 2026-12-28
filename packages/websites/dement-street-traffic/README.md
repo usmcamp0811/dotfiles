@@ -128,7 +128,7 @@ To add a kind of finding, write a function in `findings.py`, add it to `KINDS`, 
 
 ## The icon
 
-All pages use the street sign: `site/img/icon.svg` in a browser tab, and `site/img/touch-icon.png` (180 x 180) on the home screen of a
+All pages use the street sign: `site/img/street-sign.svg` in a browser tab, and `site/img/touch-icon.png` (180 x 180) on the home screen of a
 phone. The second one is the "Street sign" profile picture of the review page, made smaller.
 
 ## Pictures for the Facebook page
