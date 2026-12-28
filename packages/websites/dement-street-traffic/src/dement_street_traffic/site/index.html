@@ -59,7 +59,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 #nav{position:sticky;top:0;z-index:6;height:48px;padding:0 max(5vw,16px);background:#1d1c22;box-shadow:0 1px #383641}
 #nav .in{display:flex;height:100%;overflow-x:auto;scrollbar-width:none;gap:4px 26px}
 #nav a{flex:none;display:flex;align-items:center;color:#fff;font-size:16px;font-weight:600;line-height:1;text-decoration:none;border-block:4px solid transparent}
-#nav a[aria-current]{border-bottom-color:var(--sign)}@media(hover:hover){#nav a:hover{border-bottom-color:var(--sign)}}#nav a:focus-visible{outline:3px solid var(--sign);outline-offset:-3px}
+#nav a[aria-current]{border-bottom-color:var(--sign)}@media(hover:hover){#nav a:hover{border-bottom-color:var(--sign)}}#nav a[href="#act"]{color:var(--sign)}#nav a:focus-visible{outline:3px solid var(--sign);outline-offset:-3px}
 .bar{top:48px}
 /* keeps the links in view through the footer, which is outside main */
 main{display:contents}
@@ -108,6 +108,10 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:700;padding:10px 0;mi
 .plan{background:var(--paint);color:#fff}.plan small{color:#d5ecee}.plan .hb{--c:var(--sign);grid-template-columns:minmax(110px,190px) minmax(0,1fr) 96px}
 .plan ol{padding-left:22px;margin:16px 0 0}.plan li{margin-bottom:10px}
 .town{display:block;width:100%;max-width:620px;height:auto}.town text{font:600 17px Overpass,sans-serif;fill:var(--ink)}.town .k{font-weight:900;font-size:20px}@media(max-width:600px){.town text{font-size:22px}.town .k{font-size:25px}}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:4px 18px 0;border:2px solid transparent;border-radius:8px;background:#b92d1a;color:#fff;font:700 16px/1.1 Overpass,sans-serif;text-decoration:none}
+#act{background:#ffd13b;color:#1d1c22}#act :is(a:not(.go),small){color:inherit}#act .two{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#act textarea{display:block;width:100%;height:570px;margin-top:8px;padding:16px;border:2px solid #1d1c22;border-radius:8px;background:#fff;color:#1d1c22;font:16px/1.5 Overpass,sans-serif;resize:vertical}#act :focus-visible{outline:3px solid #1d1c22;outline-offset:3px}
+@media(max-width:820px){#act .two{grid-template-columns:minmax(0,1fr)}}
 .two ul{margin:10px 0 0;padding-left:20px}.two li{margin-bottom:8px}
 .cut{display:block;width:100%;height:auto;border-radius:8px}.cut text{font:900 25px Overpass,sans-serif}
 .tv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 40px;margin:24px 0 0;padding:0;list-style:none}
@@ -147,7 +151,7 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <div class="in">
 <h1>Dement Street needs a safe place to walk</h1>
 <p>The sidewalk comes in pieces, then runs out. People, dogs, strollers and bikes share the pavement with every car that comes through. A camera on the street counts all of them.</p>
-<div class="row" role="group" aria-label="Change the drawing"><button id="b-now" aria-pressed="true">The street today</button><button id="b-then" aria-pressed="false">With a painted walkway</button><button id="b-move">Pause</button></div>
+<div class="row"><a class="go" href="#act">Ask the city for a walkway</a><div class="row" role="group" aria-label="Change the drawing" style="margin:0"><button id="b-now" aria-pressed="true">The street today</button><button id="b-then" aria-pressed="false">With a painted walkway</button><button id="b-move">Pause</button></div></div>
 </div>
 <svg id="scene" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Moving drawing of a street where people walk, run, bike and push a stroller in the road while cars swerve around them, some of them speeding. The downtown Huntsville skyline rises behind the houses. A button adds a painted walkway with posts.">
 <defs>
@@ -169,7 +173,7 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 </svg>
 </section>
 
-<nav id="nav" aria-label="On this page"><div class="in"><a href="#counts">Counts</a><a href="#speeds">Speeds</a><a href="#crashes">Crashes</a><a href="#walkway">Walkway</a><a href="#one-way">One-way</a><a href="#barriers">Barriers</a><a href="#get-involved">Get involved</a><a href="#method">How it counts</a></div></nav>
+<nav id="nav" aria-label="On this page"><div class="in"><a href="#act">Take action</a><a href="#counts">Counts</a><a href="#speeds">Speeds</a><a href="#crashes">Crashes</a><a href="#walkway">Walkway</a><a href="#one-way">One-way</a><a href="#barriers">Barriers</a><a href="#get-involved">Get involved</a><a href="#method">How it counts</a></div></nav>
 
 <div class="live" id="live" hidden><div class="in" id="today"></div></div>
 <div id="err" hidden></div>
@@ -230,7 +234,8 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <h3 style="margin-top:28px">Study four-way stops at both corners</h3>
 <div style="display:flex;gap:20px;align-items:center;margin-top:14px"><svg viewBox="0 0 150 190" width="118" style="flex:none" role="img" aria-label="Drawing of a stop sign with an all way plaque under it"><path d="M71 100h8v90h-8z" fill="#8d8a96"/><path d="M48 4h54l38 38v54l-38 38H48L10 96V42z" fill="#fff"/><path d="M50 9h50l35 35v50l-35 35H50L15 94V44z" fill="#c8281e"/><text x="75" y="83" text-anchor="middle" fill="#fff" style="font:900 38px Overpass,sans-serif">STOP</text><rect x="24" y="138" width="102" height="32" rx="4" fill="#c8281e" stroke="#fff" stroke-width="3"/><text x="75" y="161" text-anchor="middle" fill="#fff" style="font:900 19px Overpass,sans-serif">ALL WAY</text></svg><p style="margin:0">Then the guess would be right: everyone stops, and people on foot get a safer place to cross.</p></div>
 <p>A city can consider one after <a href="https://cityofraleigh0drupal.blob.core.usgovcloudapi.net/drupal-prod/COR28/Manual%20on%20Uniform%20Traffic%20Control%20Devices%2011th%20Edition%20-%20All-way%20Stop%20Control%20Standards.pdf">five crashes in 12 months or six in 36</a> that it could have prevented. Poor sight lines can also count. Report every crash, and tell the city about the narrow misses too.</p>
-<p class="note">The crashes and narrow misses were reported by neighbors, not taken from city records or the camera.</p></div></div>
+<p class="note">The crashes and narrow misses were reported by neighbors, not taken from city records or the camera.</p>
+<p><a class="go" href="#act">Ask the city for a safer street</a></p></div></div>
 </div></section>
 <section class="fast"><div class="in">
 <h2>Hall of fame: the fastest cars on Dement Street</h2>
@@ -328,6 +333,43 @@ footer::before{content:"";position:absolute;inset:14px 0 auto;height:5px;backgro
 <p>Solid barriers need more. City standards keep <a href="https://www.huntsvilleal.gov/wp-content/uploads/2015/08/trafficengineeringstandards.pdf#page=62">fixed objects 2 feet away</a> from a sidewalk, and a fire truck can't drive over them. At the widest spot, about 30 feet, keeping 20 clear leaves 10 for the walkway and barrier together, with no parking. The Traffic Engineer and the fire marshal would both have to agree.</p></div>
 <div><h3>What they cost</h3>
 <p>San Antonio, Texas <a href="https://sabikenetwork.com/wp-content/uploads/2024/12/4_COSA_BNP_CostEstimationReport.pdf">plans on about</a> $30 a foot for flexible posts, $28 for parking blocks and $180 for a raised concrete median. Prices in Huntsville will differ.</p></div></div>
+</div></section>
+
+<section id="act"><div class="in">
+<h2>Ask the city to try a walkway on Dement</h2>
+<p>One request: paint a walkway, hold it with posts, and count before and after. A trial is a small thing to say yes to.</p>
+<div class="two"><div>
+<h3>Send this email</h3>
+<p>It goes to <strong>David Little</strong>, the city council member for Dement Street, and <strong>Dennis Madsen</strong>, the city planner who handles sidewalk requests. Add your own story where it says so. That part matters most.</p>
+<label for="letter" style="display:block;margin-top:20px;font-weight:700">Your email. You can change anything.</label>
+<textarea id="letter" spellcheck="true">Hello David Little and Dennis Madsen,
+
+I am asking the city to try a painted walkway on Dement Street in Five Points.
+
+The sidewalk on Dement comes in pieces, so people walk in the road with the cars. Neighbors have reported two crashes in a few months at Dement and Ward.
+
+[YOUR STORY: where you walk, who you walk with, and what you have seen]
+
+Please:
+1. Ask Traffic Engineering, Planning and the fire marshal to look at a painted walkway with posts along one side.
+2. Try it, and count traffic before and after.
+3. Put Dement on the list for a permanent sidewalk.
+
+What is the next step, and when could it happen?
+
+Traffic counts and photos: https://dementstreet.com
+
+Thank you,
+[YOUR NAME AND STREET]</textarea>
+<div class="row" style="margin-top:16px"><a class="go" id="send" href="mailto:David.Little@HuntsvilleAL.gov,Dennis.Madsen@HuntsvilleAL.gov?subject=Please%20try%20a%20painted%20walkway%20on%20Dement%20Street">Open in my email app</a><button id="copy">Copy the text</button><span id="copied" role="status"></span></div>
+<p><small>If the button does nothing, copy the text and send it to David.Little@HuntsvilleAL.gov and Dennis.Madsen@HuntsvilleAL.gov. This page does not save or send what you type.</small></p>
+</div><div>
+<h3>Speak for three minutes</h3>
+<p>Anyone can talk to the city council. Regular meetings are on the second and fourth Thursday at 5:30 p.m., but some months have only one, so <a href="https://www.huntsvilleal.gov/government/city-council/">check the calendar</a>.</p>
+<ol style="padding-left:22px"><li><strong>Sign up.</strong> Call <a href="tel:+12564275011">256-427-5011</a>, or use the front desk in the City Hall lobby before the meeting. Ask for <a href="https://www.huntsvilleal.gov/government/city-council/agendas-archives/">public comment on non-agenda items</a>.</li><li style="margin-top:8px"><strong>Bring a neighbor.</strong> Two people from the same street are hard to miss.</li><li style="margin-top:8px"><strong>Tell one story and ask one thing.</strong></li></ol>
+<h3 style="margin-top:28px">What you could say</h3>
+<p>"My name is ___ and I live near Dement Street. The sidewalk there comes in pieces, so I walk in the road with the cars. Last week I ___. I am asking the city to try a painted walkway with posts, and to count traffic before and after. Who can tell me the next step?"</p>
+</div></div>
 </div></section>
 
 <section id="get-involved" style="border-bottom:1px solid var(--line)"><div class="in">
@@ -808,6 +850,10 @@ $('file').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text())
 const links=[...document.querySelectorAll('#nav a')];let linked=links.some(a=>a.hash==location.hash);
 function spot(){for(const a of links){const t=document.getElementById(a.hash.slice(1));if(!t)continue;const b=t.getBoundingClientRect(),on=b.top<=130&&b.bottom>130;if(on==a.hasAttribute('aria-current'))continue;if(!on){a.removeAttribute('aria-current');continue}a.setAttribute('aria-current','true');const p=a.parentNode;p.scrollLeft=a.offsetLeft-p.offsetLeft-(p.clientWidth-a.offsetWidth)/2}}
 addEventListener('scroll',spot,{passive:true});
+
+// the email: opened in the visitor's own email app, or copied
+$('send').onclick=e=>{e.currentTarget.href=e.currentTarget.href.split('&body=')[0]+'&body='+encodeURIComponent($('letter').value.replace(/\r?\n/g,'\r\n'))};
+$('copy').onclick=async()=>{const t=$('letter');try{await navigator.clipboard.writeText(t.value);$('copied').textContent='Copied.'}catch{t.select();$('copied').textContent=document.execCommand('copy')?'Copied.':'The text is selected. Copy it from there.'}};
 
 const tip=$('tip'),show=(t,x,y)=>{tip.textContent=t;tip.hidden=false;tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,y-tip.offsetHeight-12)+'px'};
 addEventListener('pointermove',e=>{const m=e.target.closest?.('[data-tip]');m?show(m.dataset.tip,e.clientX,e.clientY):tip.hidden=true});

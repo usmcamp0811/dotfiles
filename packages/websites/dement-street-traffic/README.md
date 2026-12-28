@@ -22,6 +22,12 @@ page shows this after 20 people with a known side.
 Frigate can miss people, bicycles and dogs, mostly in groups. The speeds are estimates of the camera, not of a calibrated
 radar.
 
+## Take action
+
+The section `#act` of `site/index.html` has an email to the city council member and the city planner for sidewalks, and how to speak at a
+council meeting. The visitor sends the email from their own email app: this server does not see it. Check the names, addresses, phone
+number and meeting times on huntsvilleal.gov now and then, and after each election. The addresses are in the text and in the link `#send`.
+
 ## The weather page
 
 `site/weather.html` is served at `/weather`, and at `/` when the host name starts with `weather.`. The browser of the visitor
