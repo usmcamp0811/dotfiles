@@ -31,6 +31,10 @@ Weather Service, and radar from Windy or the National Weather Service. This serv
 Both pages calculate where the sun and the moon are over Huntsville, and the phase of the moon. Type `sunset`, `sunrise` or
 `moon` on either page to see a preview.
 
+`rates` in both pages sets how many people and cars go by: one average day squeezed into 10 minutes. The front page uses the recorded
+counts and the recorded share of cars over the limit. The weather page and the wallpaper have fixed numbers. Only one car at a time
+is on the road, so fewer drive past than were counted.
+
 `RIDES` in both pages has the vehicles, and how often each one comes by day and by night. Type `truck` on either page to see the next
 truck at work.
 

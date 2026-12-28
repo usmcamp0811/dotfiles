@@ -454,7 +454,7 @@ function sky(){const t=preview?preview.t:Date.now(),h=heavens(t),alt=h.sun.alt,k
 function build(on){$('hero').classList.toggle('built',on);$('b-then').setAttribute('aria-pressed',on);$('b-now').setAttribute('aria-pressed',!on)}
 $('b-now').onclick=()=>build(false);$('b-then').onclick=()=>build(true);
 
-// moving street scene: people cross the drawing at walking or biking pace, one car at a time drives past, about one in four speeds
+// moving street scene: people cross the drawing at walking or biking pace, one car at a time drives past, some of them too fast
 {const pt=(x,y)=>x.toFixed(1)+' '+y.toFixed(1);
 const limb=(x,y,ph,L,A,B)=>{const a=A*Math.sin(ph),b=a-B*Math.max(0,Math.cos(ph)),kx=x+L*Math.sin(a),ky=y+L*Math.cos(a);return[kx,ky,kx+L*Math.sin(b),ky+L*Math.cos(b)]};
 const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -514,9 +514,11 @@ function newRide(){const night=$('hero').classList.contains('night')?1:0,all=Obj
 // type truck on the page to send the next working vehicle down the street
 let typed4='';addEventListener('keydown',e=>{typed4=(typed4+e.key).slice(-5).toLowerCase();if(typed4=='truck'){typed4='';const w=Object.keys(RIDES).filter(k=>RIDES[k].work);car.next=w[nextWork++%w.length];car.wait=Math.min(car.wait,.5)}});
 const edge=()=>{const b=$('scene').getBoundingClientRect(),w=b.width/Math.max(b.width/1440,b.height/560)/2;return[720-w,720+w]};
-// How often people appear follows the recorded daily averages, with one day squeezed into 10 minutes. Bikes and dogs are counted;
+// How often people and cars appear follows the recorded daily averages, with one day squeezed into 10 minutes. Bikes and dogs are counted;
 // the camera does not tell strollers or runners from other walkers, so those are a guess: one in five each.
-let pace;const rates=()=>{if(pace||!D?.days?.length)return pace;const full=D.days.filter(d=>!D.incomplete?.includes(d.date)),avg=full.length?full:D.days,a=f=>sum(avg.map(f))/avg.length,p=a(d=>sum(d.person)),b=a(d=>sum(d.bicycle)),g=Math.min(p,a(d=>d.dog)),w=p-g;return pace={every:600/Math.max(1,p+b),mix:[['bike',b],['dog',g],['stroller',w*.2],['runner',w*.2],['walker',w*.6]]}};
+// The next car waits until the last one is gone, so on a busy day fewer cars drive past than were counted. `fast` is the share over the limit.
+let pace;const rates=()=>{if(pace||!D?.days?.length)return pace;const full=D.days.filter(d=>!D.incomplete?.includes(d.date)),avg=full.length?full:D.days,a=f=>sum(avg.map(f))/avg.length,p=a(d=>sum(d.person)),b=a(d=>sum(d.bicycle)),g=Math.min(p,a(d=>d.dog)),w=p-g,mph=avg.flatMap(d=>Object.values(d.speed).flatMap(Object.entries)),timed=sum(mph.map(q=>q[1]));
+ return pace={every:600/Math.max(1,p+b),car:600/Math.max(1,a(d=>sum(d.car))),fast:timed?sum(mph.filter(q=>+q[0]>D.limit_mph).map(q=>q[1]))/timed:0,mix:[['bike',b],['dog',g],['stroller',w*.2],['runner',w*.2],['walker',w*.6]]}};
 function pick(){const m=rates()?.mix;if(!m)return'walker';let k=Math.random()*sum(m.map(q=>q[1]));const t=(m.find(q=>(k-=q[1])<0)||m[4])[0];return t=='walker'&&wx.feels>=60&&!wet()&&Math.random()<1/3?'regular':t}
 function addFolk(x,who,dir){let t=who||(x?'dog':pick());if(folk.some(p=>p.t==t))t='walker';const[a,b]=edge(),d=dir||(x||Math.random()<.5?1:-1),g=document.createElementNS('http://www.w3.org/2000/svg','g');folk.push({t,d,c:['#d9402a','#f4f1ea','#f2b632','#5b8f6a'][Math.random()*4|0],x:x||(d>0?a-120:b+120),ph:Math.random()*6,g})}
 // Every house has its own couple, all made up. They cross the road, run an errand off the drawing, and come home from it:
@@ -553,7 +555,8 @@ function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
  for(const r of LOCALS)if(r.out==2)r.ready-=dt;
  for(let i=folk.length;i--;){const p=folk[i],v=FOLK[p.t].v;if(p.y){cross(p,dt,v);continue}if(!p.fall&&atHome(p))continue;if(p.fall){p.fall+=dt;if(p.fall<.9)p.x+=250*dt;if(p.fall<3)continue;p.fall=0}p.x+=p.d*v*dt;p.ph+=v*FOLK[p.t].k*dt*(p.t=='bike'?1:.75);if(p.d>0?p.x>b+130:p.x<a-130){p.g.remove();folk.splice(i,1);if(p.who)Object.assign(p.who,{out:2,ready:15+Math.random()*20,hat:p.hat})}}
  if((nextFolk-=dt)<0&&folk.length<(b-a>900?3:2)){const t=pick();if(!['walker','stroller'].includes(t)||!homeward()&&!(Math.random()<HOMES&&outing()))addFolk(0,t);nextFolk=(rates()?.every||25)*(.5+Math.random())}
- if(!car.on){if((car.wait-=dt)<0&&!folk.some(p=>p.y>=CURB)){car.n++;car.fast=!egg&&!car.next&&(car.n==2||(car.n>2&&Math.random()<.28));car.d=egg||car.fast||Math.random()<.6?1:-1;car.v=car.fast?1050:300+Math.random()*60;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
+ car.wait-=dt;
+ if(!car.on){if(car.wait<0&&!folk.some(p=>p.y>=CURB)){car.n++;car.wait=(rates()?.car||3)*(.5+Math.random());car.fast=!egg&&!car.next&&(car.n==2||(car.n>2&&Math.random()<(rates()?.fast??.28)));car.d=egg||car.fast||Math.random()<.6?1:-1;car.v=car.fast?1050:300+Math.random()*60;car.on=true;car.top=car.v;car.mark=null;if(Math.random()<1e-6)egg=true;car.x=car.d>0?a-460:b+460;car.y=car.d<0||built||folk.some(p=>!p.y&&p.x<a+320)?-66:0;
   newRide();$('auto').classList.toggle('fastcar',car.fast)}}
  else{
   // easter egg: about one car in a million bonks a lone walker or runner, who gets up and carries on
@@ -561,7 +564,7 @@ function step(dt){const[a,b]=edge(),built=$('hero').classList.contains('built');
   const m=car.mark;if(m&&!m.fall&&egg&&m.x<car.x+160){m.fall=.001;m.hit=m.x;egg=false}
   car.v=m?.fall?Math.max(0,car.v-1400*dt):Math.min(car.top,car.v+260*dt);if(m&&m.fall===0)car.mark=null;
   car.x+=car.d*car.v*dt;const near=folk.some(p=>!p.y&&p!=car.mark&&p.x>car.x+(car.back||455)-715&&p.x-130<car.x+145+car.v*(car.fast?.32:.7)),to=car.d<0||built||near&&!(m&&!m.fall&&m.x<car.x+420)?-66:0;if(car.v>30)car.y+=(to-car.y)*(1-Math.exp(-dt*(car.fast?13:6)));
-  if(car.d>0?car.x>b+520:car.x<a-520){car.on=false;car.wait=1.5+Math.random()*3}}}
+  if(car.d>0?car.x>b+520:car.x<a-520)car.on=false}}
 // click or tap 5 times within 2 seconds, type "bonk" on the keyboard, or run bonk() in the console, to see the easter egg
 window.bonk=()=>{if($('hero').classList.contains('built'))return'Nobody gets bonked on the walkway.';const[,b]=edge();egg=true;if(!folk.some(p=>!p.y&&(p.t=='walker'||p.t=='runner')&&p.x>b-500&&p.d<0)){addFolk(0,'walker',-1);folk.at(-1).x=b+40}car.wait=Math.min(car.wait,4);return'Watch the street.'};
 let typed='';addEventListener('keydown',e=>{typed=(typed+e.key).slice(-4).toLowerCase();if(typed=='bonk'){typed='';bonk()}});
