@@ -1,4 +1,4 @@
-"""The web server's routes: the traffic, weather and wallpaper pages and their pictures, two API endpoints, and the car photos and findings that a person published."""
+"""The web server's routes: the traffic, weather, wallpaper and infographics pages and their pictures, two API endpoints, and the car photos and findings that a person published."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, abort, jsonify, render_template, request, send_file, send_from_directory
 
 from .findings import SITE, address, parse_file_name
+from .infographics import INFOGRAPHICS, link_preview
 from .poster import read_words
 from .wallpaper import street_page
 
@@ -94,6 +95,32 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
         # Cloudflare keeps .apk files for hours, also with max-age=0. People then install an old version.
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    def infographics_page(number: int | None = None) -> str:
+        """The list, or the poster with this number. The poster before the first one is the last one."""
+        shown = None if number is None else INFOGRAPHICS[number]
+        around = {} if number is None else {"previous": INFOGRAPHICS[number - 1], "next": INFOGRAPHICS[(number + 1) % len(INFOGRAPHICS)]}
+        link = f"{SITE}/infographics" + (f"/{shown.slug}" if shown else "")
+        preview = f"{SITE}/infographics/{(shown or INFOGRAPHICS[0]).slug}.jpg"
+        return render_template("infographics.html", posters=INFOGRAPHICS, shown=shown, link=link, preview=preview, **around)
+
+    numbers = {poster.slug: number for number, poster in enumerate(INFOGRAPHICS)}
+
+    @app.get("/infographics", strict_slashes=False)
+    def infographics() -> str:
+        return infographics_page()
+
+    @app.get("/infographics/<slug>")
+    def infographic(slug: str) -> str:
+        if slug not in numbers:
+            abort(404)
+        return infographics_page(numbers[slug])
+
+    @app.get("/infographics/<slug>.jpg")
+    def infographic_preview(slug: str) -> Response:
+        if slug not in numbers:
+            abort(404)
+        return Response(link_preview(INFOGRAPHICS[numbers[slug]]), mimetype="image/jpeg")
 
     # The pages' own pictures. /photos is only for approved car photos, which are not in the package.
     @app.get("/img/<name>")

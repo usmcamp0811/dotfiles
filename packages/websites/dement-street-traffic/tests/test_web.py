@@ -1,10 +1,13 @@
+import io
 import re
 from html.parser import HTMLParser
 
 import pytest
+from PIL import Image
 from test_findings import CHRISTMAS, STREET
 
 from dement_street_traffic.findings import file_name, findings, weeks
+from dement_street_traffic.infographics import INFOGRAPHICS
 from dement_street_traffic.poster import draw_poster
 from dement_street_traffic.sources import Sample
 from dement_street_traffic.web import create_app
@@ -127,6 +130,26 @@ def test_the_wallpaper_page_offers_the_app_and_the_pictures(tmp_path):
     assert client.get("/wallpaper/dement-street.apk").status_code == 404
 
 
+def test_every_infographic_has_its_own_page_and_link_preview():
+    client = create_app(BrokenSource()).test_client()  # it does not need the database
+    listed = re.findall(r'<a href="/infographics/([^"]+)"', client.get("/infographics").text)
+    assert listed == [poster.slug for poster in INFOGRAPHICS]
+    for path in ("/infographics", *(f"/infographics/{slug}" for slug in listed)):
+        html = client.get(path).text
+        page = WithoutScript(html)
+        assert page.meta["og:url"] == f"https://dementstreet.com{path}"
+        assert page.meta["og:description"] == page.meta["description"]
+        preview = client.get(page.meta["og:image"].removeprefix("https://dementstreet.com"))
+        assert Image.open(io.BytesIO(preview.data)).size == (1200, 630)
+        for link in set(re.findall(r'(?:src|href)="(/[^"]*)"', html)) - {"/"}:
+            assert client.get(link).status_code == 200, link
+    for slug in listed:
+        for name, size in ((f"infographic-{slug}.webp", (2400, 3710)), (f"infographic-{slug}-small.webp", (600, 928))):
+            picture = client.get(f"/img/{name}")
+            assert picture.mimetype == "image/webp" and Image.open(io.BytesIO(picture.data)).size == size
+    assert client.get("/infographics/unknown").status_code == client.get("/infographics/unknown.jpg").status_code == 404
+
+
 def test_the_wallpaper_has_the_street_without_the_forecast():
     street = create_app(BrokenSource()).test_client().get("/wallpaper/street").text
     assert 'id="scene"' in street and "setScene" in street and "window.street={" in street
@@ -151,7 +174,7 @@ def test_an_old_copy_of_the_page_is_replaced():
 
 def test_every_page_has_the_street_sign_as_its_icon():
     client = create_app(Sample()).test_client()
-    for page in ("/", "/weather", "/wallpaper", "/findings"):
+    for page in ("/", "/weather", "/wallpaper", "/findings", "/infographics", "/infographics/walmart-walk"):
         icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"', client.get(page).text)
         assert icons == ["/img/street-sign.svg", "/img/touch-icon.png"], page
     assert client.get("/img/street-sign.svg").mimetype == "image/svg+xml" and client.get("/img/touch-icon.png").status_code == 200

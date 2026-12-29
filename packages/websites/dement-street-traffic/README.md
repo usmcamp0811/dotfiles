@@ -77,6 +77,23 @@ and again to see him change.
 They also show the International Space Station while people in Huntsville can see it. The browser gets its orbit from
 [wheretheiss.at](https://wheretheiss.at/) and calculates the rest. Type `iss` on either page to see the next pass.
 
+## The infographics page
+
+`/infographics` shows all posters, and `/infographics/<slug>` shows one, with its own link preview. `infographics.py` cuts the
+preview out of the poster: the top with the headline, or the photo (`PHOTO_TOP`) on a poster with one photo.
+
+The posters are pictures: a change of a number on the website does not change them. The costs in Seattle on the painted walkway
+posters must agree with `site/index.html`.
+
+To add a poster:
+
+1. Put two WebP pictures in `site/img/`: `infographic-<slug>.webp` (2400 x 3710) and `infographic-<slug>-small.webp` (600 x 928).
+2. Add a line to `INFOGRAPHICS` in `infographics.py`. The page shows the posters in that order. A poster with a `place` goes in the
+   second group, for photos of the painted walkway.
+3. Run the tests. They fail if a picture is missing or has another size.
+
+To change a poster, use a new slug or tell people to reload: browsers and Cloudflare can keep the old picture for some hours.
+
 ## The wallpaper page
 
 `site/wallpaper.html` is served at `/wallpaper`. It offers the [Android live wallpaper](../../dement-street-wallpaper/README.md),
@@ -178,10 +195,11 @@ All in `src/dement_street_traffic/`:
 | `site/index.html` | The traffic page: HTML, CSS, JavaScript and drawings |
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
+| `infographics.py`, `templates/infographics.html` | The posters, their page and their link previews |
 | `average_day.py` | Writes the average day for the Android wallpaper into `site/weather.html` |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |
-| `web.py` | Web server: the three pages, `/api/history`, `/api/today`, and the published photos and findings |
+| `web.py` | Web server: the pages, `/api/history`, `/api/today`, and the published photos and findings |
 | `findings.py`, `poster.py`, `scene.py` | The facts for social media, their pictures, and the street in them |
 | `page_pictures.py` | The banner and the profile picture of the Facebook page |
 | `review.py`, `cutout.py` | Private pages to check findings and car photos; a published photo has everything except the car blurred |

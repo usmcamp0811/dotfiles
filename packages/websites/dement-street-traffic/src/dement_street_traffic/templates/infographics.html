@@ -1,0 +1,83 @@
+{# The list of all posters, or one poster that fills the page when `shown` is set. #}
+{%- macro small(poster) %}/img/infographic-{{ poster.slug }}-small.webp{% endmacro -%}
+{%- macro page(poster) %}{{ url_for('infographic', slug=poster.slug) }}{% endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% if shown %}{% set title, description = shown.title, shown.text ~ (" " ~ shown.place ~ "." if shown.place else "") %}{% else %}{% set title, description = "Infographics from Dement Street", "Posters about walking in Five Points and the Mill District in Huntsville, Alabama. Open one and share it." %}{% endif %}
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ link }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dement Street">
+<meta property="og:url" content="{{ link }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:image" content="{{ preview }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Part of the poster: {{ (shown or posters[0]).title }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/img/street-sign.svg">
+<link rel="apple-touch-icon" href="/img/touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#fff,#1c1b22);color:light-dark(#1d1c22,#f4f1ea);font:18px/1.45 Overpass,"Trebuchet MS",sans-serif}
+a{color:inherit;text-underline-offset:3px}img{display:block;width:100%;height:auto}
+:focus-visible{outline:3px solid light-dark(#0083a8,#1fa0b5);outline-offset:3px}
+.all{max-width:1400px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 64px}
+h1,h2{line-height:1.08;font-weight:900;text-wrap:balance}h1{margin:20px 0 0;font-size:clamp(34px,5vw,60px)}h2{margin:64px 0 0;font-size:clamp(24px,3vw,34px)}
+p{margin:12px 0 0;max-width:58ch}
+ul{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:36px 24px}
+li a{display:block;text-decoration:none}li img{border-radius:8px;margin-bottom:14px;box-shadow:0 1px 8px #0004}li a:hover strong,li a:hover .place{text-decoration:underline}
+strong{display:block;line-height:1.25;margin-bottom:4px}li span{display:block;font-size:16px;line-height:1.4}
+.photos{grid-template-columns:repeat(6,1fr);gap:24px 16px}
+@media(max-width:900px){ul{grid-template-columns:repeat(2,1fr);gap:28px 14px}.photos{grid-template-columns:repeat(3,1fr)}}
+
+/* One poster fills the page. */
+.one{background:#1d1c22}
+nav{position:sticky;top:0;z-index:1;display:flex;gap:4px;background:#1d1c22;color:#fff;padding:0 max(1vw,6px);font-weight:700;font-size:16px}
+nav a{padding:13px 10px 9px;min-height:44px;text-decoration:none}nav a:first-child{margin-right:auto}nav a:hover{text-decoration:underline}
+nav :focus-visible{outline-color:#ffd13b;outline-offset:-3px}
+/* The small picture shows until the large one is there. */
+.poster{max-width:1600px;margin:auto;aspect-ratio:2400/3710;background-size:cover}
+</style>
+</head>
+{% if shown %}
+<body class="one">
+<nav aria-label="Infographics"><a href="{{ url_for('infographics') }}">All infographics</a><a href="{{ page(previous) }}" rel="prev">Previous</a><a href="{{ page(next) }}" rel="next">Next</a></nav>
+<main><h1 hidden>{{ shown.title }}</h1><img class="poster" src="/img/infographic-{{ shown.slug }}.webp" width="2400" height="3710" style="background-image:url({{ small(shown) }})" alt="Poster: {{ title }}{{ '' if title.endswith('.') else '.' }} {{ description }}"></main>
+<script>
+addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const link={ArrowLeft:'[rel=prev]',ArrowRight:'[rel=next]',Escape:'nav a'}[e.key];
+  if(link)document.querySelector(link).click();
+});
+</script>
+</body>
+{% else %}
+<body>
+<main class="all">
+<a href="/">Dement Street</a>
+<h1>Infographics</h1>
+<p>Choose one to see it full size. Each has its own link to share.</p>
+<ul>
+{% for poster in posters if not poster.place %}
+<li><a href="{{ page(poster) }}"><img src="{{ small(poster) }}" width="600" height="928" alt="" loading="lazy"><strong>{{ poster.title }}</strong><span>{{ poster.text }}</span></a></li>
+{% endfor %}
+</ul>
+<h2>The painted walkway, one photo at a time</h2>
+<ul class="photos">
+{% for poster in posters if poster.place %}
+<li><a href="{{ page(poster) }}"><img src="{{ small(poster) }}" width="600" height="928" alt="" loading="lazy"><span class="place">{{ poster.place }}</span></a></li>
+{% endfor %}
+</ul>
+</main>
+</body>
+{% endif %}
+</html>
