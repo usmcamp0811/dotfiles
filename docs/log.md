@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-28
+* **borg-status**: new command (`packages/scripts/borg-status`, [README](../packages/scripts/borg-status/README.md)) that shows the state of every borgbackup job on a list of hosts in one table, read over SSH without root. Checked with shellcheck and with fake hosts.
+
 ## 2026-12-22
 * **Dawarich email** (breaking for `oidc.vaultPath`): `fmf.services.productivity.dawarich.smtp.enable` renders SMTP settings from Vault (vaultwarden's key names) into `dawarich-web` and every Sidekiq unit. `oidc.vaultPath` moved to `vaultPath`, shared by `oidc` and `smtp`. See the [module README](../modules/nixos/services/productivity/dawarich/README.md#email-smtp).
 
