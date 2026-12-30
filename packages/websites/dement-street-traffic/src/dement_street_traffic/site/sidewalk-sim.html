@@ -110,6 +110,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .plot{position:relative}.plot svg{display:block;width:100%;overflow:visible}
 .plot text{font:600 14px Overpass,sans-serif;fill:#b9b6c0}
 .tip{position:absolute;top:8px;pointer-events:none;background:#fff;color:#1d1c22;border-radius:8px;padding:8px 12px 5px;font-size:14px;line-height:1.45;white-space:nowrap;box-shadow:0 2px 10px #0008;z-index:2}
+#what{max-width:min(290px,calc(100% - 12px));white-space:normal}
 .tip span{display:flex;gap:12px;justify-content:space-between}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;vertical-align:top;padding:9px 12px 7px 0;font-weight:400;border-top:1px solid var(--line)}thead th{font-size:14px;line-height:1.25;font-weight:600;border:0;vertical-align:bottom}
@@ -179,11 +180,13 @@ footer{background:var(--sign);color:#1d1c22;padding:28px var(--pad)}footer h2{fo
 <section id="stage" class="dark" aria-label="Map and settings"><div class="in">
 <div>
 <div id="mapbox"><svg id="map" role="img" aria-labelledby="mapsay"></svg>
+<div class="tip" id="what" hidden></div>
 <div id="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out" disabled>&minus;</button></div></div>
 <p id="mapsay" class="sr"></p>
 <div id="time"><button type="button" id="play">Play</button><input type="range" id="year" min="0" max="30" value="5" step="1" aria-label="Year on the map"><output id="when" for="year" class="num"></output>
 <p id="now" class="res num"></p></div>
 <ul id="key"></ul>
+<p class="hint" style="color:#fff;margin-top:14px">Point at a building or a shop on the map, or tap it, to see what it is.</p>
 <p class="credit"><b>One typical future.</b> The map shows the one simulated future that is nearest to the middle of all 300. It can differ from the percentages by a few points. <span id="flats"></span> <span id="credit"></span></p>
 </div>
 <form id="controls" aria-label="Settings">
@@ -393,18 +396,19 @@ function buildMap(){
     const n=long(best.l),[a,b]=[cut(best.l,n/2-2,n/2+2)].map(q=>[q[0],q[q.length-1]])[0];let r=Math.atan2(b[1]-a[1],b[0]-a[0])*57.3;if(r>88)r-=180;if(r<-92)r+=180;
     return`<g class="lb${small?' sm':''}" data-x="${best.mid[0]}" data-y="${best.mid[1]}" data-r="${r}"><text dy=".34em" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" stroke="#0c2f3f" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${s.replace('Avenue','Ave').replace('Street','St')}</text></g>`};
   const pin=(name,text,left,small)=>{const d=map.destinations.find(d=>d[2]===name);if(!d)return'';const[x,y]=xy(d),w=text.length*7.1+16;
-    return`<g class="lb${small?' sm':''}" data-x="${x}" data-y="${y}" data-r="0"><rect x="${left?-w-9:9}" y="-12" width="${w}" height="24" rx="5" fill="#fff"/><text x="${left?-w/2-9:w/2+9}" y="1" dy=".32em" text-anchor="middle" font-size="13" font-weight="700" fill="#1d1c22">${text}</text><circle r="6" fill="#d8331f" stroke="#fff" stroke-width="2.5"/></g>`};
+    return`<g class="lb${small?' sm':''}" data-n="${map.destinations.indexOf(d)}" data-x="${x}" data-y="${y}" data-r="0"><rect x="${left?-w-9:9}" y="-12" width="${w}" height="24" rx="5" fill="#fff"/><text x="${left?-w/2-9:w/2+9}" y="1" dy=".32em" text-anchor="middle" font-size="13" font-weight="700" fill="#1d1c22">${text}</text><circle r="6" fill="#d8331f" stroke="#fff" stroke-width="2.5"/></g>`};
   $('map').innerHTML=`<style>
 .a{stroke:var(--walk);stroke-width:max(7px,calc(var(--u)*1.6px))}.p0{stroke:#0c2f3f;stroke-width:max(17px,calc(var(--u)*5px))}
 .p{stroke:var(--paint);stroke-width:max(13px,calc(var(--u)*3.6px));stroke-linecap:butt;stroke-dasharray:calc(var(--u)*5px) calc(var(--u)*2.6px)}
 .n{stroke:var(--walk);stroke-width:max(15px,calc(var(--u)*4.4px))}.s{fill:var(--shop);stroke:#0c2f3f;stroke-width:calc(var(--u)*1.2px);r:max(9px,calc(var(--u)*3.6px))}
+.hot{stroke:#fff;stroke-width:max(5px,calc(var(--u)*2px));stroke-linejoin:round}
 .sel{stroke:#fff;stroke-width:max(62px,calc(var(--u)*11px));stroke-opacity:.38}
 </style><rect width="${BACK.w}" height="${BACK.h}" fill="#0c2f3f"/><clipPath id="frame"><rect width="${BACK.w}" height="${BACK.h}"/></clipPath><g id="m-ground" clip-path="url(#frame)"><path d="${BACK.land}" fill="#2f5261" stroke="#4d7283" stroke-width="4"/><path d="${BACK.other}" fill="#567c8b"/>
 <path d="${BACK.rail}" fill="none" stroke="#071d28" stroke-width="38"/><path d="${BACK.rail}" fill="none" stroke="#3a3f49" stroke-width="31"/>
 </g><g id="m-all"><path class="w sel" id="m-sel"/><path id="h-none" fill="var(--none)"/><path id="h-part" fill="#2f5261" stroke="var(--part)" stroke-width="5"/><path id="h-lit" fill="var(--lit)"/>
-<path class="w a" d="${geo.map(g=>g.bits+g.today.map(k=>g.side[k]).join('')).join('')}"/><path class="w p0" id="m-case"/><path class="w p" id="m-paint"/><path class="w n" id="m-new"/></g>
+<path class="w a" d="${geo.map(g=>g.bits+g.today.map(k=>g.side[k]).join('')).join('')}"/><path class="w p0" id="m-case"/><path class="w p" id="m-paint"/><path class="w n" id="m-new"/><path class="w hot" id="m-hot"/></g>
 ${label('Rison Avenue',-86.5719,34.746,1)+label('Stevens Avenue',-86.5719,34.7449,1)+label('Humes Avenue',-86.5719,34.7439)+label('Oshaughnessy Avenue',-86.5719,34.7429,1)+label('McCullough Avenue',-86.5735,34.7418,1)+label('Beirne Avenue',-86.5735,34.7408,1)+label('Ward Avenue',-86.5735,34.7397,1)+label('Pratt Avenue',-86.5715,34.7387)+label('Andrew Jackson Way',-86.5767,34.7434)+label('Dement Street',-86.578,34.7424)+label('Schiffman Street',-86.5792,34.7435,1)+label('Meridian Street',-86.5847,34.7436)}
-${map.destinations.map(d=>{const[x,y]=xy(d);return`<circle class="s" cx="${x|0}" cy="${y|0}"><title>${esc(d[2])}</title></circle>`}).join('')}
+${map.destinations.map(d=>{const[x,y]=xy(d);return`<circle class="s" cx="${x|0}" cy="${y|0}"/>`}).join('')}
 ${map.apartments.map(h=>{const[x,y]=xy(h);return`<g class="lb sm" data-x="${x}" data-y="${Math.max(y-48,45)}" data-r="0"><text dy=".34em" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" stroke="#0c2f3f" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${h[4]} apartments</text></g>`}).join('')+pin('Dollar General','Dollar General')+pin('Star Super Market - Huntsville','Star Super Market')+pin('Olde Towne Coffee','Olde Towne Coffee',1)+pin("Big Ed's Pizza",'Big Ed’s Pizza',1,1)}`;
   geo.homes=H;$('flats').textContent='On the map but not in the totals: '+map.apartments.map(h=>`${h[5]} (${h[4]} apartments)`).join(' and ')+'.';$('credit').textContent=map.credit;
   $('street').innerHTML=[...new Set(map.blocks.map(b=>b.street))].sort().map(s=>`<option value="${esc(s)}">${esc(short_(s))}</option>`).join('');$('street').value=street;
@@ -415,14 +419,14 @@ ${map.apartments.map(h=>{const[x,y]=xy(h);return`<g class="lb sm" data-x="${x}" 
 }
 function size(){const u=view.w/($('map').clientWidth||800);$('map').style.setProperty('--u',u);const tiny=$('map').clientWidth<520&&zoom<2;
   document.querySelectorAll('#map .lb').forEach(g=>{const d=g.dataset;g.setAttribute('transform',`translate(${d.x} ${d.y}) rotate(${d.r}) scale(${u*(tiny?.84:1)})`);g.style.display=tiny&&g.classList.contains('sm')?'none':''})}
-function look(z,cx=view.x+view.w/2,cy=view.y+view.h/2){zoom=Math.min(6,Math.max(1,z));const w=full.w/zoom,h=full.h/zoom;view={w,h,x:Math.min(full.w-w,Math.max(0,cx-w/2)),y:Math.min(full.h-h,Math.max(0,cy-h/2))};
+function look(z,cx=view.x+view.w/2,cy=view.y+view.h/2){zoom=Math.min(6,Math.max(1,z));const w=full.w/zoom,h=full.h/zoom;point();view={w,h,x:Math.min(full.w-w,Math.max(0,cx-w/2)),y:Math.min(full.h-h,Math.max(0,cy-h/2))};
   $('map').setAttribute('viewBox',`${view.x} ${view.y} ${w} ${h}`);$('map').classList.toggle('zoomed',zoom>1);$('zout').disabled=zoom<=1;$('zin').disabled=zoom>=6;size()}
 $('zin').onclick=()=>look(zoom*1.7);$('zout').onclick=()=>look(zoom/1.7<1.05?1:zoom/1.7);
 {let from=null,moved=0;const m=$('map');
 m.addEventListener('pointerdown',e=>{from=[e.clientX,e.clientY,view.x+view.w/2,view.y+view.h/2];moved=0;if(zoom>1)m.setPointerCapture(e.pointerId)});
 m.addEventListener('pointermove',e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];if(Math.hypot(dx,dy)>6)moved=1;if(moved&&zoom>1){const u=view.w/m.clientWidth;look(zoom,from[2]-dx*u,from[3]-dy*u)}});
 m.addEventListener('pointercancel',()=>from=null);
-m.addEventListener('pointerup',e=>{if(from&&!moved&&geo.length){const r=m.getBoundingClientRect(),k=Math.max(view.w/r.width,view.h/r.height),x=view.x+view.w/2+(e.clientX-r.left-r.width/2)*k,y=view.y+view.h/2+(e.clientY-r.top-r.height/2)*k;
+m.addEventListener('pointerup',e=>{if(from&&!moved&&geo.length){if(e.pointerType!=='mouse')point(e);const r=m.getBoundingClientRect(),k=Math.max(view.w/r.width,view.h/r.height),x=view.x+view.w/2+(e.clientX-r.left-r.width/2)*k,y=view.y+view.h/2+(e.clientY-r.top-r.height/2)*k;
   let best=-1,bd=70;geo.forEach((g,i)=>g.l.slice(1).forEach((q,j)=>{const p=g.l[j],dx=q[0]-p[0],dy=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-p[0]-t*dx,y-p[1]-t*dy);if(d<bd){bd=d;best=i}}));
   if(best>=0){street=map.blocks[best].street;picked=1;$('street').value=street;lookup(best)}}from=null})}
 
@@ -436,8 +440,9 @@ function drawMap(){
     if(w&&!(t[i].sidewalk<=TODAY))fresh+=g.side[g.mainSide];
     else if(any&&!w)paint+=g.side[g.mainSide];return any});
   $('m-paint').setAttribute('d',paint);$('m-new').setAttribute('d',fresh);$('m-case').setAttribute('d',paint+fresh);
-  const ok=reach(open),d={none:'',part:'',lit:''};geo.homes.forEach(([p,at])=>d[at.some(i=>ok[i])?'lit':at.some(i=>open[i])?'part':'none']+=p);
+  const ok=reach(open),d={none:'',part:'',lit:''};geo.ok=ok;geo.open=open;geo.homes.forEach(([p,at])=>d[at.some(i=>ok[i])?'lit':at.some(i=>open[i])?'part':'none']+=p);
   for(const k in d)$('h-'+k).setAttribute('d',d[k]);
+  if(spotAt)point(spotAt);
 }
 function lookup(one){
   if(!geo.length)return;const a=cur(),rows=[];let sel='';
@@ -604,6 +609,28 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{measure=b.datase
 function far(on){$('year').max=on?60:30;$('far').setAttribute('aria-pressed',on)}
 $('far').onclick=()=>{halt();far(span()===30);tick();if(cur())compare()};
 {let w=0;new ResizeObserver(()=>{const n=$('lines').clientWidth;if(n!==w){w=n;lines();bars()}}).observe($('lines'))}
+
+/* ---------- What is under the pointer: a shop, a home or another building ---------- */
+const pen=document.createElement('canvas').getContext('2d');let outlines=null,spotAt=null;
+function under(e){ // the title, the text and the outline of what is at this place on the map
+  const m=$('map'),r=m.getBoundingClientRect(),u=view.w/r.width,x=view.x+(e.clientX-r.left)*u,y=view.y+(e.clientY-r.top)*u,shop=n=>{const d=map.destinations[n],s=LOOK.shops[d[2]];return[d[2],(KIND[d[3]]||'Shop')+(s?' at '+s[0]:'')+(s&&!s[1]?'. Not confirmed open':'')]};
+  const all=[...map.homes,...map.apartments],near=(p,q)=>Math.abs(p[0]-q[0])<1.6&&Math.abs(p[1]-q[1])<1.6;
+  outlines??=[...geo.homes.map(([d],i)=>{const p=xy(all[i]);return{d,home:i,at:HOMES.filter(h=>h.hx!=null&&near(p,[h.hx,h.hy]))}}),...BACK.other.split(/(?=M)/).map(d=>({d}))].map(o=>({...o,path:new Path2D(o.d)}));
+  const pin=e.target.closest?.('[data-n]'),dots=map.destinations.map((d,n)=>{const p=xy(d);return[Math.hypot(p[0]-x,p[1]-y),n]}).filter(q=>q[0]<Math.max(14,(e.pointerType==='mouse'?9:16)*u)).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+  if(pin)return{rows:[shop(+pin.dataset.n)]};if(dots.length)return{rows:dots.slice(0,4).map(shop)};
+  const o=outlines.find(o=>pen.isPointInPath(o.path,x,y));if(!o)return null;
+  const inside=map.destinations.map((d,n)=>n).filter(n=>pen.isPointInPath(o.path,...xy(map.destinations[n])));if(inside.length&&o.home==null)return{d:o.d,rows:inside.slice(0,6).map(shop)};
+  const by={};(o.at??=HOMES.filter(h=>pen.isPointInPath(o.path,h.x,h.y))).forEach(h=>(by[h.s]??=[]).push(h.n));
+  const label=Object.entries(by).map(([s,n])=>(n.length>3?n[0]+' to '+n.at(-1):n.join(', '))+' '+s).join(' and ');
+  if(o.home==null)return{d:o.d,rows:[[label||'Another building','Not one of the homes in the count']]};
+  const h=all[o.home],at=geo.homes[o.home][1],way=at.some(i=>geo.ok[i])?'Connected to a shop':at.some(i=>geo.open[i])?'Has a way that stops short':'No way to walk',when=Y()?' in October '+(2026+Y()):' today';
+  return{d:o.d,rows:[[h[5]||label||'Home on '+short_(map.blocks[h[2]-1].street),(h[5]?h[4]+' apartments, not in the totals. ':h[4]>1?h[4]+' homes. ':'')+way+when]]}}
+function point(e){ // shows it in a box next to the pointer. Without an event, the box goes away.
+  spotAt=e;const f=e&&geo.length?under(e):null,t=$('what');$('m-hot').setAttribute('d',f?.d||'');t.hidden=!f;if(!f)return;
+  t.innerHTML=f.rows.map(([a,b])=>`<b>${esc(a)}</b><br>${esc(b)}`).join('<br>');
+  const r=$('mapbox').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,w=t.offsetWidth,h=t.offsetHeight;t.style.left=Math.max(6,Math.min(r.width-w-6,x+14+w>r.width-6?x-w-14:x+14))+'px';t.style.top=Math.max(6,y+16+h>r.height-6?y-h-12:y+16)+'px'}
+$('map').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')point(e.buttons?null:e)});
+$('map').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')point()});
 
 /* ---------- What we assumed ---------- */
 const MARK={measured:['<circle cx="8" cy="8" r="7" fill="currentColor"/>','from records of real projects or an official index'],estimate:['<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/>','calculated from few or indirect records'],guess:['<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.3"/>','no record found, or nobody looked yet'],choice:['<path d="M8 1l7 7-7 7-7-7z" fill="currentColor"/>','a decision about the question, not a fact']};
