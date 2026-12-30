@@ -1,0 +1,92 @@
+push!(LOAD_PATH, joinpath(@__DIR__, "..", "src"))
+using SidewalkSim, Test, JSON, Random, StableRNGs, Statistics
+using SidewalkSim: BLOCKS, HOMES, PAST_PROJECTS, BIDS_PER_FOOT, PROJECT_SCATTER, NEIGHBORHOOD_CHANCE
+using SidewalkSim: connected, homes_on, is_complete, missing_feet, missing_projects, near_shops, one_run, settings
+
+ask(; changes...) = simulate(Dict{String,Any}("runs" => 60, (string(k) => v for (k, v) in changes)...))
+middle(line) = [year["middle"] for year in line]
+
+@testset "the map" begin
+    # The poster "We live on islands" measured Dement north of Pratt from the city's data: 2,610 feet, 120 of them with a sidewalk.
+    dement = [b for b in BLOCKS if b.street == "Dement Street Northeast" && b.feet > 300]
+    @test sum(b.feet for b in dement) ≈ 2610 rtol = 0.02
+    @test sum(b.feet * max(b.share...) for b in dement) < 0.15 * 2610
+    @test HOMES > 800 && any(b.destinations > 0 for b in BLOCKS)
+end
+
+@testset "a home is connected only by an unbroken way" begin
+    @test homes_on(connected(falses(length(BLOCKS)))) == 0
+    alone = findfirst(b -> b.homes > 0 && b.destinations == 0, BLOCKS)
+    @test !any(connected(eachindex(BLOCKS) .== alone))
+    everything = homes_on(connected(trues(length(BLOCKS))))
+    @test 0.9HOMES < everything <= HOMES
+end
+
+@testset "the evidence" begin
+    @test length(PAST_PROJECTS) == 16
+    @test 90 < BIDS_PER_FOOT[1] < 91  # 82.15 dollars of 2023
+    @test mean(PROJECT_SCATTER) ≈ 1
+    @test mean(NEIGHBORHOOD_CHANCE) ≈ 1.5 / 27
+end
+
+@testset "projects contain each gap once" begin
+    for sides in (1, 2)
+        s = settings(Dict("sides" => sides))
+        projects = missing_projects(s, StableRNG(1))
+        blocks = sort(vcat((p.blocks for p in projects)...))
+        gaps = [i for (i, b) in enumerate(BLOCKS) if !is_complete(b, sides)]
+        @test blocks == gaps
+        @test sum(p.feet for p in projects) ≈ sum(missing_feet(BLOCKS[i], sides) for i in gaps)
+    end
+end
+
+@testset "money and time in one run" begin
+    s = settings(Dict("budget" => 2e6, "neighborhood_share" => 100, "price_per_foot" => 100, "budget_growth" => 5, "inflation" => 5))
+    run, total = one_run(s, 1, near_shops())
+    @test sum(last, run.spent) ≈ total  # all is built, at the calculated price
+    for year in 0:20  # never more than the budget until then
+        @test sum((cost for (month, cost) in run.spent if month <= 12year); init = 0.0) <= 2e6 * (year + 1) + 1
+    end
+    first_award = minimum(first, run.spent)
+    @test minimum(m for m in run.sidewalk if m > 0) >= first_award + 4  # not before the shortest design time
+end
+
+@testset "a check by hand" begin
+    # All the money goes here: the time is about the cost divided by the budget, plus the last design and construction.
+    answer = ask(budget = 1e6, neighborhood_share = 100, price_per_foot = 100, crews = 10)
+    cost = answer["cost_of_all"]["middle"]
+    @test cost ≈ answer["today"]["feet_missing"] * 100 * 1.15 rtol = 0.15
+    @test answer["finished"]["all_built"]["middle"] - 2026.75 ≈ cost / 1e6 atol = 3
+end
+
+@testset "the city builds about as much as its records say" begin
+    # 2018: 14,842 feet. 2023: 16,393. Planned for 2025: 3.2 miles.
+    @test 11_000 < ask()["citywide_feet_per_year"]["middle"] < 19_000
+end
+
+@testset "knobs push the right way" begin
+    usual = ask()
+    for better in (ask(budget = 5e6), ask(neighborhood_share = 40), ask(neighborhood_fund = 3e5), ask(price_per_foot = 40))
+        @test better["home_years_without_sidewalk"]["middle"] < usual["home_years_without_sidewalk"]["middle"]
+    end
+    @test ask(sides = 2)["cost_of_all"]["middle"] > 1.5usual["cost_of_all"]["middle"]
+    @test all(diff(middle(usual["homes_connected"])) .>= 0)
+    painted = ask(quick_build_fund = 1e5)
+    @test middle(painted["homes_with_any_space"])[11] > middle(usual["homes_with_any_space"])[11]
+    @test painted["homes_with_sidewalk"] == usual["homes_with_sidewalk"]  # paint does not take money from concrete here
+    @test middle(usual["homes_with_any_space"]) == middle(usual["homes_with_sidewalk"])
+    first = ask(first_street = "Dement Street Northeast")
+    dement = [i for (i, b) in enumerate(BLOCKS) if b.street == "Dement Street Northeast"]
+    finished(a) = mean(a["blocks"][i]["sidewalk"]["share_finished"] for i in dement)
+    @test finished(first) > finished(usual)
+end
+
+@testset "answers" begin
+    @test ask() == ask()
+    @test ask() != ask(seed = 2)
+    @test JSON.parse(JSON.json(ask()))["today"]["homes"] == HOMES
+    @test_throws ArgumentError simulate(Dict("bugdet" => 1))
+    for (name, wrong) in ("budget" => -1, "budget" => "a lot", "runs" => 1e9, "years" => 20.5, "policy" => "best", "budget" => nothing, "sides" => true)
+        @test_throws ArgumentError simulate(Dict{String,Any}(name => wrong))
+    end
+end

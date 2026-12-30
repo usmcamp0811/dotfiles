@@ -1,0 +1,36 @@
+{
+  "about": "What the model knows about costs and speed. Every number has a source. README.md explains how the model uses them.",
+  "price_index": {
+    "source": "FHWA National Highway Construction Cost Index, https://data.transportation.gov/d/r94d-n4f9. 2018: mean of four quarters. 2019: mean of the first three quarters. 2023 and 2026: first quarter.",
+    "2018": 1.786,
+    "2019": 1.922,
+    "2023": 2.843,
+    "2026": 3.135
+  },
+  "projects": [
+    {"year": 2018, "name": "Lenox Ave", "cost": 35634, "feet": 646},
+    {"year": 2018, "name": "University Drive", "cost": 56605, "feet": 1584},
+    {"year": 2018, "name": "Orba Drive", "cost": 21441, "feet": 1056},
+    {"year": 2018, "name": "Westview Drive", "cost": 37277, "feet": 594},
+    {"year": 2018, "name": "Martha Drive", "cost": 147686, "feet": 4521},
+    {"year": 2018, "name": "Old Monrovia Road", "cost": 32941, "feet": 490},
+    {"year": 2018, "name": "Barkwood Drive", "cost": 4283, "feet": 528},
+    {"year": 2018, "name": "Auburn Ave", "cost": 49978, "feet": 528},
+    {"year": 2018, "name": "Princeton Blvd", "cost": 36786, "feet": 1160},
+    {"year": 2018, "name": "Tunlaw Rd", "cost": 61311, "feet": 1584},
+    {"year": 2018, "name": "Bridgewater", "cost": 45585, "feet": 1100},
+    {"year": 2018, "name": "Bob Wallace, Gallatin to Poinciana", "cost": 23562, "feet": 1051},
+    {"year": 2019, "name": "Benaroya Lane", "cost": 93424, "feet": 1585},
+    {"year": 2019, "name": "Chris Drive", "cost": 47944, "feet": 1056},
+    {"year": 2019, "name": "Merchants Square", "cost": 44220, "feet": 750},
+    {"year": 2019, "name": "Bob Wallace, Fairacres to 12th", "cost": 22969, "feet": 528}
+  ],
+  "projects_source": "City of Huntsville, Alternative Modes Review 2019 (page 16) and 2020 (page 13). The 4th Ave streetscape of 2019 is left out: it has lights and landscaping. The cost per foot is calculated here; some values printed by the city do not agree with its own costs and lengths.",
+  "contract_2023": {
+    "source": "Contract 71-23-SW01, https://www.huntsvilleal.gov/enhancing-pedestrian-safety-huntsville-approves-contract-for-new-sidewalks/ and the city's bid tabulation",
+    "bids": [1346748, 1642733, 2071650],
+    "feet": [3136, 3000, 2000, 2000, 1601, 1478, 1425, 1076, 377, 300],
+    "in_neighborhood": 1,
+    "note": "The feet are lengths of street. Stevens Avenue got a sidewalk on both sides (WAFF, January 23, 2024), so the price of one foot of sidewalk can be lower than bid / feet. The quantities of the bid would settle it."
+  }
+}
