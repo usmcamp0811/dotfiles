@@ -39,6 +39,7 @@ missing source, and 130 after Ctrl-C.
 | Option | Source |
 | --- | --- |
 | `--roads osm` | OpenStreetMap, from the public Overpass server. One request for each run. |
+| `--roads-file F` | With the usual `--roads osm`: the `cache/roads-osm.json` of an earlier run, to measure the same streets again. OpenStreetMap changes each day. |
 | `--roads local --roads-file F` | A vector file with centerlines, also an `.osm.pbf` extract. Optional fields use the OSM names: `highway`, `name`, `access`, `surface`, `bridge`, `tunnel`. |
 | `--imagery naip` | USGS NAIP, contiguous USA, 0.6 m pixels, public domain. The newest year that covers each tile. |
 | `--imagery local --imagery-file F...` | GeoTIFF or COG files, north-up. State the source with `--imagery-license` and `--imagery-date`. |

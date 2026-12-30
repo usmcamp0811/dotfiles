@@ -21,7 +21,7 @@ def _collect_parser(commands) -> None:
     parser.add_argument("--bbox", nargs=4, type=float, required=True, metavar=("W", "S", "E", "N"), help="rectangle in degrees (WGS 84)")
     parser.add_argument("--output", required=True, metavar="DIR", help="new directory for the results")
     parser.add_argument("--roads", choices=("osm", "local"), default="osm")
-    parser.add_argument("--roads-file", metavar="FILE", help="vector file with centerlines, for --roads local")
+    parser.add_argument("--roads-file", metavar="FILE", help="--roads local: vector file with centerlines. --roads osm: cache/roads-osm.json of an earlier run")
     parser.add_argument("--imagery", choices=("auto", "naip", "local"), default="auto")
     parser.add_argument("--imagery-file", nargs="+", metavar="FILE", help="georeferenced images; the first one wins where they overlap")
     parser.add_argument("--imagery-license", metavar="TEXT", help="license of the local images, for the manifest")

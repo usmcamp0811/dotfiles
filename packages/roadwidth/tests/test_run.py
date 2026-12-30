@@ -5,8 +5,9 @@ import json
 import geopandas
 import pandas
 import pytest
+import scene
 
-from roadwidth import RoadwidthError, store
+from roadwidth import RoadwidthError, cli, store
 from roadwidth import collect as collect_module
 
 
@@ -88,3 +89,16 @@ def test_config_file(collect, tmp_path):
     collect(tmp_path / "run", "--config", str(tmp_path / "options.yaml"), "--sample-feet", "5", "--dry-run")
     options = json.loads((tmp_path / "run/manifest.json").read_text())["options"]
     assert (options["segment_yards"], options["sample_feet"]) == (25, 5)
+
+
+def test_saved_openstreetmap_answer_is_used_without_a_download(grid, tmp_path, monkeypatch):
+    west, south, east, north = scene.bbox(5, 5, 395, 395)
+    middle = (south + north) / 2
+    way = {"type": "way", "id": 1, "nodes": [1, 2], "tags": {"highway": "residential", "name": "Saved Street"},
+           "geometry": [{"lat": middle, "lon": west}, {"lat": middle, "lon": east}]}  # fmt: skip
+    (tmp_path / "roads-osm.json").write_text(json.dumps({"elements": [way]}))
+    monkeypatch.setattr("roadwidth.web.request", lambda *_, **__: pytest.fail("a download"))
+    code = cli._run(["collect", "--bbox", *map(str, (west, south, east, north)), "--output", str(tmp_path / "run"), "--dry-run",
+                     "--roads-file", str(tmp_path / "roads-osm.json"), "--imagery-file", str(grid / "image.tif"), "--no-progress"])  # fmt: skip
+    assert code == 0
+    assert json.loads((tmp_path / "run/manifest.json").read_text())["plan"]["links"] == 1

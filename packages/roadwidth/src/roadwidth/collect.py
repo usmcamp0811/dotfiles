@@ -53,8 +53,6 @@ def check_options(options) -> None:
     check_bbox(options.bbox)
     if options.roads == "local" and not options.roads_file:
         raise RoadwidthError("--roads local needs --roads-file.")
-    if options.roads_file and options.roads != "local":
-        raise RoadwidthError("--roads-file needs --roads local.")
     if options.imagery == "local" and not options.imagery_file:
         raise RoadwidthError("--imagery local needs --imagery-file.")
     if options.imagery == "naip" and options.imagery_file:
@@ -238,7 +236,8 @@ def collect(options, display: Display) -> dict:
     phase = display.phase("Roads")
     around = buffered(options.bbox, CONTEXT_BUFFER_M)
     if options.roads == "osm":
-        found_roads, source = roads.load_osm(around, run.cache / "roads-osm.json", options.include_service_roads)
+        answer = Path(options.roads_file) if options.roads_file else run.cache / "roads-osm.json"
+        found_roads, source = roads.load_osm(around, answer, options.include_service_roads)
     else:
         found_roads, source = roads.load_local(Path(options.roads_file), around, options.include_service_roads)
     phase.finish(f"{sum(1 for road in found_roads if road.exclusion is None)} eligible roads")
