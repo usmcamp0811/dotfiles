@@ -17,6 +17,8 @@ from shapely.geometry import LineString, Polygon
 
 # Feet
 WALKWAY = 6  # 5 to walk, and a row of posts: https://dementstreet.com, "Barriers"
+TWO_LANES = 18  # two lanes of 9: https://dementstreet.com, "One-way"
+UNCERTAINTY = 2  # the city's drawing and photo differ by more than this at about half of the places
 NEAR_BLOCK = 25  # a measurement belongs to a block of the same street when it is this close
 NEAR_STREET = 45  # lines of the city are copied up to this distance from the middle of a street
 MINIMUM_MEASUREMENTS = 3
@@ -54,20 +56,29 @@ def compass(direction) -> str:
     return ["east", "north", "west", "south"][round(np.degrees(np.arctan2(direction[1], direction[0])) / 90) % 4]
 
 
-def draw(block, measured, side, width) -> Polygon:
-    """A band of this width along the edge of the pavement, on this side of the street."""
+def road_class(width, walkway) -> str:
+    """Is there room for a walkway and two lanes? The two clear answers stay true when the width is a little wrong."""
+    needed = walkway + TWO_LANES
+    if width >= needed + UNCERTAINTY:
+        return "wide_enough"
+    return "needs_one_way" if width < needed - UNCERTAINTY else "could_go_either_way"
+
+
+def draw(block, measured, side, width=None) -> Polygon:
+    """A band of this width along the edge of the pavement, on this side of the street. Without a width: the whole road."""
     order = np.argsort([block.project(point) for point in measured.center])
     left, right = (np.array([(p.x, p.y) for p in measured[name]])[order] for name in ("left", "right"))
     use_left = ((left - right) @ side > 0)[:, None]
     edge, opposite = np.where(use_left, left, right), np.where(use_left, right, left)
     across = (opposite - edge) / np.linalg.norm(opposite - edge, axis=1)[:, None]
-    return Polygon(np.vstack([edge, (edge + across * width)[::-1]])).buffer(0)
+    inner = opposite if width is None else edge + across * width
+    return Polygon(np.vstack([edge, inner[::-1]])).buffer(0)
 
 
 def plan(blocks, widths, walkway=WALKWAY) -> tuple:
-    """The middle of each block with its facts, and the walkways of both sides."""
+    """The middle of each block with its facts, the walkways of both sides, and the road of each block without a sidewalk."""
     blocks = blocks.assign(walk_left=blocks.left * blocks.length_ft, walk_right=blocks.right * blocks.length_ft)
-    middles, walkways = [], []
+    middles, walkways, roads = [], [], []
     for street, group in blocks.groupby("street", sort=False):
         first_side = choose_side(group)
         on_street = widths[widths.street == street]
@@ -93,6 +104,13 @@ def plan(blocks, widths, walkway=WALKWAY) -> tuple:
             if not enough:
                 continue
             drawn = measured[measured.width_ft <= OUTLIER * measured.width_ft.median()]
+            if max(today.values()) < SIDEWALK_COMPLETE:
+                roads.append(facts | {
+                    "class": road_class(narrow, walkway),
+                    "left_for_cars_ft": round(narrow - walkway, 1),
+                    "homes": block.homes_left + block.homes_right,
+                    "geometry": draw(block.geometry, drawn, first_side),
+                })  # fmt: skip
             for direction in (first_side, -first_side):
                 name = compass(direction)
                 walkways.append(facts | {
@@ -104,7 +122,8 @@ def plan(blocks, widths, walkway=WALKWAY) -> tuple:
                     "sidewalk_today": share[f"sidewalk_{name}"],
                     "geometry": draw(block.geometry, drawn, direction, walkway),
                 })  # fmt: skip
-    return tuple(geopandas.GeoDataFrame(rows, geometry="geometry", crs=blocks.crs) for rows in (middles, walkways))
+    roads = geopandas.GeoDataFrame(roads, columns=[*facts, "class", "left_for_cars_ft", "homes", "geometry"], crs=blocks.crs)
+    return *(geopandas.GeoDataFrame(rows, geometry="geometry", crs=blocks.crs) for rows in (middles, walkways)), roads
 
 
 def keep_choices(walkways, map_file):
@@ -142,11 +161,16 @@ WALKWAYS = f'''<renderer-v2 type="RuleRenderer"><rules key="all">
 fieldName="if(&quot;show&quot;, format_number(&quot;left_for_cars_ft&quot;, 0) || ' ft left for cars', NULL)" textColor="0,60,50,255">
 <text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferNoFill="1" bufferOpacity="1" bufferColor="255,255,255,255"/></text-style><placement placement="1" quadOffset="4" priority="5"/>
 <rendering obstacle="0" scaleVisibility="1" scaleMin="1" scaleMax="2500"/></settings></labeling>'''
+ROAD = '''<renderer-v2 type="singleSymbol"><symbols><symbol type="fill" name="0"><layer class="SimpleFill"><Option type="Map">
+<Option name="color" type="QString" value="{0},150"/><Option name="outline_color" type="QString" value="{0},255"/>
+<Option name="outline_width" type="QString" value="0.5"/></Option></layer></symbol></symbols></renderer-v2>'''
+CLASSES = {"wide_enough": "0,170,70", "could_go_either_way": "255,190,0", "needs_one_way": "220,40,40"}
 STYLES = {  # QGIS reads the colors from the file
     "centerlines": QGIS.format(labels=0, content=SINGLE.format(line("255,225,0,255", 0.4, DASHED))),
     "road_edges": QGIS.format(labels=0, content=SINGLE.format(line("230,30,30,255", 0.4))),
     "sidewalks_today": QGIS.format(labels=0, content=SINGLE.format(line("60,120,255,255", 0.4))),
     "walkways": QGIS.format(labels=1, content=WALKWAYS),
+    **{name: QGIS.format(labels=0, content=ROAD.format(color)) for name, color in CLASSES.items()},
 }
 
 
@@ -186,9 +210,10 @@ def main():
     options = parser.parse_args()
 
     blocks, credit = read_blocks(options.streets, options.crs)
-    centerlines, walkways = plan(blocks, read_widths(options.widths, options.crs), options.walkway)
+    centerlines, walkways, roads = plan(blocks, read_widths(options.widths, options.crs), options.walkway)
     walkways, kept = keep_choices(walkways, options.output / "walking-paths.gpkg")
     write(options.output, {
+        **{name: roads[roads["class"] == name] for name in CLASSES},
         "road_edges": near_streets(options.pavement, blocks),
         "sidewalks_today": near_streets(options.sidewalks, blocks),
         "centerlines": centerlines,
@@ -197,6 +222,9 @@ def main():
 
     on = walkways[walkways.show]
     print(f"{len(centerlines)} blocks. {len(walkways)} walkways, two for each measured block. {len(on)} are on.")
+    for name in CLASSES:
+        found = roads[roads["class"] == name]
+        print(f"  {name:20} {len(found):4} blocks {found.length_ft.sum() / 5280:5.1f} miles {found.homes.sum():5} homes")
     print(f"Kept {kept} choices of the earlier map." if kept else "This is a new map: a side was chosen where there is no sidewalk.")
     print(credit)
 

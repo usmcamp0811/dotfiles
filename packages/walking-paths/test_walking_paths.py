@@ -25,7 +25,7 @@ def shown(walkways):
 
 
 def test_a_walkway_inside_the_pavement_on_each_side():
-    _, walkways = wp.plan(*street())
+    _, walkways, _ = wp.plan(*street())
     shapes = walkways.set_index("side").geometry
     assert shapes["south"].bounds == pytest.approx((5, -10, 195, -4))
     assert shapes["north"].bounds == pytest.approx((5, 4, 195, 10))
@@ -42,22 +42,22 @@ def test_sidewalks_of_today_are_on_the_correct_side():
     blocks, widths = street(left=0.5, right=0.2)
     backwards = blocks.assign(left=0.2, right=0.5, geometry=blocks.reverse())
     for table in (blocks, backwards):
-        middles, walkways = wp.plan(table, widths)
+        middles, walkways, _ = wp.plan(table, widths)
         assert (middles.sidewalk_north[0], middles.sidewalk_south[0]) == (0.5, 0.2)
         assert dict(zip(walkways.side, walkways.sidewalk_today)) == {"north": 0.5, "south": 0.2}
 
 
 def test_a_block_without_widths_is_a_line_only():
-    middles, _ = wp.plan(*street())
+    middles, _, _ = wp.plan(*street())
     assert middles.street_width_ft[0] == 20
     blocks, widths = street()
     both = pandas.concat([blocks, blocks.assign(street="Other")], ignore_index=True)
-    middles, walkways = wp.plan(both, widths)
+    middles, walkways, _ = wp.plan(both, widths)
     assert len(middles) == 2 and set(walkways.street) == {"Main"}
 
 
 def test_choices_stay_when_the_map_is_made_again(tmp_path):
-    middles, walkways = wp.plan(*street())
+    middles, walkways, _ = wp.plan(*street())
     wp.write(tmp_path, {"centerlines": middles, "walkways": walkways.assign(show=walkways.side == "north")})
     again, kept = wp.keep_choices(walkways, tmp_path / "walking-paths.gpkg")
     assert shown(again) == {"north"} and kept == 2
@@ -70,3 +70,19 @@ def test_only_lines_near_a_street_are_copied(tmp_path):
     geopandas.GeoDataFrame(geometry=lines, crs=CRS).to_file(tmp_path / "x.gpkg")
     (found,) = wp.near_streets(tmp_path / "x.gpkg", street()[0]).geometry
     assert found.within(box(-1, 9, 201, 11))
+
+
+@pytest.mark.parametrize(
+    "width, result",
+    [(26, "wide_enough"), (25.9, "could_go_either_way"), (22, "could_go_either_way"), (21.9, "needs_one_way")],
+)
+def test_each_road_without_a_sidewalk_has_a_class(width, result):
+    _, _, roads = wp.plan(*street(width))
+    assert roads["class"].tolist() == [result]
+    assert roads.geometry[0].bounds == pytest.approx((5, -width / 2, 195, width / 2))
+
+
+def test_a_road_with_a_sidewalk_has_no_class(tmp_path):
+    _, _, roads = wp.plan(*street(left=1.0))
+    assert roads.empty
+    wp.write(tmp_path, {"wide_enough": roads})  # an empty layer is a file too

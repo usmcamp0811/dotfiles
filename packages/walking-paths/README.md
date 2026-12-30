@@ -65,10 +65,28 @@ Each layer is in `paths/walking-paths.gpkg` for QGIS, and in a `.geojson` file w
 
 | Layer | Contents |
 | --- | --- |
+| `wide_enough` | Green road. A walkway and two lanes fit. |
+| `could_go_either_way` | Yellow road. Measure it on the ground first. |
+| `needs_one_way` | Red road. A walkway and two lanes do not fit. |
 | `centerlines` | Yellow. The middle of each block, with its width and the share of each side that has a sidewalk today (0 to 1) |
 | `road_edges` | Red. The edges of the pavement in the city's drawing |
 | `sidewalks_today` | Blue. The outlines of sidewalks in the city's drawing. It also has driveways and front walks. |
 | `walkways` | Green when it is on. One shape for each side of each block, along the edge of the road |
+
+## What is possible
+
+Each block without a complete sidewalk is in one of three layers. A walkway of 6 ft and two lanes of 9 ft need 24 ft. A width can be
+about 2 ft wrong, so the clear answers start 2 ft away from that:
+
+| Layer | Width of the narrow parts | Blocks | Miles |
+| --- | --- | --- | --- |
+| `wide_enough` | 26 ft or more. This also leaves 20 ft for a fire truck. | 28 | 2.0 |
+| `could_go_either_way` | 22 to 26 ft | 20 | 1.5 |
+| `needs_one_way` | less than 22 ft. Look at `left_for_cars_ft`: below 10 ft, one lane is tight too. | 68 | 5.1 |
+
+With `--walkway`, the limits move with the width of the walkway.
+
+## The walkways
 
 Fields of `walkways`:
 
