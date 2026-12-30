@@ -127,6 +127,11 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
     def image(name: str) -> Response:
         return send_from_directory(resources.files(__package__) / "site" / "img", name)
 
+    # The numbers behind the section #health-data of the page.
+    @app.get("/driving-and-activity-by-state.csv")
+    def health_data() -> Response:
+        return send_from_directory(resources.files(__package__) / "site", "driving-and-activity-by-state.csv", mimetype="text/csv", as_attachment=True)
+
     # A failed query is a 500 with a traceback in the journal; the page then says it has no data.
     @app.get("/api/history")
     def api_history() -> Response:

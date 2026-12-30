@@ -27,7 +27,7 @@ INFOGRAPHICS = (
     Infographic("painted-walkway", WALKWAY, WALKWAY_TEXT),
     Infographic("cost-of-driving", "Around here, you need a car. Here's the bill.", "What one used car costs in a month."),
     Infographic("railway-detour", "2,000 feet to the bakery. A mile to walk there.", "The long way around the railway that cuts the Mill District in half."),
-    Infographic("walmart-walk", "You already walk this far at Walmart", "The parking lot to the milk is as far as the coffee shop to the grocery store."),
+    Infographic("walmart-walk", "You already walk this far at Walmart", "The parking lot to the milk is about as far as the coffee shop to the grocery store."),
     Infographic("next-customer", "Your next customer can't walk here", "For business owners: who lives nearby, and what keeps them from walking over."),
     Infographic("sidewalk-loop", "A sidewalk could start something", "For business owners: how a little more local spending can come back around."),
     Infographic("painted-walkway-dog-walk", WALKWAY, WALKWAY_TEXT, "Walking the dogs"),
