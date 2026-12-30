@@ -10,7 +10,7 @@ function spread_of_years(months)
     return Dict("low" => at(0.1), "middle" => at(0.5), "high" => at(0.9), "share_finished" => count(isfinite, months) / length(months))
 end
 
-"The share of homes at the end of each year whose block has its month before that."
+"The share of homes at the end of each year that can start on a block with its month before that."
 progress(months, years) = [homes_on(months .<= 12.0 * year) / HOMES for year in 0:years]
 
 "The number of the run that is nearest to the middle of all runs, in all years together."
@@ -23,14 +23,7 @@ end
 paid_until(run, purposes, years) = [sum((p.dollars for p in run.paid if p.what in purposes && p.month <= 12.0 * year); init = 0.0) for year in 0:years]
 
 "The month in which this share of the `possible` homes is connected."
-function month_reached(months, share, possible)
-    homes = 0
-    for i in sortperm(months)
-        homes += BLOCKS[i].homes
-        homes >= share * possible && return months[i]
-    end
-    return Inf
-end
+month_reached(months, share, possible) = sort(of_homes(months))[ceil(Int, share * possible)]
 
 """
     simulate(settings)
@@ -54,8 +47,8 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
     by_year(lines) = [spread([line[year] for line in lines]) for year in 1:s.years+1]
     homes_by_year(futures) = by_year([progress(months, s.years) for months in futures])
     # One number for a whole plan: each home counts one for each year in which it is connected.
-    connected_years(futures) = spread([sum(b.homes * max(0.0, s.years - m / 12) for (b, m) in zip(BLOCKS, months)) for months in futures])
-    waiting = [sum(b.homes * min(m, 12.0 * s.years) / 12 for (b, m) in zip(BLOCKS, r.sidewalk)) for r in runs]
+    connected_years(futures) = spread([sum(max(0.0, s.years - m / 12) for m in of_homes(months)) for months in futures])
+    waiting = [sum(min(m, 12.0 * s.years) / 12 for m in of_homes(r.sidewalk)) for r in runs]
 
     return Dict(
         "settings" => Dict(string(k) => v for (k, v) in pairs(s)),

@@ -64,14 +64,16 @@ function city_score(p::Project, near_shop, has_sidewalk)
     return 25near("school") + 25near("health") + 10near("park") + 10any(near_shop[p.blocks]) + 10closes_gap + price + p.luck
 end
 
-"Homes that get a sidewalk, and homes that get a way to a shop, for each dollar."
-function homes_per_dollar(p::Project, has_sidewalk)
+"Homes that can start on these blocks and could not walk before, and homes that get a way to a shop. A home can count for both."
+function homes_helped(blocks, has_sidewalk)
     after = copy(has_sidewalk)
-    after[p.blocks] .= true
+    after[blocks] .= true
     served = homes_on(after) - homes_on(has_sidewalk)
     joined = homes_on(connected(after)) - homes_on(connected(has_sidewalk))
-    return (served + joined) / (p.feet * p.scatter)
+    return served + joined
 end
+
+homes_per_dollar(p::Project, has_sidewalk) = homes_helped(p.blocks, has_sidewalk) / (p.feet * p.scatter)
 
 "Takes the next project of the neighborhood from the list, or nothing when all are done."
 function next_project!(waiting, s, rng, near_shop, planned)
@@ -177,12 +179,27 @@ end
     end
 end
 
-"The blocks that can get a painted walkway, best first."
+"The blocks that can get a painted walkway, best first. Streets that are too narrow are left out."
 function walkway_blocks(s, rng)
     fits = rand(rng, length(BLOCKS)) .< s.quick_build_fits / 100
-    gaps = [i for (i, b) in enumerate(BLOCKS) if fits[i] && !is_complete(b, 1)]
-    return sort(gaps; by = i -> (BLOCKS[i].street != s.first_street, -BLOCKS[i].homes / missing_feet(BLOCKS[i], 1)))
+    return filter(i -> fits[i], PAINT_ORDER[s.first_street])
 end
+
+"All blocks with a gap. The next one is always the one that helps the most homes for each foot, after the ones before it."
+function paint_order(first_street)
+    has_walkway = [is_complete(b, 1) for b in BLOCKS]
+    gaps = findall(!, has_walkway)
+    order = Int[]
+    while !isempty(gaps)
+        next = argmax(i -> (BLOCKS[i].street == first_street, homes_helped([i], has_walkway) / missing_feet(BLOCKS[i], 1)), gaps)
+        push!(order, next)
+        has_walkway[next] = true
+        filter!(!=(next), gaps)
+    end
+    return order
+end
+
+const PAINT_ORDER = Dict(street => paint_order(street) for street in only(k.range for k in KNOBS if k.name == "first_street"))
 
 "One possible future."
 function one_run(s, number, near_shop)

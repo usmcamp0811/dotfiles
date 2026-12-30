@@ -9,7 +9,9 @@ It is a model, not a promise by the city. Read "Limits" before you quote a numbe
 ## What counts as done
 
 - A street needs a sidewalk on **one** side. A home across the street from it counts as served. The knob `sides` can ask for two.
-- A home is **connected** when its block has a sidewalk and an unbroken line of such blocks leads to a block with a shop, a
+- A home can start on each street next to it, and across one street. A home in the middle of a block has one street. A home on a
+  corner has all the streets that meet there, so a sidewalk around the corner counts.
+- A home is **connected** when one of its streets has a sidewalk and an unbroken line of such blocks leads to a block with a shop, a
   restaurant or a pharmacy. Crossing at a corner is allowed.
 - A block is complete when at least 90 percent of one side has a sidewalk.
 

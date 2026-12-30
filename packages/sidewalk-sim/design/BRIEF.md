@@ -31,7 +31,7 @@ One yearly amount of money, four plans (`plan`):
    - it has a painted walkway by this year,
    - it has a new sidewalk by this year,
    - nothing yet.
-   Homes change color when their block has a way to walk. Shops are dots.
+   Homes change color when one of their blocks has a way to walk. Shops are dots.
 3. **A line chart** of homes connected for each year, with the likely range as a band. All four plans together, the chosen one strong.
 4. **The money** for each year so far: paint, upkeep of the paint, sidewalks from the extra money, sidewalks from the city's program.
 5. **The controls.** In view: `neighborhood_fund`, `plan`, `paint_share` (only with the plan `split`), `quick_build_price`, `sides`,
@@ -81,7 +81,7 @@ Put all the requests in one small function, so that it can use the files now and
   `extra_total` is their sum. `city_sidewalks` comes from the city's program, and `total` is everything. Use the totals from here with
   their ranges: the middle values of the parts do not add up to the middle of the total.
 - `cost_of_all`, `cost_of_all_walkways`: dollars to build all missing sidewalks, or to paint all gaps once.
-- `today`: the homes now. Only 866 of 884 homes can be connected, so the highest result is 98 percent. "All" means those 866.
+- `today`: the homes now. "All" means `homes_that_can_be_connected`: today that is each of the 884 homes.
 - `blocks`: 183 entries in the same order as `blocks` in `map.json`. **Draw the map from `typical`**: the one simulated future that is
   nearest to the middle of all of them, in all years. It agrees with the main line within a few points, for each year of the slider.
   - `typical.sidewalk`: the year of the sidewalk. `typical.any_space`: the year of the first way to walk, sidewalk or paint. If it is
@@ -95,8 +95,9 @@ Put all the requests in one small function, so that it can use the files now and
 - All money is in dollars of 2026.
 
 `map.json`: `blocks[].line` is a list of [longitude, latitude]. `left` and `right` are the parts of each side with a sidewalk today,
-seen along the line. `homes` are [longitude, latitude, number of the block, from 1]. `destinations` are [longitude, latitude, name,
-kind, number of the block].
+seen along the line. `homes` are [longitude, latitude, number of the nearest block, numbers of all blocks where the home can start].
+`destinations` are [longitude, latitude, name, kind, number of the nearest block, numbers of all its blocks]. Blocks count from 1. A home
+is connected in the year of its earliest block: a home on a corner has more than one.
 
 ## Rules
 

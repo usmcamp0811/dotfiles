@@ -11,8 +11,10 @@ struct Block
     near::Vector{String}
 end
 
+const NETWORK = JSON.parsefile(joinpath(DATA, "network.json"))
+
 function load_blocks()
-    map(JSON.parsefile(joinpath(DATA, "network.json"))["blocks"]) do b
+    map(NETWORK["blocks"]) do b
         Block(b["street"], b["from"], b["to"], b["length_ft"], (b["left"], b["right"]),
             b["homes_left"] + b["homes_right"], b["destinations"], b["near"])
     end
@@ -20,7 +22,10 @@ end
 
 const BLOCKS = load_blocks()
 const CORNERS = maximum(max(b.from, b.to) for b in BLOCKS)
-const HOMES = sum(b.homes for b in BLOCKS)
+
+"For each home, the blocks where a person who leaves it can start to walk. A home on a corner has more than one."
+const HOME_BLOCKS = [Int.(home[4]) for home in NETWORK["homes"]]
+const HOMES = length(HOME_BLOCKS)
 
 """
 The month from which each block has an unbroken way to a block with a shop, when `opened` is the month in which each block gets its
@@ -62,4 +67,8 @@ function near_shops()
     return [b.destinations > 0 || min(distance[b.from], distance[b.to]) <= QUARTER_MILE for b in BLOCKS]
 end
 
-homes_on(blocks) = sum(b.homes for (b, yes) in zip(BLOCKS, blocks) if yes; init = 0)
+"The number of homes that can start on one of these blocks."
+homes_on(blocks) = count(home -> any(i -> blocks[i], home), HOME_BLOCKS)
+
+"The month of each home, from the months of the blocks: the earliest block where it can start."
+of_homes(months) = [minimum(months[i] for i in home) for home in HOME_BLOCKS]

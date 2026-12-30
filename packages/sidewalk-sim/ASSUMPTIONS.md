@@ -54,7 +54,7 @@ The real projects behind these numbers, with links, are in [data/evidence.json](
 | --- | --- | --- | --- |
 | Price | 14 to 140, most likely 50 dollars a foot | estimate | Four projects in Seattle and Oregon, none in Huntsville. The knob quick_build_price replaces it. |
 | From money to finished | 6 to 15, most likely 12 months | estimate | Seattle: 6, 12 and 12 months from planning to the end. |
-| Which block goes first | most homes for each foot | choice | After the street of the knob first_street. |
+| Which block goes first | most homes helped for each foot | choice | Homes that can walk now and could not before, and homes that get a way to a shop. After the street of the knob first_street. |
 | Upkeep | while the block has no sidewalk | choice | The upkeep comes before new paint and new sidewalks. When the block gets its sidewalk, the upkeep ends. |
 | Removal of old paint | 0 dollars | guess | Not in the model. |
 | Which streets fit | at random, in the share of quick_build_fits | guess | The widths of the streets are not measured. Slope, drainage and parking are not in the model. |
@@ -66,7 +66,9 @@ The real projects behind these numbers, with links, are in [data/evidence.json](
 | --- | --- | --- | --- |
 | A block has a sidewalk | 0.9 of one side | choice | 38 feet of a usual block can be missing. |
 | Corners | always passable | guess | Crosswalks and ramps are not in the data. |
-| A home is connected | its block has a sidewalk that leads to a block with a shop, restaurant or pharmacy | choice | The destinations are in data/network.json, from Overture Maps. |
+| A home is connected | a sidewalk next to it, or across one street, leads to a block with a shop, restaurant or pharmacy | choice | The destinations are in data/network.json, from Overture Maps, without places that closed. |
+| A home on a corner | counts on each street that meets there | choice | Also when the sidewalk is around the corner. Shops on a corner count the same way. tools/make_network.py finds the corners. |
+| One corner | ends of streets less than 60 feet apart | estimate | Divided streets, and the traffic circles on Oshaughnessy Avenue. |
 | A home | a building of 650 to 4,500 square feet, at most 130 feet from a street | estimate | tools/make_network.py. Some sheds and shops count, and apartments do not. |
 | Sidewalks of today | map of the city of 2018, OpenStreetMap, and 23 corrected blocks | estimate | A sidewalk that was built later and that nobody corrected is missing. |
 | Shops near a project | 1,320 feet | measured | The city's sidewalk score of 2020 uses a quarter of a mile. |

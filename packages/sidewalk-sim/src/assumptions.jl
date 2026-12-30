@@ -39,7 +39,7 @@ const ASSUMPTIONS = [
     "Painted walkways" => [
         Assumption("Price", QUICK_BUILD_PRICE, "dollars a foot", "estimate", "Four projects in Seattle and Oregon, none in Huntsville. The knob quick_build_price replaces it."),
         Assumption("From money to finished", QUICK_BUILD_MONTHS, "months", "estimate", "Seattle: 6, 12 and 12 months from planning to the end."),
-        Assumption("Which block goes first", "most homes for each foot", "", "choice", "After the street of the knob first_street."),
+        Assumption("Which block goes first", "most homes helped for each foot", "", "choice", "Homes that can walk now and could not before, and homes that get a way to a shop. After the street of the knob first_street."),
         Assumption("Upkeep", "while the block has no sidewalk", "", "choice", "The upkeep comes before new paint and new sidewalks. When the block gets its sidewalk, the upkeep ends."),
         Assumption("Removal of old paint", 0.0, "dollars", "guess", "Not in the model."),
         Assumption("Which streets fit", "at random, in the share of quick_build_fits", "", "guess", "The widths of the streets are not measured. Slope, drainage and parking are not in the model."),
@@ -48,7 +48,9 @@ const ASSUMPTIONS = [
     "The map" => [
         Assumption("A block has a sidewalk", COMPLETE, "of one side", "choice", "38 feet of a usual block can be missing."),
         Assumption("Corners", "always passable", "", "guess", "Crosswalks and ramps are not in the data."),
-        Assumption("A home is connected", "its block has a sidewalk that leads to a block with a shop, restaurant or pharmacy", "", "choice", "The destinations are in data/network.json, from Overture Maps."),
+        Assumption("A home is connected", "a sidewalk next to it, or across one street, leads to a block with a shop, restaurant or pharmacy", "", "choice", "The destinations are in data/network.json, from Overture Maps, without places that closed."),
+        Assumption("A home on a corner", "counts on each street that meets there", "", "choice", "Also when the sidewalk is around the corner. Shops on a corner count the same way. tools/make_network.py finds the corners."),
+        Assumption("One corner", "ends of streets less than 60 feet apart", "", "estimate", "Divided streets, and the traffic circles on Oshaughnessy Avenue."),
         Assumption("A home", "a building of 650 to 4,500 square feet, at most 130 feet from a street", "", "estimate", "tools/make_network.py. Some sheds and shops count, and apartments do not."),
         Assumption("Sidewalks of today", "map of the city of 2018, OpenStreetMap, and 23 corrected blocks", "", "estimate", "A sidewalk that was built later and that nobody corrected is missing."),
         Assumption("Shops near a project", QUARTER_MILE, "feet", "measured", "The city's sidewalk score of 2020 uses a quarter of a mile."),

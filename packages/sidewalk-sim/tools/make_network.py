@@ -26,6 +26,14 @@ DAILY = {
 }  # fmt: skip
 
 
+# In the Overture data, but not open here in December 2026. The last line: open places that are in the data twice.
+NOT_HERE = {
+    "1892 East Restaurant & Tavern", "Sazio", "Chop House", "Starfish", "The Curry Modern Indian", "Po Boy Factory", "Galen's Restaurant",
+    "Emma's Tea Room", "Clementine's Catering", "D'Licous Dining & Smokehouse Grill Inc.", "The Green Lady Dab Bar", "Family Dollar", "Sonic",
+    "Big Cove BBQ", "Straight to Ale",  # at another address
+    "Star Market, Inc.", "Teds Andrew Jackson, Llc", "Continental Coffee",  # Star Super Market, Ted's Bar-B-Q, Olde Towne Coffee
+}  # fmt: skip
+
 # The city's score gives points for these within a quarter of a mile.
 NEAR = {
     "school": {"elementary_school", "middle_school", "high_school", "preschool"},
@@ -33,6 +41,9 @@ NEAR = {
     "park": {"park"},
 }  # fmt: skip
 QUARTER_MILE = 1320
+ONE_CROSSING = 60  # feet
+NEXT_TO = 130  # feet from the middle of a building to the middle of a street
+BUILDING = 650  # square feet. Smaller ones are sheds.
 
 
 def feet(lon, lat):
@@ -66,6 +77,16 @@ def nearest(line, p):
         t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
         d = math.dist(p, (a[0] + t * dx, a[1] + t * dy))
         best = min(best, (d, 1 if dx * (p[1] - a[1]) - dy * (p[0] - a[0]) > 0 else -1))
+    return best
+
+
+def nearest_point(line, p):
+    best = (math.inf, None)
+    for a, b in zip(line, line[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+        point = (a[0] + t * dx, a[1] + t * dy)
+        best = min(best, (math.dist(p, point), point))
     return best
 
 
@@ -149,6 +170,46 @@ def polygon_area_and_middle(ring):
     return abs(area / 2), ((cx / (3 * area), cy / (3 * area)) if area else ring[0])
 
 
+def inside(p, ring):
+    x, y = p
+    crossed = (x < x1 + (y - y1) / (y2 - y1) * (x2 - x1) for (x1, y1), (x2, y2) in zip(ring, ring[1:]) if (y1 > y) != (y2 > y))
+    return sum(crossed) % 2 == 1
+
+
+def crosses(a, b, box, ring):
+    """Does the straight way from a to b touch this building?"""
+    west, east, south, north = box
+    if max(a[0], b[0]) < west or min(a[0], b[0]) > east or max(a[1], b[1]) < south or min(a[1], b[1]) > north:
+        return False
+
+    def left(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0
+
+    return any(left(a, p, q) != left(b, p, q) and left(a, b, p) != left(a, b, q) for p, q in zip(ring, ring[1:]))
+
+
+def streets_around(middle, own, streets, buildings):
+    """The blocks where a person who leaves this building can start to walk, the nearest first.
+
+    1. Each street that runs past the lot: at most NEXT_TO feet from the middle of the building, with no other building in between.
+       A home in the middle of a block has one. A home on a corner has two.
+    2. When two of these streets meet, the building is on that corner. Then all blocks that meet there count: at most one street to cross.
+    """
+    next_to = []
+    for i, (_, _, _, line) in enumerate(streets):
+        distance, point = nearest_point(line, middle)
+        past = point not in (line[0], line[-1])  # else the street begins or ends before it gets here
+        if distance <= NEXT_TO and past and not any(crosses(middle, point, box, ring) for box, ring in buildings if ring is not own):
+            next_to.append((distance, i))
+    found = [i for _, i in sorted(next_to)]
+    names = defaultdict(set)
+    for i in found:
+        for corner in streets[i][1:3]:
+            names[corner].add(streets[i][0])
+    corners = {corner for corner, at in names.items() if len(at) > 1}
+    return found + [i for i, (_, start, end, _) in enumerate(streets) if i not in found and (start in corners or end in corners)]
+
+
 def main():
     source = Path(sys.argv[1])
     osm = json.loads((source / "osm.json").read_text())
@@ -158,8 +219,12 @@ def main():
     kept = []
     for name, start, end, line in blocks(osm):
         (x, y), _ = along(line, length(line) / 2)
-        if west < x < east and south < y < north and length(line) > 60:
+        if west < x < east and south < y < north and length(line) > ONE_CROSSING:
             kept.append((name, start, end, line))
+    # Ends of streets with less than one crossing between them are one corner: at a divided street, or at a traffic circle.
+    corner = {n: at for _, start, end, line in kept for n, at in ((start, line[0]), (end, line[-1]))}
+    same = {n: min(m for m in corner if math.dist(corner[n], corner[m]) < ONE_CROSSING) for n in corner}
+    kept = [(name, same[start], same[end], line) for name, start, end, line in kept]
     numbers = {n: i + 1 for i, n in enumerate(sorted({n for _, a, b, _ in kept for n in (a, b)}))}
 
     out = []
@@ -178,28 +243,42 @@ def main():
             if any(p["cat"] in categories and nearest(line, feet(p["lon"], p["lat"]))[0] < QUARTER_MILE for p in places)
         ]  # fmt: skip
 
-    destinations = []
+    buildings, large = [], []
+    for building in json.loads((source / "bld.json").read_text()):
+        shape = json.loads(building["g"]) if isinstance(building["g"], str) else building["g"]
+        ring = [feet(*p[:2]) for p in (shape["coordinates"][0] if shape["type"] == "Polygon" else shape["coordinates"][0][0])]
+        area, middle = polygon_area_and_middle(ring)
+        buildings.append((building, ring, area, middle))
+        if area >= BUILDING:
+            xs, ys = zip(*ring)
+            large.append(((min(xs), max(xs), min(ys), max(ys)), ring))
+
+    destinations, shops = [], []
     for place in places:
         if place["cat"] in DAILY:
             p = feet(place["lon"], place["lat"])
             i, _ = closest(p, 250)
             if i is not None:
-                out[i]["destinations"] += 1
-                destinations.append((p, place["name"], place["cat"], i + 1))
+                shops.append(p)
+                if place["name"] in NOT_HERE:
+                    continue
+                own = min((ring for _, ring in large), key=lambda ring: 0 if inside(p, ring) else nearest(ring, p)[0])
+                around = [i] + [k for k in streets_around(p, own, kept, large) if k != i]
+                for k in around:
+                    out[k]["destinations"] += 1
+                destinations.append((p, place["name"], place["cat"], i + 1, [k + 1 for k in around]))
 
     homes = []
-    for building in json.loads((source / "bld.json").read_text()):
-        shape = json.loads(building["g"]) if isinstance(building["g"], str) else building["g"]
-        ring = shape["coordinates"][0] if shape["type"] == "Polygon" else shape["coordinates"][0][0]
-        area, middle = polygon_area_and_middle([feet(*p[:2]) for p in ring])
-        if not 650 <= area <= 4500 or building["subtype"] not in (None, "residential") or building["class"] in ("garage", "apartments"):
+    for building, ring, area, middle in buildings:
+        if not BUILDING <= area <= 4500 or building["subtype"] not in (None, "residential") or building["class"] in ("garage", "apartments"):
             continue
-        if any(math.dist(middle, p) < 45 for p, *_ in destinations):
+        if any(math.dist(middle, p) < 45 for p in shops):  # a shop, also when it is closed now
             continue
-        i, side = closest(middle, 130)
+        i, side = closest(middle, NEXT_TO)
         if i is not None:
             out[i]["homes_left" if side == 1 else "homes_right"] += 1
-            homes.append([*degrees(*middle), i + 1])
+            around = [i] + [k for k in streets_around(middle, ring, kept, large) if k != i]
+            homes.append([*degrees(*middle), i + 1, [k + 1 for k in around]])
 
     json.dump(
         {
@@ -207,7 +286,7 @@ def main():
             "credit": "Streets © OpenStreetMap contributors (ODbL). Buildings and places: Overture Maps Foundation 2026-12-16. Sidewalks: City of Huntsville map of July 2018 and OpenStreetMap, with corrections by a neighbor (December 2026).",
             "blocks": out,
             "homes": homes,
-            "destinations": [[*degrees(*p), name, kind, block] for p, name, kind, block in destinations],
+            "destinations": [[*degrees(*p), name, kind, block, around] for p, name, kind, block, around in destinations],
         },
         sys.stdout,
         ensure_ascii=False,
