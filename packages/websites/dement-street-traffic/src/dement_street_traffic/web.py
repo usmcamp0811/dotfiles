@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, abort, jsonify, render_template, request, send_file, send_from_directory
 
 from .findings import SITE, address, parse_file_name
-from .infographics import INFOGRAPHICS, link_preview
+from .infographics import DAILY, INFOGRAPHICS, daily_picture, daily_webp, link_preview
 from .poster import read_words
 from .wallpaper import street_page
 
@@ -44,7 +44,7 @@ class Cached:
 
 
 def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = None) -> Flask:
-    """source has history() and today(), see sources.py. photos holds the published pictures: <event_id>.jpg, and the findings, see findings.py. wallpaper_app is the signed app."""
+    """source has history() and today(), see sources.py. photos holds the published pictures: <event_id>.jpg, the findings, see findings.py, and the daily poster, see infographics.py. wallpaper_app is the signed app."""
     app = Flask(__name__, static_folder=None)
     history = Cached(source.history, HISTORY_CACHE_SECONDS)
     today = Cached(source.today, TODAY_CACHE_SECONDS)
@@ -96,6 +96,12 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    def fresh(data: bytes, mimetype: str) -> Response:
+        """A picture that changes every day: browsers and Cloudflare must not keep it."""
+        response = Response(data, mimetype=mimetype)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     def infographics_page(number: int | None = None) -> str:
         """The list, or the poster with this number. The poster before the first one is the last one."""
         shown = None if number is None else INFOGRAPHICS[number]
@@ -120,11 +126,16 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
     def infographic_preview(slug: str) -> Response:
         if slug not in numbers:
             abort(404)
+        if slug == DAILY and (picture := daily_picture(photos)):
+            return fresh(link_preview(INFOGRAPHICS[numbers[slug]], picture), "image/jpeg")
         return Response(link_preview(INFOGRAPHICS[numbers[slug]]), mimetype="image/jpeg")
 
     # The pages' own pictures. /photos is only for approved car photos, which are not in the package.
     @app.get("/img/<name>")
     def image(name: str) -> Response:
+        width = {f"infographic-{DAILY}.webp": 2400, f"infographic-{DAILY}-small.webp": 600}.get(name)
+        if width and (picture := daily_picture(photos)):
+            return fresh(daily_webp(picture, width), "image/webp")
         return send_from_directory(resources.files(__package__) / "site" / "img", name)
 
     # The numbers behind the section #health-data of the page.

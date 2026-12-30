@@ -17,10 +17,10 @@ python3Packages.buildPythonApplication {
 
   src = lib.cleanSource ./.;
 
-  # For the text in the pictures of poster.py.
+  # For the text in the pictures of poster.py and already_walking_here.py.
   postPatch = ''
     install -Dm644 -t src/dement_street_traffic/fonts \
-      ${overpass}/share/fonts/opentype/overpass-{regular,bold,heavy}.otf
+      ${overpass}/share/fonts/opentype/overpass-{regular,semibold,bold,extrabold,heavy}.otf
   '';
 
   build-system = [python3Packages.setuptools];

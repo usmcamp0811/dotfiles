@@ -85,6 +85,31 @@ preview out of the poster: the top with the headline, or the photo (`PHOTO_TOP`)
 The posters are pictures: a change of a number on the website does not change them. The costs in Seattle on the painted walkway
 posters must agree with `site/index.html`.
 
+### The poster that changes every day
+
+`already-walking-here` shows the last seven full days, and says of which day it is. Nobody has to do anything:
+
+1. The website asks the review page every two minutes for published pictures. The review page then compares the poster with the
+   counts, and draws it again when they changed (`already_walking_here.py`, and `daily_posters` in `review.py`). So the new
+   poster is there a few minutes after midnight, and also after a correction of a count.
+2. The review page keeps it as `infographics/already-walking-here.<last day>.<digest>.png`. It is published without a check by a person: it has
+   only counts that are already on the website.
+3. The website uses the newest copy for the page, the list and the link preview.
+
+When one of the seven days is missing, nobody was counted on foot, or the drawing fails, the last poster stays and the journal of the review page says why.
+Without any copy, for example with sample data, the website shows the packaged pictures in `site/img/`.
+
+To look at a change of the design:
+
+```bash
+nix build .#dement-street-traffic
+curl -A test -o /tmp/history.json https://dementstreet.com/api/history
+nix run nixpkgs#python3 -- result/lib/python3*/site-packages/dement_street_traffic/already_walking_here.py /tmp/history.json /tmp/poster.html
+nix run nixpkgs#chromium -- /tmp/poster.html
+```
+
+### Add or change a poster
+
 To add a poster:
 
 1. Put two WebP pictures in `site/img/`: `infographic-<slug>.webp` (2400 x 3710) and `infographic-<slug>-small.webp` (600 x 928).
@@ -197,6 +222,7 @@ All in `src/dement_street_traffic/`:
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
 | `infographics.py`, `templates/infographics.html` | The posters, their page and their link previews |
+| `already_walking_here.py` | Draws the poster of the last seven full days |
 | `average_day.py` | Writes the average day for the Android wallpaper into `site/weather.html` |
 | `sources.py` | The database query, and which objects count |
 | `traffic.py` | Calculations: hours, speeds, time to the nearest car |

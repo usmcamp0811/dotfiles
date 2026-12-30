@@ -205,9 +205,12 @@ class Camera:
         self._places = threading.BoundedSemaphore(AT_THE_SAME_TIME)
 
     def __call__(self, scene: Scene, view: View = POST) -> Image.Image:
+        return self.page(scene_page(scene, view), view.width, view.height, view.scale)
+
+    def page(self, html: str, width: int, height: int, scale: int) -> Image.Image:
         with self._places, tempfile.TemporaryDirectory(prefix="scene-") as directory:
-            page, picture = Path(directory, "street.html"), Path(directory, "street.png")
-            page.write_text(scene_page(scene, view), encoding="utf-8")
+            page, picture = Path(directory, "page.html"), Path(directory, "page.png")
+            page.write_text(html, encoding="utf-8")
             command = [
                 self._chromium,
                 "--headless",
@@ -217,12 +220,12 @@ class Camera:
                 "--force-prefers-reduced-motion",
                 "--virtual-time-budget=3000",
                 f"--user-data-dir={directory}/profile",
-                f"--force-device-scale-factor={view.scale}",
-                f"--window-size={view.width},{view.height + 140}",  # a part of the window is not in the picture
+                f"--force-device-scale-factor={scale}",
+                f"--window-size={width},{height + 140}",  # a part of the window is not in the picture
                 f"--screenshot={picture}",
                 page.as_uri(),
             ]
             done = subprocess.run(command, env={"HOME": self._home.name}, capture_output=True, text=True, timeout=60)
             if done.returncode or not picture.exists():
                 raise RuntimeError(f"Chromium made no picture: {done.stderr[-2000:]}")
-            return Image.open(BytesIO(picture.read_bytes())).convert("RGB").crop((0, 0, view.width * view.scale, view.height * view.scale))
+            return Image.open(BytesIO(picture.read_bytes())).convert("RGB").crop((0, 0, width * scale, height * scale))

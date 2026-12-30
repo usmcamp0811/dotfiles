@@ -11,6 +11,10 @@ The posts are made from the counts of the public website, see findings.py. Only 
 
     findings/<monday>.<slug>.<digest>.png                  public: the picture, with the words of the post in it
 
+The poster "We're already walking here" is published without a person, because it has only counts that are already public:
+
+    infographics/already-walking-here.<last day>.<digest>.png   public: the poster of the last seven full days
+
 The pictures for the Facebook page (page_pictures.py) are only downloaded, never stored.
 """
 
@@ -20,6 +24,7 @@ import argparse
 import json
 import logging
 import re
+import threading
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -35,8 +40,10 @@ from botocore.config import Config
 from flask import Flask, Response, abort, redirect, render_template, request, url_for
 from PIL.Image import Image
 
+from . import already_walking_here
 from .cutout import Cutout, NoCar
 from .findings import SITE, Finding, address, date_range, file_name, findings, parse_file_name, weeks
+from .infographics import daily_file_name
 from .page_pictures import PROFILES, WORDS, draw_cover, draw_sign, first_words, png
 from .poster import draw_poster, read_words
 from .scene import COVER, TIMES, VIEWS, WEATHER, Camera, Scene, View, first_scene, profile_view
@@ -89,9 +96,11 @@ def create_app(
     take_picture: Callable[[Scene, View], Image],
     website: str | None = None,
     read_history: Callable[[], dict] = fetch_history,
+    draw_page: Callable[[str, int, int, int], Image] | None = None,
 ) -> Flask:
     """cut_out makes the public version of a car picture, see cutout.py. website is the address of the public website's host.
-    It gets the published pictures and nothing else. take_picture draws the street, see scene.py. read_history gives the counts for the posts."""
+    It gets the published pictures and nothing else. take_picture draws the street, see scene.py. read_history gives the counts for the posts.
+    draw_page makes a picture of HTML with a width, height and scale, for the daily poster. Without it there is no daily poster."""
     app = Flask(__name__, static_folder=None)
 
     @lru_cache(maxsize=None)  # event.json never changes
@@ -213,11 +222,34 @@ def create_app(
         log.info("%s: %s", event_id, action)
         return redirect(url_for("page", show=status(names)), code=303)
 
+    drawing = threading.Lock()
+
+    def daily_posters() -> list[str]:
+        """The file name of the daily poster. Draws it first when its numbers changed: the website asks every two minutes."""
+        with drawing:
+            old = [key.removeprefix("infographics/") for key in bucket.keys() if key.startswith("infographics/")]
+            if draw_page is None:
+                return old
+            try:
+                numbers = already_walking_here.week(history.get())
+                html = already_walking_here.poster(numbers)
+                name = daily_file_name(str(numbers["as_of"]), html)
+                if name not in old:
+                    picture = draw_page(html, already_walking_here.WIDTH, already_walking_here.HEIGHT, 2)
+                    bucket.put(f"infographics/{name}", png(picture))
+                    log.info("new poster: %s", name)
+            except Exception:  # the website must still get its other pictures, and it keeps the last poster
+                log.exception("no new poster of the last seven days")
+                return old
+            for other in set(old) - {name}:
+                bucket.delete(f"infographics/{other}")
+            return [name]
+
     # A plain list of links: "rclone sync" on the website's host reads it as a directory.
     @app.get("/approved/")
     def approved() -> str:
         published = [event_id for event_id, names in cars().items() if status(names) == "published"]
-        names = sorted(f"{event_id}.jpg" for event_id in published) + sorted(published_findings().values())
+        names = sorted(f"{event_id}.jpg" for event_id in published) + sorted(published_findings().values()) + daily_posters()
         return "\n".join(f'<a href="{name}">{name}</a>' for name in names)
 
     @app.get("/approved/<event_id>.jpg")
@@ -228,9 +260,10 @@ def create_app(
 
     @app.get("/approved/<name>.png")
     def approved_finding(name: str) -> Response:
-        if f"{name}.png" not in published_findings().values():
-            abort(404)
-        return Response(bucket.get(f"findings/{name}.png"), mimetype="image/png")
+        for key in (f"findings/{name}.png", f"infographics/{name}.png"):
+            if key in bucket.keys():
+                return Response(bucket.get(key), mimetype="image/png")
+        abort(404)
 
     @app.get("/social")
     def social() -> str:
@@ -359,5 +392,6 @@ def main() -> None:
     parser.add_argument("--website", metavar="ADDRESS", help="host that may read the published pictures only")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    app = create_app(Bucket(args.endpoint, args.bucket), Cutout(args.model), Camera(args.chromium), args.website)
+    camera = Camera(args.chromium)
+    app = create_app(Bucket(args.endpoint, args.bucket), Cutout(args.model), camera, args.website, draw_page=camera.page)
     waitress.serve(app, host=args.host, port=args.port, threads=8)
