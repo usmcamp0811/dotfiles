@@ -42,33 +42,42 @@ Each run is one possible future. Each October:
 3. A project needs months of design and bids, and then it is built. With the knob `crews`, it also waits for a free crew, and the city
    starts no more projects than the crews can do in about two years.
 
-Money that is not enough for the next project waits for the next year. Painted walkways with posts (`quick_build_fund`) are separate:
-their fund pays the upkeep first, and a block leaves that list when it has its concrete.
+Money that is not enough for the next project waits for the next year.
+
+`plan` says what the extra money of this neighborhood pays for. The city's own program goes on in each plan.
+
+| `plan` | The extra money pays for |
+| --- | --- |
+| `sidewalks` | Concrete only |
+| `paint` | Painted walkways on the existing street only, and their upkeep |
+| `paint_first` | Painted walkways until each gap has one. Then upkeep, and with the rest concrete, which replaces the paint block by block |
+| `split` | Both at the same time. `paint_share` is the part for paint |
+
+A painted walkway needs about a year from planning to finished. To compare plans, ask one question for each, with the same
+`neighborhood_fund` and `seed`. The main measure is the share of homes with a connected way to a shop:
+
+- `homes_connected_by_any_space`: by sidewalks or painted walkways, for each year.
+- `homes_connected`: by sidewalks only, for each year. It shows what the paint costs the sidewalks later.
+- `home_years_connected_by_any_space`: one number for the plan. Each home counts one for each year in which it is connected.
+- `paid`: the money until each year, for each purpose, in dollars of 2026.
 
 | File | Contents |
 | --- | --- |
 | `src/network.jl` | Blocks, corners, and which homes can walk to a shop |
 | `src/evidence.jl` | Probability distributions from `data/evidence.json` |
 | `src/knobs.jl` | The settings: ranges, usual values and their basis |
+| `src/assumptions.jl` | All other assumptions, and the page `ASSUMPTIONS.md` |
 | `src/program.jl` | One run: money, projects, design, crews |
 | `src/results.jl` | Many runs and their summary |
 | `data/evidence.json` | Costs and lengths of real projects, with sources |
 | `data/network.json` | The map, made by `tools/make_network.py` |
 
-To add a knob, add a line to `KNOBS` in `src/knobs.jl`, use `s.<name>` in `src/program.jl`, and add a test.
+To add a knob, add a line to `KNOBS` in `src/knobs.jl`, use `s.<name>` in `src/program.jl`, write `ASSUMPTIONS.md` again, and add a test.
 
 ## Where the numbers come from
 
-| Number | Basis |
-| --- | --- |
-| Price of a foot | Measured: three bids of the 2023 contract, in dollars of 2026 |
-| Difference between projects | Measured: 16 projects of 2018 and 2019 |
-| Growth of prices | Measured: FHWA construction cost index |
-| Chance that a project is here | Little evidence: 1 of 26 known projects (Stevens Avenue) |
-| City money for new sidewalks | Estimate: miles planned for 2025, at the price of 2023 |
-| Speed of a crew | Estimate: one contract, about ten months |
-| Design time | Estimate: one contract |
-| Design and inspection cost, growth of the budget, time for a painted walkway | Assumption |
+**[ASSUMPTIONS.md](ASSUMPTIONS.md) has all assumptions in one place**: each value, whether it is measured, an estimate, a guess or a
+choice, and its basis. `data/evidence.json` has the real projects, with links.
 
 ## The map data
 

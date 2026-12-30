@@ -13,6 +13,9 @@ end
 "The share of homes at the end of each year whose block has its month before that."
 progress(months, years) = [homes_on(months .<= 12.0 * year) / HOMES for year in 0:years]
 
+"The dollars of 2026 that were paid in this neighborhood until the end of each year, for this purpose."
+paid_until(run, what, years) = [sum((p.dollars for p in run.paid if p.what == what && p.month <= 12.0 * year); init = 0.0) for year in 0:years]
+
 "The month in which this share of the `possible` homes is connected."
 function month_reached(months, share, possible)
     homes = 0
@@ -32,7 +35,7 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
     s = settings(chosen)
     near_shop = near_shops()
     futures = [one_run(s, number, near_shop) for number in 1:s.runs]
-    runs = first.(futures)
+    runs = [f.run for f in futures]
 
     possible = homes_on(connected(trues(length(BLOCKS))))
     today = [is_complete(b, s.sides) for b in BLOCKS]
@@ -40,10 +43,10 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
     any_space = [min.(r.sidewalk, r.walkway) for r in runs]
     sidewalk_way = month_of_connection.(sidewalk)
     any_space_way = month_of_connection.(any_space)
-    function by_year(futures)
-        lines = [progress(months, s.years) for months in futures]
-        return [spread([line[year] for line in lines]) for year in 1:s.years+1]
-    end
+    by_year(lines) = [spread([line[year] for line in lines]) for year in 1:s.years+1]
+    homes_by_year(futures) = by_year([progress(months, s.years) for months in futures])
+    # One number for a whole plan: each home counts one for each year in which it is connected.
+    connected_years(futures) = spread([sum(b.homes * max(0.0, s.years - m / 12) for (b, m) in zip(BLOCKS, months)) for months in futures])
     waiting = [sum(b.homes * min(m, 12.0 * s.years) / 12 for (b, m) in zip(BLOCKS, r.sidewalk)) for r in runs]
 
     return Dict(
@@ -55,18 +58,24 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
             "homes_that_can_be_connected" => possible,
             "feet_missing" => round(Int, sum(missing_feet(b, s.sides) for b in BLOCKS if !is_complete(b, s.sides))),
         ),
-        "cost_of_all" => spread(last.(futures)),  # dollars of 2026
+        "cost_of_all" => spread([f.total for f in futures]),  # dollars of 2026, as all money here
+        "cost_of_all_walkways" => spread([f.walkway_total for f in futures]),  # to paint all gaps once, without upkeep
         "years" => [START + year for year in 0:s.years],
-        "homes_with_sidewalk" => by_year(sidewalk),
-        "homes_connected" => by_year(sidewalk_way),
-        "homes_with_any_space" => by_year(any_space),
-        "homes_connected_by_any_space" => by_year(any_space_way),
+        "homes_with_sidewalk" => homes_by_year(sidewalk),
+        "homes_connected" => homes_by_year(sidewalk_way),
+        "homes_with_any_space" => homes_by_year(any_space),
+        "homes_connected_by_any_space" => homes_by_year(any_space_way),
+        "paid" => Dict(string(what) => by_year([paid_until(r, what, s.years) for r in runs]) for what in PAYMENTS),
         "finished" => Dict(
             "half_connected" => spread_of_years([month_reached(m, 0.5, possible) for m in sidewalk_way]),
             "all_connected" => spread_of_years([month_reached(m, 1.0, possible) for m in sidewalk_way]),
+            "half_connected_by_any_space" => spread_of_years([month_reached(m, 0.5, possible) for m in any_space_way]),
+            "all_connected_by_any_space" => spread_of_years([month_reached(m, 1.0, possible) for m in any_space_way]),
             "all_built" => spread_of_years([maximum(r.sidewalk) for r in runs]),
         ),
         "home_years_without_sidewalk" => spread(waiting),
+        "home_years_connected" => connected_years(sidewalk_way),
+        "home_years_connected_by_any_space" => connected_years(any_space_way),
         "citywide_feet_per_year" => spread([r.citywide_feet / s.years for r in runs]),
         "blocks" => [
             Dict(

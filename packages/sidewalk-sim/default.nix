@@ -21,7 +21,7 @@ in
     version = "0.1.0";
     src = lib.fileset.toSource {
       root = ./.;
-      fileset = lib.fileset.unions [./data ./main.jl ./src ./test];
+      fileset = lib.fileset.unions [./ASSUMPTIONS.md ./data ./main.jl ./src ./test];
     };
     nativeBuildInputs = [makeWrapper];
 

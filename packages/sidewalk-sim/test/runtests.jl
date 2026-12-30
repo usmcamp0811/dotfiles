@@ -41,6 +41,12 @@ end
     @test mean(NEIGHBORHOOD_CHANCE) ≈ 1.5 / 27
 end
 
+@testset "ASSUMPTIONS.md shows what the model uses" begin
+    # After a change: sidewalk-sim --assumptions > ASSUMPTIONS.md
+    @test read(joinpath(@__DIR__, "..", "ASSUMPTIONS.md"), String) == assumptions_page()
+    @test all(k.kind in first.(SidewalkSim.KINDS) && k.basis != "" for k in KNOBS)
+end
+
 @testset "projects contain each gap once" begin
     for sides in (1, 2)
         s = settings(Dict("sides" => sides))
@@ -54,12 +60,12 @@ end
 
 @testset "money and time in one run" begin
     s = settings(Dict("budget" => 2e6, "neighborhood_share" => 100, "price_per_foot" => 100, "budget_growth" => 5, "inflation" => 5))
-    run, total = one_run(s, 1, near_shops())
-    @test sum(last, run.spent) ≈ total  # all is built, at the calculated price
+    (; run, total) = one_run(s, 1, near_shops())
+    @test sum(p.dollars for p in run.paid) ≈ total  # all is built, at the calculated price
     for year in 0:20  # never more than the budget until then
-        @test sum((cost for (month, cost) in run.spent if month <= 12year); init = 0.0) <= 2e6 * (year + 1) + 1
+        @test sum((p.dollars for p in run.paid if p.month <= 12year); init = 0.0) <= 2e6 * (year + 1) + 1
     end
-    first_award = minimum(first, run.spent)
+    first_award = minimum(p.month for p in run.paid)
     @test minimum(m for m in run.sidewalk if m > 0) >= first_award + 4  # not before the shortest design time
 end
 
@@ -85,7 +91,7 @@ end
     @test ask(budget = 5e6, crews = 1)["citywide_feet_per_year"]["middle"] < 0.6ask(budget = 5e6)["citywide_feet_per_year"]["middle"]
     @test ask(sides = 2)["cost_of_all"]["middle"] > 1.5usual["cost_of_all"]["middle"]
     @test all(diff(middle(usual["homes_connected"])) .>= 0)
-    painted = ask(quick_build_fund = 1e5)
+    painted = ask(neighborhood_fund = 1e5, plan = "paint")
     @test middle(painted["homes_with_any_space"])[11] > middle(usual["homes_with_any_space"])[11]
     @test painted["homes_with_sidewalk"] == usual["homes_with_sidewalk"]  # paint does not take money from concrete here
     @test middle(usual["homes_with_any_space"]) == middle(usual["homes_with_sidewalk"])
@@ -93,6 +99,29 @@ end
     dement = [i for (i, b) in enumerate(BLOCKS) if b.street == "Dement Street Northeast"]
     finished(a) = mean(a["blocks"][i]["sidewalk"]["share_finished"] for i in dement)
     @test finished(first) > finished(usual)
+end
+
+@testset "painted walkways and mixed plans" begin
+    paint(; more...) = ask(; neighborhood_fund = 1e6, quick_build_price = 50, more...)
+    last_paid(a, what) = a["paid"][what][end]["middle"]
+    only_paint = paint(plan = "paint", quick_build_upkeep = 0)
+    @test only_paint["cost_of_all_walkways"]["middle"] ≈ only_paint["today"]["feet_missing"] * 50 rtol = 0.01
+    @test last_paid(only_paint, "paint") <= only_paint["cost_of_all_walkways"]["middle"] + 1
+    @test last_paid(only_paint, "paint_upkeep") == last_paid(only_paint, "extra_sidewalks") == 0
+    # Two million dollars of paint, one million a year: the last money comes in October 2027, and construction ends 6 to 15 months later.
+    @test 2027.75 + 0.5 <= only_paint["finished"]["all_connected_by_any_space"]["middle"] <= 2027.75 + 1.3
+    @test paint(plan = "paint", quick_build_fits = 0)["homes_connected_by_any_space"] == ask()["homes_connected"]
+
+    only_concrete, first, half = (paint(plan = plan) for plan in ("sidewalks", "paint_first", "split"))
+    finished(a, what) = a["finished"][what]["middle"]
+    @test last_paid(only_concrete, "paint") == 0
+    # Paint first connects the homes earlier. Its price and upkeep make the sidewalks later. Half and half is between the two.
+    @test finished(first, "all_connected_by_any_space") < finished(half, "all_connected_by_any_space") < finished(only_concrete, "all_connected_by_any_space")
+    @test finished(only_concrete, "all_connected") < finished(first, "all_connected")
+    # No plan spends more than the extra money.
+    for a in (only_paint, only_concrete, first, half), year in 1:20
+        @test sum(a["paid"][what][year]["low"] for what in ("extra_sidewalks", "paint", "paint_upkeep")) <= 1e6 * year + 1
+    end
 end
 
 @testset "answers" begin

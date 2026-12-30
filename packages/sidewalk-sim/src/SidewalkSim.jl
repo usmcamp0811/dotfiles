@@ -10,11 +10,14 @@ module SidewalkSim
 
 using ConcurrentSim, Distributions, Graphs, JSON, Random, ResumableFunctions, StableRNGs, Statistics
 
-export KNOBS, simulate
+export KNOBS, assumptions_page, simulate
 
-include("network.jl")
+const DATA = joinpath(@__DIR__, "..", "data")
+
 include("evidence.jl")
 include("knobs.jl")
+include("assumptions.jl")
+include("network.jl")
 include("program.jl")
 include("results.jl")
 

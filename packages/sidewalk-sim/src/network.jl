@@ -11,12 +11,6 @@ struct Block
     near::Vector{String}
 end
 
-const DATA = joinpath(@__DIR__, "..", "data")
-# A sidewalk counts when no more than a tenth is missing: 38 feet of a usual block.
-const COMPLETE = 0.9
-# The city's plan of 2020 gives points for shops within a quarter of a mile.
-const QUARTER_MILE = 1320.0
-
 function load_blocks()
     map(JSON.parsefile(joinpath(DATA, "network.json"))["blocks"]) do b
         Block(b["street"], b["from"], b["to"], b["length_ft"], (b["left"], b["right"]),

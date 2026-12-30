@@ -26,6 +26,22 @@
     {"year": 2019, "name": "Bob Wallace, Fairacres to 12th", "cost": 22969, "feet": 528}
   ],
   "projects_source": "City of Huntsville, Alternative Modes Review 2019 (page 16) and 2020 (page 13). The 4th Ave streetscape of 2019 is left out: it has lights and landscaping. The cost per foot is calculated here; some values printed by the city do not agree with its own costs and lengths.",
+  "painted_walkways": {
+    "about": "Walkways of paint with curbs or posts on the existing street. Nobody has built one in Huntsville, so these are other cities. Costs are of that year; months are from planning to the end of construction.",
+    "projects": [
+      {"year": 2018, "place": "3rd Ave NE, Seattle", "what": "paint and precast curbs", "cost": 40000, "feet": 750, "months": 12, "source": "https://clerk.seattle.gov/~CFS/CF_322695.pdf, page 14"},
+      {"year": 2019, "place": "SW Orchard St, Seattle", "what": "paint and precast curbs", "cost": 40000, "feet": 660, "months": 12, "source": "https://clerk.seattle.gov/~CFS/CF_322695.pdf, page 14"},
+      {"year": 2018, "place": "NE 110th St, Seattle", "what": "paint and wheel stops", "cost": 26000, "feet": 330, "months": null, "source": "https://usa.streetsblog.org/2018/02/01/a-quick-and-dirty-fix-for-sidewalkless-streets. The length is one usual block: an estimate."},
+      {"year": 2006, "place": "Evanston Ave N, Seattle", "what": "precast curbs", "cost": 30000, "feet": 375, "months": 6, "source": "https://clerk.seattle.gov/~CFS/CF_322695.pdf, page 14"},
+      {"year": 2025, "place": "Ocean View Drive, Yachats, Oregon", "what": "paint and posts each 20 feet", "cost": 16353, "feet": 1200, "months": null, "source": "https://www.yachatsoregon.org/AgendaCenter/ViewFile/Item/2511?fileID=9087. An estimate of the city, not a bid. The length is 60 posts at 20 feet."}
+    ],
+    "upkeep": {
+      "virginia": "1,910 to 4,585 dollars a mile each year for flexible posts. Virginia Transportation Research Council, 2026.",
+      "halifax": "About 950 Canadian dollars a year, material only, for posts and curbs on 300 meters of Winter Street. A plan of 2018, https://www.halifax.ca/sites/default/files/documents/city-hall/standing-committees/tsc190328item82.pdf"
+    },
+    "seattle_range": "15,000 to 30,000 dollars for a block of 330 feet, Seattle pedestrian plan report 2023-2024. Where the street is too narrow for paint, Seattle builds an asphalt walkway for 100,000 to 200,000 dollars a block.",
+    "too_expensive_for_huntsville": "Seattle pays 400,000 to 800,000 dollars for a block of concrete sidewalk, about ten times the price in Huntsville. Its painted walkways can be more expensive than they would be here too."
+  },
   "contract_2023": {
     "source": "Contract 71-23-SW01, https://www.huntsvilleal.gov/enhancing-pedestrian-safety-huntsville-approves-contract-for-new-sidewalks/ and the city's bid tabulation",
     "bids": [1346748, 1642733, 2071650],
