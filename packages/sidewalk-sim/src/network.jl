@@ -11,6 +11,7 @@ struct Block
     near::Vector{String}
 end
 
+include_dependency(joinpath(DATA, "network.json"))  # compile again when the file changes
 const NETWORK = JSON.parsefile(joinpath(DATA, "network.json"))
 
 function load_blocks()

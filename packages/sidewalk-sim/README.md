@@ -104,7 +104,7 @@ sidewalks are those of the posters on dementstreet.com:
 
 - the "Existing Sidewalks" of the City of Huntsville, from the [map of its Five Points area plan](http://bigpicturehuntsville.com/wp-content/uploads/2019/08/NE_FivePoints_AreaSWGW_Trails-James-C.pdf), made in July 2018,
 - sidewalks of OpenStreetMap,
-- corrections by a neighbor on 23 blocks (December 2026). They include Stevens Avenue, which the city built with the 2023 contract.
+- corrections by a neighbor on 29 blocks (December 2026). They include Stevens Avenue, which the city built with the 2023 contract.
 
 `tools/make_network.py` needs Python and a directory with these files. They are not in this repository:
 

@@ -1,5 +1,6 @@
 # What the records of the city say, from data/evidence.json. Money is in dollars of 2026 unless a name says otherwise.
 
+include_dependency(joinpath(DATA, "evidence.json"))  # compile again when the file changes
 const EVIDENCE = JSON.parsefile(joinpath(DATA, "evidence.json"))
 
 "Prices of this year in dollars of 2026."
