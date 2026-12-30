@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import logging
+import threading
 from pathlib import Path
 
 import waitress
 
+from .simulation import WAITING, Simulation
 from .sources import Database, Sample
 from .web import create_app
 
@@ -29,6 +31,9 @@ def main() -> None:
         "--photos", type=Path, metavar="DIR", help="directory of published pictures: car photos named <event_id>.jpg, and findings"
     )
     parser.add_argument("--wallpaper-app", type=Path, metavar="APK", help="signed Android app that /wallpaper offers")
+    parser.add_argument(
+        "--simulation", metavar="COMMAND", help="command of packages/sidewalk-sim, for /sidewalk-sim. Without it, that page says that it has no answer."
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -38,5 +43,11 @@ def main() -> None:
     else:
         source = Database(args.database)
 
+    simulation = Simulation(args.simulation) if args.simulation else None
+    if simulation:
+        threading.Thread(target=simulation.warm_up, daemon=True).start()
+
     log.info("open http://%s:%s", args.host, args.port)
-    waitress.serve(create_app(source, args.photos, args.wallpaper_app), host=args.host, port=args.port)
+    app = create_app(source, args.photos, args.wallpaper_app, simulation)
+    # Questions that wait for the simulation must leave threads for the other pages.
+    waitress.serve(app, host=args.host, port=args.port, threads=WAITING + 8)

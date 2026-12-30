@@ -190,7 +190,7 @@ def test_an_old_copy_of_the_page_is_replaced():
 
 def test_every_page_has_the_street_sign_as_its_icon():
     client = create_app(Sample()).test_client()
-    for page in ("/", "/weather", "/wallpaper", "/findings", "/infographics", "/infographics/walmart-walk"):
+    for page in ("/", "/weather", "/wallpaper", "/sidewalk-sim", "/findings", "/infographics", "/infographics/walmart-walk"):
         icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"', client.get(page).text)
         assert icons == ["/img/street-sign.svg", "/img/touch-icon.png"], page
     assert client.get("/img/street-sign.svg").mimetype == "image/svg+xml" and client.get("/img/touch-icon.png").status_code == 200

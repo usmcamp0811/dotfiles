@@ -26,6 +26,7 @@ echo '{}' | nix run "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#s
 ```sh
 echo '{"budget": 5000000, "first_street": "Dement Street Northeast"}' | sidewalk-sim
 sidewalk-sim --knobs   # all settings: label, unit, range, usual value, and where that value comes from
+sidewalk-sim --map     # the streets, homes and shops: data/network.json
 ```
 
 A wrong setting gives `{"error": "..."}`. The first run compiles the model into `~/.julia`; later runs start faster.
@@ -83,7 +84,9 @@ choice, and its basis. `data/evidence.json` has the real projects, with links.
 
 ## The page
 
-[design/BRIEF.md](design/BRIEF.md) describes the page for the website: what it shows, its requests, and each field of an answer. The
+The page is https://dementstreet.com/sidewalk-sim. Its source and its server are in
+[`packages/websites/dement-street-traffic`](../websites/dement-street-traffic/README.md#the-simulation-page).
+[design/BRIEF.md](design/BRIEF.md) describes it: what it shows, its requests, and each field of an answer. The
 other files there are samples for the design. `answer-today.json` is the answer to `{}`. The brief has
 the questions of the others. After a change of the model, write them again, for example:
 

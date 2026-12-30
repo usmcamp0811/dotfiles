@@ -1,7 +1,7 @@
 # Dement Street traffic
 
 The source of [dementstreet.com](https://dementstreet.com) and [weather.dementstreet.com](https://weather.dementstreet.com):
-three pages, and the small web server behind them. The first page shows
+a few pages, and the small web server behind them. The first page shows
 how many people, bicycles, dogs and cars use Dement Street in Huntsville, Alabama, and how fast the cars go.
 
 ## How the numbers are made
@@ -156,6 +156,34 @@ nix run nixpkgs#chromium -- --headless --allow-file-access-from-files --hide-scr
 nix run nixpkgs#imagemagick -- /tmp/share.png -crop 1200x1200+0+0 +repage src/dement_street_traffic/site/img/wallpaper-share.png
 ```
 
+## The simulation page
+
+`site/sidewalk-sim.html` is served at `/sidewalk-sim`. A visitor changes the money and the plan, and
+[`sidewalk-sim`](../../sidewalk-sim/README.md) calculates how many homes can walk to a shop in each year. Its
+[brief](../../sidewalk-sim/design/BRIEF.md) describes the requests and the answers.
+
+`simulation.py` runs the command that `--simulation` names, as one process that stays open:
+
+- It calculates one question at a time and remembers the last 200 answers. When the server starts, it calculates what the page asks first.
+- A question that takes more than 40 seconds is stopped, and the visitor sees a message. Only extreme settings do this.
+- More than 12 questions at the same time are refused, so that the other pages stay fast.
+- `runs`, `seed` and `years` cannot be changed on the website: they only make the calculation longer or the answers different.
+
+To try it, in the root of a checkout:
+
+```bash
+nix run .#dement-street-traffic -- --simulation "$(nix build --no-link --print-out-paths .#sidewalk-sim)/bin/sidewalk-sim"
+```
+
+When you import a new design, remove its sample answers (`data-samples` and `SAMPLES`), and keep the `<meta>` tags, the icons, and the
+sentence in `compare()` that tells which order the plans follow. If `START` changes, change `FIRST_QUESTIONS` in `simulation.py` too.
+The tests fail if they differ.
+
+The page has its own copy of the map's background and of the addresses (`BACK` and `LOOK`), from the design. The blocks, homes and shops
+come from the simulation. After a change of `data/network.json` there, check that they still fit.
+
+`site/img/sidewalk-sim-preview.png` (1200 x 630) is the picture in link previews: a screenshot of the title and the map.
+
 ## The picture to share the street
 
 `site/img/street-share.png` is a picture of the main page for Nextdoor, Reddit and flyers. It has numbers in it, so it gets old.
@@ -221,6 +249,7 @@ All in `src/dement_street_traffic/`:
 | `site/driving-and-activity-by-state.csv` | The numbers behind the section `#health-data` of the traffic page and the chart of the poster `cost-of-driving`, from America's Health Rankings. A test compares the correlation in the text with this file |
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
+| `site/sidewalk-sim.html`, `simulation.py` | The simulation page, and the process that calculates its answers |
 | `infographics.py`, `templates/infographics.html` | The posters, their page and their link previews |
 | `already_walking_here.py` | Draws the poster of the last seven full days |
 | `average_day.py` | Writes the average day for the Android wallpaper into `site/weather.html` |

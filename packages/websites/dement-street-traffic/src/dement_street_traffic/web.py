@@ -1,4 +1,4 @@
-"""The web server's routes: the traffic, weather, wallpaper and infographics pages and their pictures, two API endpoints, and the car photos and findings that a person published."""
+"""The web server's routes: the traffic, weather, wallpaper, simulation and infographics pages and their pictures, two API endpoints, and the car photos and findings that a person published."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from flask import Flask, Response, abort, jsonify, render_template, request, sen
 from .findings import SITE, address, parse_file_name
 from .infographics import DAILY, INFOGRAPHICS, daily_picture, daily_webp, link_preview
 from .poster import read_words
+from .simulation import Simulation, Unavailable
 from .wallpaper import street_page
 
 HISTORY_CACHE_SECONDS = 5 * 60
@@ -43,8 +44,8 @@ class Cached:
             return self._value
 
 
-def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = None) -> Flask:
-    """source has history() and today(), see sources.py. photos holds the published pictures: <event_id>.jpg, the findings, see findings.py, and the daily poster, see infographics.py. wallpaper_app is the signed app."""
+def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = None, simulation: Simulation | None = None) -> Flask:
+    """source has history() and today(), see sources.py. photos holds the published pictures: <event_id>.jpg, the findings, see findings.py, and the daily poster, see infographics.py. wallpaper_app is the signed app. simulation answers /sidewalk-sim, see simulation.py."""
     app = Flask(__name__, static_folder=None)
     history = Cached(source.history, HISTORY_CACHE_SECONDS)
     today = Cached(source.today, TODAY_CACHE_SECONDS)
@@ -137,6 +138,31 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
         if width and (picture := daily_picture(photos)):
             return fresh(daily_webp(picture, width), "image/webp")
         return send_from_directory(resources.files(__package__) / "site" / "img", name)
+
+    @app.get("/sidewalk-sim", strict_slashes=False)
+    def sidewalk_sim() -> Response:
+        return html("sidewalk-sim.html")
+
+    def simulated(ask: Callable[[Simulation], bytes]) -> Response:
+        """The page shows the text of "error"."""
+        try:
+            if simulation is None:
+                raise Unavailable("The simulation does not run on this server.")
+            return Response(ask(simulation), mimetype="application/json")
+        except ValueError as problem:
+            return jsonify(error=str(problem)), 400
+        except Unavailable as problem:
+            return jsonify(error=str(problem)), 503
+
+    @app.post("/sidewalk-sim")
+    def sidewalk_sim_answer() -> Response:
+        if (request.content_length or 0) > 2000:
+            abort(413)
+        return simulated(lambda simulation: simulation.answer(request.get_json()))
+
+    @app.get("/sidewalk-sim/<any(knobs, map):name>")
+    def sidewalk_sim_file(name: str) -> Response:
+        return simulated(lambda simulation: simulation.file(name))
 
     # The numbers behind the section #health-data of the page.
     @app.get("/driving-and-activity-by-state.csv")
