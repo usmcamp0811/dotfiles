@@ -49,7 +49,7 @@ def test_every_picture_on_the_page_is_packaged():
     assert all(client.get(f"/{name}").status_code == 200 for name in pictures)
 
 
-def test_the_page_states_the_correlation_of_its_state_data():
+def test_the_state_data_has_the_correlation_on_the_poster():
     client = create_app(Sample()).test_client()
     answer = client.get("/driving-and-activity-by-state.csv")
     assert answer.mimetype == "text/csv"
@@ -58,9 +58,7 @@ def test_the_page_states_the_correlation_of_its_state_data():
     def r(rows):
         return correlation(*([float(row[name]) for row in rows] for name in ("drive_alone_pct_2025", "no_physical_activity_pct_2025")))
 
-    page = client.get("/").text
-    assert f"{len(rows)} states" in page and f"r = {r(rows):.2f} " in page
-    assert f"r = {r([row for row in rows if row['abbr'] != 'NY']):.2f} for {len(rows) - 1} states" in page
+    assert len(rows) == 47 and f"{r(rows):.2f}" == "0.40"
 
 
 class WithoutScript(HTMLParser):

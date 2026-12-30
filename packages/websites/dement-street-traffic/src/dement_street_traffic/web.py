@@ -164,7 +164,7 @@ def create_app(source, photos: Path | None = None, wallpaper_app: Path | None = 
     def sidewalk_sim_file(name: str) -> Response:
         return simulated(lambda simulation: simulation.file(name))
 
-    # The numbers behind the section #health-data of the page.
+    # The numbers behind the chart of the poster cost-of-driving.
     @app.get("/driving-and-activity-by-state.csv")
     def health_data() -> Response:
         return send_from_directory(resources.files(__package__) / "site", "driving-and-activity-by-state.csv", mimetype="text/csv", as_attachment=True)

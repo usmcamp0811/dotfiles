@@ -246,7 +246,7 @@ All in `src/dement_street_traffic/`:
 | File | Content |
 | --- | --- |
 | `site/index.html` | The traffic page: HTML, CSS, JavaScript and drawings |
-| `site/driving-and-activity-by-state.csv` | The numbers behind the section `#health-data` of the traffic page and the chart of the poster `cost-of-driving`, from America's Health Rankings. A test compares the correlation in the text with this file |
+| `site/driving-and-activity-by-state.csv` | The numbers behind the chart of the poster `cost-of-driving`, from America's Health Rankings. A test compares the correlation on the poster with this file |
 | `site/weather.html` | The weather page, in the same form. It has its own copy of the moving street drawing |
 | `site/wallpaper.html`, `wallpaper.py` | The wallpaper page, and the street without the forecast |
 | `site/sidewalk-sim.html`, `simulation.py` | The simulation page, and the process that calculates its answers |
