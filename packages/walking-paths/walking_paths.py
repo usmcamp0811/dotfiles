@@ -138,10 +138,10 @@ WALKWAYS = f'''<renderer-v2 type="RuleRenderer"><rules key="all">
 <symbol type="fill" name="0"><layer class="SimpleFill"><Option type="Map"><Option name="color" type="QString" value="0,170,140,170"/>
 <Option name="outline_color" type="QString" value="0,120,100,255"/><Option name="outline_width" type="QString" value="0.4"/></Option>
 </layer></symbol><symbol type="fill" name="1">{line("255,255,255,150", 0.25, DASHED)}</symbol></symbols></renderer-v2>
-<labeling type="simple"><settings calloutType="simple"><text-style isExpression="1" fontSize="9" fontWeight="75"
+<labeling type="simple"><settings calloutType="simple"><text-style isExpression="1" fontFamily="Open Sans" fontSizeUnit="Point" fontSize="10" fontWeight="75" textOpacity="1"
 fieldName="if(&quot;show&quot;, format_number(&quot;left_for_cars_ft&quot;, 0) || ' ft left for cars', NULL)" textColor="0,60,50,255">
-<text-buffer bufferDraw="1" bufferSize="1" bufferColor="255,255,255,255"/></text-style><placement placement="4"/>
-<rendering scaleVisibility="1" scaleMin="1" scaleMax="2500"/></settings></labeling>'''
+<text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferNoFill="1" bufferOpacity="1" bufferColor="255,255,255,255"/></text-style><placement placement="1" quadOffset="4" priority="5"/>
+<rendering obstacle="0" scaleVisibility="1" scaleMin="1" scaleMax="2500"/></settings></labeling>'''
 STYLES = {  # QGIS reads the colors from the file
     "centerlines": QGIS.format(labels=0, content=SINGLE.format(line("255,225,0,255", 0.4, DASHED))),
     "road_edges": QGIS.format(labels=0, content=SINGLE.format(line("230,30,30,255", 0.4))),
