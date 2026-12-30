@@ -15,7 +15,7 @@ from shapely.geometry import LineString, Point
 from .imagery import Chip
 from .plan import HALF_TRANSECT_M
 
-ESTIMATOR_VERSION = "profile-edge-1"
+ESTIMATOR_VERSION = "profile-edge-1+line-edge-1"
 
 ALONG_M = 1.5  # each profile is the median of the image from 1.5 m before to 1.5 m after the station
 MAX_SHIFT_M = 3.0  # how far the real road may be from the mapped centerline
@@ -32,6 +32,23 @@ CONSISTENT_M = 1.0  # an edge this far from the edges of its neighbors is doubtf
 PARALLEL_ROAD_M = 12.0  # with a second mapped road this close, it is not clear which pavement is whose
 MIN_AGREEING = 3  # a segment with fewer good transects than this gives no width that anything confirms
 MIN_OPEN_SHARE = 0.15  # of the road's middle that must be free of plants and shadow, to know the pavement
+
+# Sharp images: see "From sharp imagery" below.
+FINE_PIXEL_M = 0.3  # pixels up to this size show the edge of a road as a line
+STRIP_M = 0.6  # the strips on both sides of a possible edge that are compared
+SOIL_STEP = 16.0  # grass and soil are greener or yellower than pavement by this much, in 0..255 units
+CONCRETE_STEP, MAX_CONCRETE_STEP = 1.2, 1.5  # a curb or sidewalk is brighter than asphalt by a factor in this range
+LIGHT_STRIP = 1.15  # a strip along the edge that is brighter than the road by this factor may be a sidewalk or a parking strip
+SHADOW_STEP = 1.35  # a border of light and shadow changes the brightness by at least this factor, and the color a little
+SHADOW_COLOR = 45.0  # more change of color than this is not only a shadow
+PAINT_M = 0.8  # wider than a double yellow line
+MIN_HALF_M = 0.8  # an edge closer to the mapped centerline than this is paint or a joint
+LINE_M = 0.3  # an edge this close to the line belongs to it
+RAGGED_M = 0.5  # once the line is known: how far the broken edge of old asphalt may be from it
+MIN_ON_LINE = 4  # transects that make a line (all of them, if the segment has fewer), and their share of the segment
+MIN_LINE_SHARE = 0.4
+MAX_SLOPE = 0.06  # between the edge and the mapped centerline
+GUTTER_M = 0.9  # a concrete strip up to this width before the grass is a curb and gutter: it belongs to the road
 
 # Reasons. A transect can have several, joined with ";".
 NO_IMAGERY = "NO_IMAGERY"
@@ -305,6 +322,8 @@ def measure_image(chip: Chip | None, to_raster, transects, gsd_m, area: OpenPave
     """Measure the transects of one segment. They share one description of what the pavement looks like."""
     if chip is None:
         return [Result("NOT_MEASURED", [NO_IMAGERY]) for _ in transects]
+    if gsd_m <= FINE_PIXEL_M:
+        return _measure_sharp(chip, to_raster, transects, gsd_m, area)
     step = min(0.15, gsd_m / 2)
     count = round(HALF_TRANSECT_M / step)
     offsets = np.arange(-count, count + 1) * step
@@ -369,3 +388,132 @@ def _doubt(results, indexes, reason) -> None:
     for index in indexes:
         results[index].reasons.append(reason)
         results[index].status = "LOW_CONFIDENCE"
+
+
+# --- From sharp imagery --------------------------------------------------------------------------------------------
+#
+# Sharp images also show cracks, patches, and the shadows of bare branches. One profile cannot tell them from an edge,
+# but the edge of a road is a line along the segment. First collect all possible edges of all transects, then find the
+# line of each side. A transect has an edge only where its own pixels show one on that line.
+
+
+def _soil(values) -> np.ndarray:
+    """How green or yellow the ground is. Grass, dry grass and soil are high; asphalt and concrete are low."""
+    red, green, blue = values[..., 0], values[..., 1], values[..., 2]
+    return values[..., -1] + VEGETATION_SCALE * (red - blue) / np.maximum(red + green + blue, 1)
+
+
+def _possible_edges(values, offsets, step, side) -> tuple[np.ndarray, np.ndarray]:
+    """Offsets where the ground changes from pavement to something else, walking outward: to soil, and to concrete."""
+    order = slice(None) if side > 0 else slice(None, None, -1)
+    soil, bright, places = _soil(values)[order], values[order][:, :3].mean(axis=1), offsets[order]
+    size, gap = max(1, round(STRIP_M / step)), max(1, round(0.1 / step))
+    mean = lambda line: np.convolve(line, np.ones(size) / size, "valid")
+    # Index i compares the strip that starts at i with the one behind it.
+    inner = slice(0, len(places) - 2 * size - gap + 1)
+    outer = slice(size + gap, None)
+    middle = places[inner] + side * step * (size + (gap - 1) / 2)
+    change = mean(soil)[outer] - mean(soil)[inner]
+    ratio = mean(bright)[outer] / np.maximum(mean(bright)[inner], 1)
+    light = (np.maximum(ratio, 1 / np.maximum(ratio, 0.01)) > SHADOW_STEP) & (np.abs(change) < SHADOW_COLOR)
+    # Painted lines are yellow or bright too, but behind them the pavement goes on.
+    far = np.minimum(np.arange(len(change)) + size + gap + max(1, round(PAINT_M / step)), len(places) - size)
+    lasting = mean(soil)[far] - mean(soil)[inner] >= SOIL_STEP / 2
+    still_bright = mean(bright)[far] >= CONCRETE_STEP * mean(bright)[inner]
+    # From shadow to light, asphalt also looks yellower.
+    is_soil = (change >= SOIL_STEP) & lasting & ~(light & (ratio > 1))
+    is_concrete = (ratio >= CONCRETE_STEP) & (ratio <= MAX_CONCRETE_STEP) & (np.abs(change) < SOIL_STEP / 2) & still_bright
+
+    def peaks(line, accepted):
+        # The highest place first, then the conditions: the slope of a shadow must not pass as a smaller step.
+        reach = size // 2
+        padded = np.pad(line, reach, constant_values=-np.inf)
+        highest = np.lib.stride_tricks.sliding_window_view(padded, 2 * reach + 1).max(axis=1)
+        return middle[(line == highest) & accepted & (side * middle >= MIN_HALF_M)]
+
+    return peaks(change, is_soil), peaks(ratio, is_concrete)
+
+
+def _innermost_line(chainages, edges, side, count) -> np.ndarray | None:
+    """The offset at each transect of the line closest to the road's middle that enough transects show."""
+    along = np.concatenate([np.full(len(found), chainages[i]) for i, found in enumerate(edges)])
+    places = np.concatenate(edges)
+    needed = max(min(MIN_ON_LINE, count), MIN_LINE_SHARE * count, 1)
+    lines = []
+    for i in range(len(places)):
+        others = np.flatnonzero(along > along[i] + 6)
+        for slope in [0.0, *((places[others] - places[i]) / (along[others] - along[i]))]:
+            if abs(slope) <= MAX_SLOPE:
+                near = np.abs(places - places[i] - slope * (along - along[i])) <= LINE_M
+                support = len(np.unique(along[near]))
+                if support >= needed:
+                    slope, level = np.polyfit(along[near], places[near], 1) if support > 2 else (0.0, places[near].mean())
+                    lines.append((support, slope * chainages + level))
+    if not lines:
+        return None
+    first = min(side * np.median(line) for _, line in lines)
+    return max((item for item in lines if side * np.median(item[1]) < first + 2 * LINE_M), key=lambda item: item[0])[1]
+
+
+def _on_line(edges, line, index) -> float | None:
+    if line is None or not len(edges[index]):
+        return None
+    nearest = min(edges[index], key=lambda place: abs(place - line[index]))
+    return float(nearest) if abs(nearest - line[index]) <= RAGGED_M else None
+
+
+def _ground_between(values, offsets, left, right) -> list:
+    """Doubts about what lies between the center and the two edges."""
+    core = np.median(values[np.abs(offsets) <= CORE_M], axis=0)
+    inside = (offsets > right + 0.3) & (offsets < left - 0.3)
+    doubts = []
+    if (_soil(values[inside]) > _soil(core) + SOIL_STEP).mean() > 0.1:
+        doubts.append("SOIL_IN_INTERVAL")
+    for strip in ((offsets > left - 1.3) & (offsets < left - 0.3), (offsets > right + 0.3) & (offsets < right + 1.3)):
+        ratio = _brightness(np.median(values[strip], axis=0)) / max(_brightness(core), 1)
+        if ratio > LIGHT_STRIP:
+            doubts.append("CURB_AMBIGUOUS")
+        elif ratio < DARK_RATIO:
+            doubts.append(SHADOW)
+    return sorted(set(doubts))
+
+
+def _measure_sharp(chip, to_raster, transects, gsd_m, area) -> list[Result]:
+    step = min(0.05, gsd_m / 2)
+    count = round(HALF_TRANSECT_M / step)
+    offsets = np.arange(-count, count + 1) * step
+    values, real = sample_profiles(chip, to_raster, transects, offsets, gsd_m)
+    has_image = real[:, np.abs(offsets) <= HALF_TRANSECT_M / 2].all(axis=1)
+    chainages = np.array([t.chainage_m for t in transects])
+    cores = np.median(values[:, np.abs(offsets) <= CORE_M], axis=1)
+
+    sides = []  # for each side: the edge at each transect
+    for side in (1, -1):
+        both = [_possible_edges(v, offsets, step, side) if ok else (np.empty(0), np.empty(0)) for v, ok in zip(values, has_image)]
+        soil, concrete = [pair[0] for pair in both], [pair[1] for pair in both]
+        soil_line = _innermost_line(chainages, soil, side, has_image.sum())
+        concrete_line = _innermost_line(chainages, concrete, side, has_image.sum())
+        strip = np.inf
+        if soil_line is not None and concrete_line is not None:
+            strip = side * np.median(soil_line - concrete_line)
+        use_concrete = concrete_line is not None and (soil_line is None or strip > GUTTER_M)
+        edges, line = (concrete, concrete_line) if use_concrete else (soil, soil_line)
+        sides.append([_on_line(edges, line, index) for index in range(len(transects))])
+
+    results, found = [], {}
+    for index, transect in enumerate(transects):
+        left, right = sides[0][index], sides[1][index]
+        if not has_image[index]:
+            results.append(Result("NOT_MEASURED", [NO_IMAGERY]))
+        elif cores[index][-1] > area.vegetation + VEGETATION_SCALE * VEGETATION_STEP:
+            results.append(Result("NOT_MEASURED", [CANOPY]))
+        elif left is None or right is None:
+            results.append(Result("NOT_MEASURED", [NO_EDGE]))
+        else:
+            doubts = _ground_between(values[index], offsets, left, right) if left - right > MIN_WIDTH_M else []
+            if any(abs(offset) < PARALLEL_ROAD_M for offset in transect.other_roads):
+                doubts.append("PARALLEL_ROAD")
+            results.append(_result(transect, left, right, doubts))
+            found[index] = (left, right)
+    _check_neighbors(results, found)
+    return results

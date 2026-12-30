@@ -50,6 +50,14 @@ Outside the contiguous USA, NAIP stops with a message. The tool never looks for 
 **Prefer better data than NAIP.** One NAIP pixel is 2 ft. Images with 10 to 15 cm pixels, taken without leaves on the trees, or
 the city's own pavement layer give much better results. The City of Huntsville lists aerial images and base maps in its
 [Data Depot](https://maps.huntsvilleal.gov/datadepot/). Check the license, the date, and what the city counts as pavement.
+[`mrsid-decode`](../packages/mrsid-decode/README.md) converts the city's `.sid` photos to GeoTIFF, with an example for this place:
+
+```sh
+nix run "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#roadwidth" -- collect \
+  --bbox -86.5860 34.7368 -86.5695 34.7478 --output ./widths-city-photo \
+  --imagery-file ./five-points.tif --imagery-license "City of Huntsville Data Depot" --imagery-date 2026
+```
+
 To compare the city's widths with image widths, make two runs.
 
 Results from OpenStreetMap are under the ODbL: show "© OpenStreetMap contributors" where you publish them.
@@ -93,6 +101,7 @@ Each planned transect is in the output with one status:
 | `CURB_AMBIGUOUS` | A narrow strip between the road and the grass: a gutter or a sidewalk |
 | `PARALLEL_ROAD` | Another mapped road runs within 12 m: it is not clear which pavement belongs to which road |
 | `OTHER_ROAD_IN_INTERVAL` | The width includes a second mapped road |
+| `SOIL_IN_INTERVAL` | Only for sharp images: grass or soil lies between the two edges |
 | `IMPLAUSIBLE_WIDTH`, `EDGE_BEYOND_TRANSECT` | Less than 2.5 m, or wider than the transect |
 
 The statistics of a segment use its `VALID` transects only. `quality` is `SUFFICIENT` when at least 70 percent of the eligible
@@ -100,6 +109,8 @@ transects, and at least 3, are valid. `min_sampled_width_m` is the smallest samp
 `longest_gap_m` and `unmeasured_stations` show where nothing is known.
 
 ## How it measures
+
+Steps 4 to 6 are for images with pixels of more than 0.3 m. [Sharp images](#sharp-images) have their own method.
 
 1. Roads are split where they share a node. Roads that cross without one are bridges.
 2. The segments get a back-and-forth order: first along the main direction of the street grid, then across it, then the rest.
@@ -113,6 +124,20 @@ transects, and at least 3, are valid. `min_sampled_width_m` is the smallest samp
 6. From the center outward, the first lasting change of color or vegetation is the edge. The exact position is where the image is
    halfway between the pavement and what lies outside, so it can lie between two pixels.
 7. Doubts about an edge become reasons. No width is ever filled in from neighbors or from typical lane widths.
+
+### Sharp images
+
+A sharp image also shows cracks, patches, paint and the shadows of bare branches. One profile cannot tell them from an edge. But
+the edge of a road is a line along the segment, so with pixels of up to 0.3 m the tool looks for that line:
+
+1. In each profile, compare the ground in strips of 0.6 m. A change to grass or soil shows in the color, also in a shadow. A
+   change to concrete shows in the brightness. The border of a shadow, and paint with pavement behind it, do not count.
+2. On each side, find the line closest to the middle of the road that at least 40 percent of the transects show.
+3. A transect gets an edge only where its **own** pixels show one within 0.5 m of that line. Else it is `NO_EDGE`, for example at
+   a driveway, a parked car or a dark shadow.
+4. Grass, a shadow, or a bright strip between the edges makes the width doubtful.
+
+A concrete curb and gutter of up to 0.9 m before the grass belongs to the road. The code is `_measure_sharp` in `measure.py`.
 
 **What counts as an edge**: the visible change from the continuous pavement to something else. A parking lane belongs to the road.
 A gutter or a paved shoulder belongs to it when it looks the same. On motorways with asphalt lanes and concrete shoulders, the
@@ -165,6 +190,7 @@ The rectangle in the example, on 30 December 2026, with NAIP images of 7 June 20
 Trees and their shadow are the main reason: the images are from June. **This run is good for a first look, not for decisions about a
 street, and it will not pass the review.** Only about 1 in 8 random review sites would have a valid prediction, and all 29 must.
 Images without leaves or the city's pavement layer are the next step, not more tuning.
+[The city's photo](#the-same-place-with-the-citys-photo) below is such a step.
 
 No independent reference exists yet, so the accuracy on real streets is unknown. On synthetic images with 0.6 m pixels the error
 is less than 0.15 m (0.5 ft). A quick look at 20 random valid places, which is not a review, showed the edges of the local
@@ -174,6 +200,29 @@ streets on the visible edge of the pavement. A look at the extremes showed error
 - Local streets of more than 38 ft (225 transects): some are really that wide. Others include a parking lot or the next road.
 
 Look at both groups in QGIS before you use them.
+
+### The same place with the city's photo
+
+The photo is from 2026 with 4 inch (0.1 m) pixels and almost no leaves. The rectangle is smaller, the one of the command under
+[Sources](#sources): 19.1 miles, 268 blocks. The run takes about 1 minute. Streets without the motorway:
+
+| | City photo | NAIP, same rectangle |
+| --- | --- | --- |
+| Valid, of about 6,340 eligible transects | 618 (10 percent) | 1,082 (17 percent) |
+| Blocks with 3 or more valid transects, of 230 | 83 | 113 |
+
+The city photo gives fewer widths because its method asks for more: both edges must be visible in the transect itself, on the
+line of the segment. Driveways, parked cars, dark shadows, and gravel beside the road prevent that at most places.
+
+The valid widths were compared by eye with the photo at 40 random segments, without the numbers. 36 looked right: 35 of 37 on
+streets, 1 of 3 on the motorway. This is not the review: the author of the method looked, and nobody measured on the ground.
+Known errors that have the status `VALID`:
+
+- Motorway: an edge can be a lane line or lie past the barrier. Do not use these widths.
+- Streets of more than 38 ft (65 transects): some are that wide, others include a parking lot or a sidewalk.
+
+For a street, use the median of many transects and look at `cross_sections` on the photo in QGIS. The review will not pass with
+this run either, because most random sites have no valid prediction.
 
 ## Limits
 

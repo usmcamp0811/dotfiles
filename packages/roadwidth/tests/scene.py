@@ -35,7 +35,7 @@ def write_roads(path, lines, **fields):
     return path
 
 
-def write_image(path, shapes, size=200, gsd=0.6, noise=3.0, bands=4):
+def write_image(path, shapes, size=200, gsd=0.6, noise=3.0, bands=4, nodata=None):
     """`shapes` are (polygon in scene meters, color), painted in order on grass."""
     fine = gsd / OVERSAMPLE
     pixels = round(size / gsd) * OVERSAMPLE
@@ -48,7 +48,7 @@ def write_image(path, shapes, size=200, gsd=0.6, noise=3.0, bands=4):
     small += np.random.default_rng(1).normal(0, noise, small.shape)
     data = np.clip(small, 0, 255).astype(np.uint8).transpose(2, 0, 1)[:bands]
     top_left = from_origin(ORIGIN[0], ORIGIN[1] + small.shape[0] * gsd, gsd, gsd)
-    profile = {"driver": "GTiff", "width": data.shape[2], "height": data.shape[1], "count": bands, "dtype": "uint8"}
+    profile = {"driver": "GTiff", "width": data.shape[2], "height": data.shape[1], "count": bands, "dtype": "uint8", "nodata": nodata}
     with rasterio.open(path, "w", crs=CRS, transform=top_left, photometric="RGB", **profile) as raster:
         raster.write(data)
     return path

@@ -101,6 +101,32 @@ def test_two_mapped_roads_side_by_side_are_doubtful(tmp_path):
         assert all(r.status == "LOW_CONFIDENCE" and "PARALLEL_ROAD" in r.reasons for r in results)
 
 
+def test_sharp_images_show_shadows_paint_and_sidewalks(tmp_path):
+    """The border of a shadow and a yellow line are straight too, and so is a lane line. A sidewalk or a parking strip is not the road."""
+    shadow, yellow, concrete = (62, 66, 74, 60), (200, 170, 70, 120), (165, 166, 160, 150)
+    shade = ([(0, 100.5), (200, 100.5), (200, 102.5), (0, 102.5)], shadow)
+    paint = ([(0, 98.6), (200, 98.6), (200, 99.0), (0, 99.0)], yellow)
+    lane = ([(0, 102.8), (200, 102.8), (200, 103.0), (0, 103.0)], (215, 215, 212, 200))
+    results = [r for _, r in measure_scene(tmp_path, extra=[shade, paint, lane], gsd=0.1)]
+    assert results and all(abs(r.width_m - 8) < 0.1 for r in results if r.status == "VALID")
+    assert {r.status for r in results} == {"VALID"}
+
+    strip = ([(0, 104), (200, 104), (200, 106.5), (0, 106.5)], concrete)
+    results = [r for _, r in measure_scene(tmp_path, extra=[strip], gsd=0.1)]
+    assert all(abs(r.width_m - 8) < 0.1 for r in results if r.status == "VALID")
+
+
+def test_white_paint_is_not_a_gap_in_the_image(tmp_path):
+    """City photos often use white for "no data"."""
+    white = (255, 255, 255, 255)
+    paint = ([(0, 99.9), (200, 99.9), (200, 100.1), (0, 100.1)], white)
+    gap = ([(80, 80), (110, 80), (110, 120), (80, 120)], white)
+    results = measure_scene(tmp_path, extra=[paint, gap], gsd=0.1, noise=0, nodata=255)
+    assert {(r.status, *r.reasons) for position, r in results if 83 < position < 107} == {("NOT_MEASURED", "NO_IMAGERY")}
+    outside = [r for position, r in results if not 76 < position < 114]
+    assert all(r.status == "VALID" and abs(r.width_m - 8) < 0.1 for r in outside)
+
+
 def test_no_image(tmp_path):
     transects = [plan.Transect("t", 0, scene.at(100, 100), (0, 1), None, [])]
     (result,) = measure.measure_image(None, None, transects, 1, None)

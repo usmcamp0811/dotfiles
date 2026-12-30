@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import cv2
 import numpy as np
 import rasterio
 from pyproj import CRS, Transformer
@@ -26,6 +27,7 @@ NAIP_LICENSE = "Public domain. Credit: USDA Farm Production and Conservation Bus
 TILE_PIXELS = 1000
 # Measured on compressed tiles of the service: close to 3.5 bytes for the four bands of one pixel.
 BYTES_PER_PIXEL = 3.5
+GAP_SIZE_M = 3.0  # wider than white paint or a white car
 
 
 @dataclass
@@ -287,20 +289,28 @@ class ImageReader:
             transform = raster.window_transform(window)
         else:
             data, transform = merge([self._file(i) for i in used], bounds=raster.window_bounds(window), res=raster.res, masked=True)
-        return _chip(raster, data, transform, self.assets[first].crs, used)
+        return _chip(raster, data, transform, self.assets[first], used)
 
 
-def _chip(raster, data, transform, crs, used) -> Chip:
+def _gaps(masked, gsd_m) -> np.ndarray:
+    """Where the image has no data. City photos often use white for that, but paint and cars are white too: only a place
+    without data in all bands that is at least GAP_SIZE_M wide is a gap."""
+    size = max(1, round(GAP_SIZE_M / gsd_m))
+    empty = masked.all(axis=0).astype(np.uint8)
+    return cv2.morphologyEx(empty, cv2.MORPH_OPEN, np.ones((size, size), np.uint8)).astype(bool)
+
+
+def _chip(raster, data, transform, asset, used) -> Chip:
     alpha = [i for i, kind in enumerate(raster.colorinterp) if kind == ColorInterp.alpha]
-    valid = ~np.ma.getmaskarray(data).any(axis=0)
+    valid = ~_gaps(np.ma.getmaskarray(data), asset.gsd_m)
     if alpha:
         valid &= np.asarray(data[alpha[0]]) > 0
     colors = [i for i in range(raster.count) if i not in alpha][:4]
-    bands = np.ma.filled(data[colors], 0).astype(np.float32)
+    bands = np.ma.getdata(data)[colors].astype(np.float32)
     if len(bands) < 3:
         bands = np.repeat(bands[:1], 3, axis=0)
     if raster.dtypes[0] != "uint8" and valid.any():
         # One scale for all bands keeps their ratios.
         low, high = np.percentile(bands[:, valid], (1, 99))
         bands = np.clip((bands - low) / max(high - low, 1e-6), 0, 1) * 255
-    return Chip(bands, valid, transform, crs, used)
+    return Chip(bands, valid, transform, asset.crs, used)
