@@ -38,7 +38,7 @@ class Phase:
         self.done = done
         self.recent = deque([(time.monotonic(), done)])
         if self.display.bars:
-            self.display.bars.reset(self.task, total=self.total, completed=done, amount=self._amount())
+            self.display.bars.reset(self.task, total=self.total, completed=done, amount=self._amount(), detail="")
 
     def advance(self, count=1, detail="") -> None:
         self.done += count
