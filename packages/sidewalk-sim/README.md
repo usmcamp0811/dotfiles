@@ -82,8 +82,8 @@ choice, and its basis. `data/evidence.json` has the real projects, with links.
 ## The page
 
 [design/BRIEF.md](design/BRIEF.md) describes the page for the website: what it shows, its requests, and each field of an answer. The
-other files there are samples for the design. `answer-today.json` is the answer to `{}`. The others are named after their `plan` and
-have a `neighborhood_fund` of 300,000. After a change of the model, write them again, for example:
+other files there are samples for the design. `answer-today.json` is the answer to `{}`. The brief has
+the questions of the others. After a change of the model, write them again, for example:
 
 ```sh
 echo '{"neighborhood_fund": 300000, "plan": "paint"}' | sidewalk-sim > design/answer-paint.json

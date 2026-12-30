@@ -13,8 +13,14 @@ end
 "The share of homes at the end of each year whose block has its month before that."
 progress(months, years) = [homes_on(months .<= 12.0 * year) / HOMES for year in 0:years]
 
-"The dollars of 2026 that were paid in this neighborhood until the end of each year, for this purpose."
-paid_until(run, what, years) = [sum((p.dollars for p in run.paid if p.what == what && p.month <= 12.0 * year); init = 0.0) for year in 0:years]
+"The number of the run that is nearest to the middle of all runs, in all years together."
+function most_typical(lines)
+    middle = [median(line[year] for line in lines) for year in eachindex(lines[1])]
+    return argmin([sum(abs2, line .- middle) for line in lines])
+end
+
+"The dollars of 2026 that were paid in this neighborhood until the end of each year, for these purposes."
+paid_until(run, purposes, years) = [sum((p.dollars for p in run.paid if p.what in purposes && p.month <= 12.0 * year); init = 0.0) for year in 0:years]
 
 "The month in which this share of the `possible` homes is connected."
 function month_reached(months, share, possible)
@@ -38,11 +44,13 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
     runs = [f.run for f in futures]
 
     possible = homes_on(connected(trues(length(BLOCKS))))
-    today = [is_complete(b, s.sides) for b in BLOCKS]
+    today = [is_complete(b, 1) for b in BLOCKS]
     sidewalk = [r.sidewalk for r in runs]
     any_space = [min.(r.sidewalk, r.walkway) for r in runs]
     sidewalk_way = month_of_connection.(sidewalk)
     any_space_way = month_of_connection.(any_space)
+    typical = most_typical([progress(months, s.years) for months in any_space_way])
+    year_of(month) = isfinite(month) ? round(START + month / 12; digits = 1) : nothing
     by_year(lines) = [spread([line[year] for line in lines]) for year in 1:s.years+1]
     homes_by_year(futures) = by_year([progress(months, s.years) for months in futures])
     # One number for a whole plan: each home counts one for each year in which it is connected.
@@ -65,13 +73,17 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
         "homes_connected" => homes_by_year(sidewalk_way),
         "homes_with_any_space" => homes_by_year(any_space),
         "homes_connected_by_any_space" => homes_by_year(any_space_way),
-        "paid" => Dict(string(what) => by_year([paid_until(r, what, s.years) for r in runs]) for what in PAYMENTS),
+        "paid" => Dict(
+            (string(what) => by_year([paid_until(r, (what,), s.years) for r in runs]) for what in PAYMENTS)...,
+            "extra_total" => by_year([paid_until(r, (:extra_sidewalks, :paint, :paint_upkeep), s.years) for r in runs]),
+            "total" => by_year([paid_until(r, PAYMENTS, s.years) for r in runs]),
+        ),
         "finished" => Dict(
             "half_connected" => spread_of_years([month_reached(m, 0.5, possible) for m in sidewalk_way]),
             "all_connected" => spread_of_years([month_reached(m, 1.0, possible) for m in sidewalk_way]),
             "half_connected_by_any_space" => spread_of_years([month_reached(m, 0.5, possible) for m in any_space_way]),
             "all_connected_by_any_space" => spread_of_years([month_reached(m, 1.0, possible) for m in any_space_way]),
-            "all_built" => spread_of_years([maximum(r.sidewalk) for r in runs]),
+            "all_built" => spread_of_years([maximum(r.built) for r in runs]),
         ),
         "home_years_without_sidewalk" => spread(waiting),
         "home_years_connected" => connected_years(sidewalk_way),
@@ -81,6 +93,9 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
             Dict(
                 "sidewalk" => spread_of_years([r.sidewalk[i] for r in runs]),
                 "any_space" => spread_of_years([min(r.sidewalk[i], r.walkway[i]) for r in runs]),
+                "connected" => spread_of_years([m[i] for m in any_space_way]),
+                "typical" => Dict("sidewalk" => year_of(sidewalk[typical][i]), "any_space" => year_of(any_space[typical][i]),
+                    "connected" => year_of(any_space_way[typical][i])),
             ) for i in eachindex(BLOCKS)
         ],  # in the order of data/network.json
     )

@@ -28,7 +28,7 @@ const KNOBS = [
         "measured", "Not set: each run draws it between 65 and 140, most likely 88. The three bids of 2023 are 91, 110 and 139 in dollars of 2026."),
     Knob("soft_costs", "Survey, design and inspection", "percent of construction", 15.0, (0.0, 50.0), "guess", "Assumption, usual for small projects."),
     Knob("inflation", "Growth of construction prices", "percent a year", 5.0, (0.0, 12.0), "measured", "FHWA index, 2003 to 2026: 5.1 percent a year."),
-    Knob("sides", "Sides of the street", "", 1, [1, 2], "choice", "One side is enough to walk. The city's rules for new streets ask for two."),
+    Knob("sides", "Sides of the street", "", 1, [1, 2], "choice", "One side is enough to walk, also with 2: the second side only adds cost and time. The city's rules for new streets ask for two."),
     Knob("policy", "Which project goes first", "", "city_score", POLICIES, "choice", "The city's score of 2020. What it needs and nobody published is random."),
     Knob("first_street", "Street that goes before the others", "", "", ["", "Dement Street Northeast"], "choice", "None today."),
     Knob("crews", "Crews that build sidewalks for the city", "", nothing, (1, 10),

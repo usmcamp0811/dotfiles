@@ -25,7 +25,7 @@ The real projects behind these numbers, with links, are in [data/evidence.json](
 | Average price of a sidewalk (`price_per_foot`) | not set | measured | Not set: each run draws it between 65 and 140, most likely 88. The three bids of 2023 are 91, 110 and 139 in dollars of 2026. |
 | Survey, design and inspection (`soft_costs`) | 15 percent of construction | guess | Assumption, usual for small projects. |
 | Growth of construction prices (`inflation`) | 5 percent a year | measured | FHWA index, 2003 to 2026: 5.1 percent a year. |
-| Sides of the street (`sides`) | 1 | choice | One side is enough to walk. The city's rules for new streets ask for two. |
+| Sides of the street (`sides`) | 1 | choice | One side is enough to walk, also with 2: the second side only adds cost and time. The city's rules for new streets ask for two. |
 | Which project goes first (`policy`) | city_score | choice | The city's score of 2020. What it needs and nobody published is random. |
 | Street that goes before the others (`first_street`) | none | choice | None today. |
 | Crews that build sidewalks for the city (`crews`) | not set | guess | Not set: as many as the money pays for. One contractor does one project at a time (contract of 2023), but the city can sign more contracts. |

@@ -54,7 +54,19 @@ One yearly amount of money, four plans (`plan`):
 - If the server does not answer, say so. Never show the sample files or made-up numbers on the real page.
 - Keep the settings in the address of the page, so that a visitor can share a result.
 
-The `answer-*.json` files are real answers: `today` has no extra money, and the others have 300,000 dollars a year. Use them to design.
+The `answer-*.json` files are real answers. Use them to design.
+
+| File | Question |
+| --- | --- |
+| `answer-today.json` | `{}`: no extra money |
+| `answer-sidewalks.json`, `-paint`, `-paint_first`, `-split` | 300,000 dollars a year, with this `plan` |
+| `answer-two_sides.json` | 300,000 dollars a year, `paint_first`, `sides` 2 |
+| `answer-dement_first.json` | 300,000 dollars a year, `paint_first`, `first_street` "Dement Street Northeast" |
+| `answer-error.json` | A wrong setting |
+
+The page opens at 300,000 dollars a year with `paint_first`. The visitor must see that nobody has promised this money, and a button
+shows no extra money. Keep the line of `answer-today.json` in the chart as "Today's pace". Without extra money, all four plans are the same.
+
 Put all the requests in one small function, so that it can use the files now and the server later.
 
 ## The answer
@@ -65,12 +77,21 @@ Put all the requests in one small function, so that it can use the files now and
 - `homes_connected`: the same, by sidewalks only.
 - `finished.all_connected_by_any_space`, `finished.all_connected`: the year when all homes that can be connected are connected.
   `null` means "not in the next 60 years". `share_finished` is the part of the futures that got there.
-- `paid`: for each year, the total dollars until then: `paint`, `paint_upkeep`, `extra_sidewalks`, `city_sidewalks`.
+- `paid`: for each year, the total dollars until then. `paint`, `paint_upkeep` and `extra_sidewalks` come from the extra money, and
+  `extra_total` is their sum. `city_sidewalks` comes from the city's program, and `total` is everything. Use the totals from here with
+  their ranges: the middle values of the parts do not add up to the middle of the total.
 - `cost_of_all`, `cost_of_all_walkways`: dollars to build all missing sidewalks, or to paint all gaps once.
 - `today`: the homes now. Only 866 of 884 homes can be connected, so the highest result is 98 percent. "All" means those 866.
-- `blocks`: 183 entries in the same order as `blocks` in `map.json`. `sidewalk.middle` is the year of the sidewalk, and
-  `any_space.middle` the year of the first way to walk, sidewalk or paint. `2026.8` (the start) means it is there today. If
-  `any_space` is earlier than `sidewalk`, the block has paint in between.
+- `blocks`: 183 entries in the same order as `blocks` in `map.json`. **Draw the map from `typical`**: the one simulated future that is
+  nearest to the middle of all of them, in all years. It agrees with the main line within a few points, for each year of the slider.
+  - `typical.sidewalk`: the year of the sidewalk. `typical.any_space`: the year of the first way to walk, sidewalk or paint. If it is
+    earlier than `sidewalk`, the block has paint in between. `typical.connected`: the year when there is an unbroken way to a shop.
+    `null` means not in the next 60 years. `2026.8` (the start) means today.
+  - `sidewalk`, `any_space`, `connected`: the same three with `low`, `middle` and `high` over all futures. Use them for the details of
+    one block ("a sidewalk around 2039, likely 2034 to 2047"). A map of the middle years of all blocks does not agree with the headline.
+  - Label the map "One typical future".
+- With `sides` 2, a block with one sidewalk already counts as walkable. The second side only adds cost and time.
+  `finished.all_built` is the year when each block has as many sides as asked.
 - All money is in dollars of 2026.
 
 `map.json`: `blocks[].line` is a list of [longitude, latitude]. `left` and `right` are the parts of each side with a sidewalk today,

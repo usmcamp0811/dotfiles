@@ -10,7 +10,8 @@ end
 
 "What happened in one run. Months are Inf when it did not happen."
 mutable struct Run
-    sidewalk::Vector{Float64}  # month when each block has its sidewalk
+    sidewalk::Vector{Float64}  # month when each block has a sidewalk on one side at least
+    built::Vector{Float64}  # month when each block has a sidewalk on as many sides as the knob asks
     walkway::Vector{Float64}  # month when each block has a painted walkway
     awarded::Vector{Bool}  # blocks with a sidewalk, or with money for one
     paid::Vector{@NamedTuple{month::Float64, dollars::Float64, what::Symbol}}  # here, in dollars of 2026. See PAYMENTS.
@@ -97,6 +98,7 @@ end
     @yield timeout(env, feet / rand(rng, CREW_FEET_PER_MONTH))
     @yield release(crews)
     run.sidewalk[blocks] .= min.(run.sidewalk[blocks], now(env))
+    run.built[blocks] .= min.(run.built[blocks], now(env))
     run.under_way -= 1
 end
 
@@ -188,14 +190,16 @@ function one_run(s, number, near_shop)
     rng(part) = StableRNG(1_000_003 * s.seed + 10 * number + part)
     price = something(s.price_per_foot, rand(rng(1), PRICE_PER_FOOT))
     done = [is_complete(b, s.sides) for b in BLOCKS]
-    run = Run([d ? 0.0 : Inf for d in done], fill(Inf, length(BLOCKS)), copy(done), [], 0.0, 0)
+    has_sidewalk = [is_complete(b, 1) for b in BLOCKS]
+    months(ready) = [r ? 0.0 : Inf for r in ready]
+    run = Run(months(has_sidewalk), months(done), fill(Inf, length(BLOCKS)), copy(done), [], 0.0, 0)
     waiting = missing_projects(s, rng(2))
     total = sum(p.feet * p.scatter for p in waiting) * price * (1 + s.soft_costs / 100)
     env = Simulation()
     crews = Resource(env, something(s.crews, typemax(Int)))
     walkways = (waiting = walkway_blocks(s, rng(6)), price = something(s.quick_build_price, rand(rng(5), QUICK_BUILD_PRICE)), rng = rng(4))
     walkway_total = sum(missing_feet(BLOCKS[i], 1) for i in walkways.waiting; init = 0.0) * walkways.price
-    @process city_program(env, crews, run, s, waiting, copy(done), near_shop, price, walkways, rng(3))
+    @process city_program(env, crews, run, s, waiting, copy(has_sidewalk), near_shop, price, walkways, rng(3))
     ConcurrentSim.run(env, 12.0 * s.years)
     return (; run, total, walkway_total)
 end

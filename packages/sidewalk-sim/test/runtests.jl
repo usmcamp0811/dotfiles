@@ -118,9 +118,30 @@ end
     # Paint first connects the homes earlier. Its price and upkeep make the sidewalks later. Half and half is between the two.
     @test finished(first, "all_connected_by_any_space") < finished(half, "all_connected_by_any_space") < finished(only_concrete, "all_connected_by_any_space")
     @test finished(only_concrete, "all_connected") < finished(first, "all_connected")
-    # No plan spends more than the extra money.
+    # No plan spends more than the extra money, in any run of 8 in 10.
     for a in (only_paint, only_concrete, first, half), year in 1:20
-        @test sum(a["paid"][what][year]["low"] for what in ("extra_sidewalks", "paint", "paint_upkeep")) <= 1e6 * year + 1
+        @test a["paid"]["extra_total"][year]["high"] <= 1e6 * year + 1
+        @test a["paid"]["extra_total"][year]["high"] <= a["paid"]["total"][year]["high"]
+    end
+end
+
+@testset "two sides" begin
+    one, two = (ask(sides = sides, neighborhood_fund = 1e6, quick_build_price = 50, plan = "paint_first") for sides in (1, 2))
+    # A block with one sidewalk is walkable, and it needs no paint. The second side makes the work longer.
+    @test two["today"]["homes_connected"] == one["today"]["homes_connected"]
+    @test two["cost_of_all_walkways"] == one["cost_of_all_walkways"]
+    # The city's own projects are other ones, so the two are not exactly equal.
+    @test two["homes_connected_by_any_space"][3]["middle"] ≈ one["homes_connected_by_any_space"][3]["middle"] atol = 0.02
+    @test two["finished"]["all_built"]["middle"] > one["finished"]["all_built"]["middle"]
+end
+
+@testset "a map of the typical future agrees with the middle line" begin
+    for plan in ("sidewalks", "paint", "paint_first", "split")
+        a = simulate(Dict{String,Any}("neighborhood_fund" => 3e5, "plan" => plan))
+        for year in 0:5:30
+            opened = [(m = b["typical"]["connected"]; m !== nothing && m <= 2026.75 + year + 0.05) for b in a["blocks"]]
+            @test homes_on(opened) / HOMES ≈ a["homes_connected_by_any_space"][year+1]["middle"] atol = 0.08
+        end
     end
 end
 
