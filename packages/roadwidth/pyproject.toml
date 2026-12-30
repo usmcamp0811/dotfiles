@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadwidth"
+version = "0.1.0"
+description = "Measure pavement widths of all roads in a rectangle from imagery or pavement geometry"
+requires-python = ">=3.14" # Executor.map(buffersize=...)
+dependencies = [
+  "geopandas",
+  "numpy",
+  "opencv", # the name in nixpkgs; PyPI calls it opencv-python
+  "pyproj",
+  "pyyaml",
+  "rasterio",
+  "requests",
+  "rich",
+  "scipy",
+  "shapely",
+]
+
+[project.scripts]
+roadwidth = "roadwidth.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
