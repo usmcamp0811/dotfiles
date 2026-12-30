@@ -1,5 +1,5 @@
 push!(LOAD_PATH, joinpath(@__DIR__, "..", "src"))
-using SidewalkSim, Test, JSON, Random, StableRNGs, Statistics
+using SidewalkSim, Test, Graphs, JSON, Random, StableRNGs, Statistics
 using SidewalkSim: BLOCKS, HOMES, PAST_PROJECTS, BIDS_PER_FOOT, PROJECT_SCATTER, NEIGHBORHOOD_CHANCE
 using SidewalkSim: connected, homes_on, is_complete, missing_feet, missing_projects, near_shops, one_run, settings
 
@@ -7,6 +7,8 @@ ask(; changes...) = simulate(Dict{String,Any}("runs" => 60, (string(k) => v for 
 middle(line) = [year["middle"] for year in line]
 
 @testset "the map" begin
+    # Stevens Avenue has a sidewalk from Schiffman Street to the east.
+    @test count(b -> b.street == "Stevens Avenue Northeast" && b.share == (1.0, 1.0), BLOCKS) == 6
     # The poster "We live on islands" measured Dement north of Pratt from the city's data: 2,610 feet, 120 of them with a sidewalk.
     dement = [b for b in BLOCKS if b.street == "Dement Street Northeast" && b.feet > 300]
     @test sum(b.feet for b in dement) ≈ 2610 rtol = 0.02
@@ -18,6 +20,16 @@ end
     @test homes_on(connected(falses(length(BLOCKS)))) == 0
     alone = findfirst(b -> b.homes > 0 && b.destinations == 0, BLOCKS)
     @test !any(connected(eachindex(BLOCKS) .== alone))
+    # The month of connection must agree with a separate search for connected streets, month by month.
+    opened = rand(StableRNG(1), 1.0:20.0, length(BLOCKS))
+    months = SidewalkSim.month_of_connection(opened)
+    for month in 1:20
+        streets = SimpleGraph(SidewalkSim.CORNERS)
+        foreach(b -> add_edge!(streets, b.from, b.to), BLOCKS[opened .<= month])
+        shops = [b.from for (b, m) in zip(BLOCKS, opened) if m <= month && b.destinations > 0]
+        reached = [m <= month && any(has_path(streets, b.from, shop) for shop in shops) for (b, m) in zip(BLOCKS, opened)]
+        @test (months .<= month) == reached
+    end
     everything = homes_on(connected(trues(length(BLOCKS))))
     @test 0.9HOMES < everything <= HOMES
 end

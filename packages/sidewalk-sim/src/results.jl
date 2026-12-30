@@ -10,16 +10,15 @@ function spread_of_years(months)
     return Dict("low" => at(0.1), "middle" => at(0.5), "high" => at(0.9), "share_finished" => count(isfinite, months) / length(months))
 end
 
-"The share of homes at the end of each year with something in front of the door, and with a way to a shop."
-function progress(opened, years)
-    states = [opened .<= 12.0 * year for year in 0:years]
-    return [homes_on(open) / HOMES for open in states], [homes_on(connected(open)) / HOMES for open in states]
-end
+"The share of homes at the end of each year whose block has its month before that."
+progress(months, years) = [homes_on(months .<= 12.0 * year) / HOMES for year in 0:years]
 
-"The month in which the last home of those that can be connected is connected."
-function month_connected(opened, share, possible)
-    for month in sort(unique(filter(isfinite, opened)))
-        homes_on(connected(opened .<= month)) >= share * possible && return month
+"The month in which this share of the `possible` homes is connected."
+function month_reached(months, share, possible)
+    homes = 0
+    for i in sortperm(months)
+        homes += BLOCKS[i].homes
+        homes >= share * possible && return months[i]
     end
     return Inf
 end
@@ -37,9 +36,14 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
 
     possible = homes_on(connected(trues(length(BLOCKS))))
     today = [is_complete(b, s.sides) for b in BLOCKS]
-    concrete = [progress(r.sidewalk, s.years) for r in runs]
-    any_space = [progress(min.(r.sidewalk, r.walkway), s.years) for r in runs]
-    by_year(lines) = [spread([line[year] for line in lines]) for year in 1:s.years+1]
+    sidewalk = [r.sidewalk for r in runs]
+    any_space = [min.(r.sidewalk, r.walkway) for r in runs]
+    sidewalk_way = month_of_connection.(sidewalk)
+    any_space_way = month_of_connection.(any_space)
+    function by_year(futures)
+        lines = [progress(months, s.years) for months in futures]
+        return [spread([line[year] for line in lines]) for year in 1:s.years+1]
+    end
     waiting = [sum(b.homes * min(m, 12.0 * s.years) / 12 for (b, m) in zip(BLOCKS, r.sidewalk)) for r in runs]
 
     return Dict(
@@ -53,13 +57,13 @@ function simulate(chosen::AbstractDict = Dict{String,Any}())
         ),
         "cost_of_all" => spread(last.(futures)),  # dollars of 2026
         "years" => [START + year for year in 0:s.years],
-        "homes_with_sidewalk" => by_year(first.(concrete)),
-        "homes_connected" => by_year(last.(concrete)),
-        "homes_with_any_space" => by_year(first.(any_space)),
-        "homes_connected_by_any_space" => by_year(last.(any_space)),
+        "homes_with_sidewalk" => by_year(sidewalk),
+        "homes_connected" => by_year(sidewalk_way),
+        "homes_with_any_space" => by_year(any_space),
+        "homes_connected_by_any_space" => by_year(any_space_way),
         "finished" => Dict(
-            "half_connected" => spread_of_years([month_connected(r.sidewalk, 0.5, possible) for r in runs]),
-            "all_connected" => spread_of_years([month_connected(r.sidewalk, 1.0, possible) for r in runs]),
+            "half_connected" => spread_of_years([month_reached(m, 0.5, possible) for m in sidewalk_way]),
+            "all_connected" => spread_of_years([month_reached(m, 1.0, possible) for m in sidewalk_way]),
             "all_built" => spread_of_years([maximum(r.sidewalk) for r in runs]),
         ),
         "home_years_without_sidewalk" => spread(waiting),

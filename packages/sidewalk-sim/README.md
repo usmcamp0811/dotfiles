@@ -72,22 +72,30 @@ To add a knob, add a line to `KNOBS` in `src/knobs.jl`, use `s.<name>` in `src/p
 ## The map data
 
 Streets are from OpenStreetMap (© OpenStreetMap contributors, ODbL). Buildings and places are from the Overture Maps Foundation. The
-sidewalks are read from two posters of dementstreet.com, which were drawn from the city's map of 2019. Stevens Avenue was added from the
-2023 contract.
+sidewalks are those of the posters on dementstreet.com:
 
-`tools/make_network.py` needs a directory with `osm.json` (Overpass, all streets with nodes, box 34.733,-86.587,34.755,-86.554),
-`bld.json` and `plc.json` (Overture buildings and places in the same area, from DuckDB; the script shows the fields). With Python,
-numpy and Pillow:
+- the "Existing Sidewalks" of the City of Huntsville, from the [map of its Five Points area plan](http://bigpicturehuntsville.com/wp-content/uploads/2019/08/NE_FivePoints_AreaSWGW_Trails-James-C.pdf), made in July 2018,
+- sidewalks of OpenStreetMap,
+- corrections by a neighbor on 23 blocks (December 2026). They include Stevens Avenue, which the city built with the 2023 contract.
+
+`tools/make_network.py` needs Python and a directory with these files. They are not in this repository:
+
+| File | Contents |
+| --- | --- |
+| `osm.json` | Overpass: all streets with their nodes, box 34.733,-86.587,34.755,-86.554 |
+| `bld.json`, `plc.json` | Overture buildings and places in the same area, from DuckDB. The script shows the fields. |
+| `3-sidewalks-as-drawn-on-posters.geojson` | The export of the posters' map: a line for each stretch, with `street` and `status` |
 
 ```sh
-IMG=../websites/dement-street-traffic/src/dement_street_traffic/site/img
-python3 tools/make_network.py INPUT $IMG/infographic-we-live-on-islands.webp $IMG/infographic-shops-right-there.webp > data/network.json
+python3 tools/make_network.py INPUT > data/network.json
 ```
+
+To correct one block, change the export and run the script again.
 
 ## Limits
 
-- **The sidewalks are read from a picture of a 2019 map.** Where a label hides the map, the model sees no sidewalk. The sidewalk layer
-  of the city is the correct source. Sidewalks that were built after 2019, other than Stevens Avenue, are missing.
+- **The sidewalks are mostly from a map of 2018.** Sidewalks that were built later are missing, except on the corrected blocks.
+  The sidewalk layer of the city's map server would be better.
 - Homes are buildings of the size of a house, near a street. A few are sheds or shops, and apartments are left out.
 - The price is for each foot of street in the 2023 contract. Stevens Avenue got two sidewalks, so one can be cheaper than that.
 - Curbs, drainage, trees, walls and property that the city must buy are only in the differences between projects.

@@ -17,12 +17,9 @@ const COMPLETE = 0.9
 # The city's plan of 2020 gives points for shops within a quarter of a mile.
 const QUARTER_MILE = 1320.0
 
-# Where the map of today is hidden, there is no sidewalk in the data. README.md, "Limits".
-side_share(side) = something(side["share"], 0.0)
-
 function load_blocks()
     map(JSON.parsefile(joinpath(DATA, "network.json"))["blocks"]) do b
-        Block(b["street"], b["from"], b["to"], b["length_ft"], (side_share(b["left"]), side_share(b["right"])),
+        Block(b["street"], b["from"], b["to"], b["length_ft"], (b["left"], b["right"]),
             b["homes_left"] + b["homes_right"], b["destinations"], b["near"])
     end
 end
@@ -31,19 +28,32 @@ const BLOCKS = load_blocks()
 const CORNERS = maximum(max(b.from, b.to) for b in BLOCKS)
 const HOMES = sum(b.homes for b in BLOCKS)
 
-"The blocks from which a walk along `walkable` blocks reaches a block with a shop. Corners count as passable."
-function connected(walkable)
-    corners = SimpleGraph(CORNERS)
-    for (b, open) in zip(BLOCKS, walkable)
-        open && add_edge!(corners, b.from, b.to)
+"""
+The month from which each block has an unbroken way to a block with a shop, when `opened` is the month in which each block gets its
+sidewalk. Corners count as passable. A way is as late as its latest block, and each corner takes the earliest way.
+"""
+function month_of_connection(opened)
+    corner = fill(Inf, CORNERS)
+    for (b, month) in zip(BLOCKS, opened)
+        b.destinations > 0 || continue
+        corner[b.from] = min(corner[b.from], month)
+        corner[b.to] = min(corner[b.to], month)
     end
-    group = zeros(Int, CORNERS)
-    for (number, members) in enumerate(connected_components(corners))
-        group[members] .= number
+    changed = true
+    while changed
+        changed = false
+        for (b, month) in zip(BLOCKS, opened)
+            way = max(month, min(corner[b.from], corner[b.to]))
+            for c in (b.from, b.to)
+                way < corner[c] && (corner[c] = way; changed = true)
+            end
+        end
     end
-    with_shop = Set(group[b.from] for (b, open) in zip(BLOCKS, walkable) if open && b.destinations > 0)
-    return [open && group[b.from] in with_shop for (b, open) in zip(BLOCKS, walkable)]
+    return [max(month, min(corner[b.from], corner[b.to])) for (b, month) in zip(BLOCKS, opened)]
 end
+
+"The blocks from which a walk along `walkable` blocks reaches a block with a shop."
+connected(walkable) = isfinite.(month_of_connection([open ? 0.0 : Inf for open in walkable]))
 
 "The blocks with a shop within a quarter of a mile of walking, on any street."
 function near_shops()

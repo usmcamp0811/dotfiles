@@ -42,7 +42,7 @@ function check(knob::Knob, value)
     if value === nothing && knob.name in MAY_BE_UNSET
         return nothing
     elseif knob.range isa Vector
-        value in knob.range && return value
+        value in knob.range && !(value isa Bool) && return value  # true == 1 in Julia
         throw(ArgumentError("$(knob.name) must be one of $(join(repr.(knob.range), ", ")), not $(repr(value))"))
     elseif !(value isa Real) || value isa Bool || !(knob.range[1] <= value <= knob.range[2])
         throw(ArgumentError("$(knob.name) must be a number from $(knob.range[1]) to $(knob.range[2]), not $(repr(value))"))

@@ -1,9 +1,8 @@
 """Makes data/network.json: the blocks, sidewalks, homes and destinations of Five Points and the Mill District.
 
-    python3 make_network.py INPUT_DIRECTORY ISLANDS.webp SHOPS.webp > ../data/network.json
+    python3 make_network.py INPUT_DIRECTORY > ../data/network.json
 
-README.md, "The map data", says how to get the input. The sidewalks are read from two posters of dementstreet.com, which were
-drawn from the city's 2019 map. This is a stand-in until the sidewalk layer of the city can be used. Needs numpy and Pillow.
+README.md, "The map data", says what the input is. Needs only Python.
 """
 
 import json
@@ -12,26 +11,14 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import numpy as np
-from PIL import Image
-
 # A flat map in feet around Dement Street.
 ORIGIN = (-86.5775, 34.743)
 FEET_Y = 364_320  # per degree of latitude
 FEET_X = FEET_Y * math.cos(math.radians(34.743))
 
-# The posters: feet per pixel, the pixel of ORIGIN, and a small rotation. Found by matching the streets of OpenStreetMap to the drawn ones.
-SCALE, ROTATION = 1.93, 0.0052
-# Name -> (x, y of ORIGIN; first and last row of the map; boxes with text that hide the map)
-MAPS = {
-    "islands": (1227.7, 1262.3, 474, 2280, [(48, 520, 850, 825), (930, 525, 1245, 652), (1390, 930, 1930, 1165), (1205, 1335, 1758, 2012)]),
-    "shops": (1227.7, 1230.3, 536, 2210, [(48, 584, 835, 1075), (1580, 1277, 2355, 1812)]),
-}
-YELLOW, WHITE = (255, 210, 59), (255, 255, 255)
+# The area of the posters of dementstreet.com, in feet from ORIGIN: west, east, south, north.
+AREA = (-2309, 2201, -1904, 1461)
 STREETS = ("residential", "tertiary", "secondary", "unclassified")
-
-# Sidewalks built after the map of 2019: street, west and east end (longitude). Contract 71-23-SW01, built around January 2024.
-BUILT_LATER = [("Stevens Avenue Northeast", -86.5755, -86.5640)]
 
 DAILY = {
     "restaurant", "casual_eatery", "coffee_shop", "cafe", "bar", "brewery", "fast_food_restaurant", "food_and_beverage_store",
@@ -111,46 +98,47 @@ def blocks(osm):
     return [(name, part[0], part[-1], [feet(nodes[n]["lon"], nodes[n]["lat"]) for n in part]) for name, part in parts]
 
 
-class Poster:
-    def __init__(self, path, x0, y0, top, bottom, boxes):
-        picture = np.asarray(Image.open(path).convert("RGB")).astype(int)
-        self.yellow = np.abs(picture - YELLOW).max(2) < 60
-        self.hidden = np.abs(picture - WHITE).max(2) < 12
-        for left, up, right, down in boxes:
-            self.hidden[up:down, left:right] = True
-            self.yellow[up:down, left:right] = False
-        self.x0, self.y0, self.top, self.bottom = x0, y0, top, bottom
-
-    def sidewalk(self, point, normal):
-        """True or False, or None where the map is hidden. The sidewalk is drawn 25 to 60 feet from the middle of the street."""
-        c, s = math.cos(ROTATION), math.sin(ROTATION)
-        hidden = seen = 0
-        for offset in range(24, 62, 2):
-            x, y = point[0] + normal[0] * offset, point[1] + normal[1] * offset
-            column, row = round(self.x0 + (x * c - y * s) / SCALE), round(self.y0 - (x * s + y * c) / SCALE)
-            if not (0 <= column < self.yellow.shape[1] and self.top <= row < self.bottom):
-                return None
-            if self.yellow[row, column]:
-                return True
-            hidden += self.hidden[row, column]
-            seen += 1
-        return None if hidden > seen / 3 else False
+def street_name(name):
+    """ "Dement Street Northeast" and "Dement Street" are the same street."""
+    return name.removesuffix(" Northeast").removesuffix(" Southeast").removesuffix(" Northwest").removesuffix(" North")
 
 
-def coverage(line, side, posters):
-    """The share of the block with a sidewalk on this side, and the share that a map shows. The corners are left out."""
-    total, found, known = length(line), 0, 0
-    margin = min(45, total / 4)
-    places = np.arange(margin, total - margin, 4)
-    for at in places:
-        point, (ux, uy) = along(line, at)
-        answers = [poster.sidewalk(point, (-uy * side, ux * side)) for poster in posters]
-        if any(a is not None for a in answers):
-            known += 1
-            found += any(answers)
-    share = found / known if known else None
-    # Less than a tenth is the end of a sidewalk on a cross street.
-    return (0.0 if share is not None and share < 0.1 else share), known / max(1, len(places))
+def position(line, p):
+    """Distance from p to the line, how far along the line that is, and the side: +1 is left of its direction."""
+    best, before = (math.inf, 0, 0), 0
+    for a, b in zip(line, line[1:]):
+        step = math.dist(a, b)
+        if step == 0:
+            continue
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / step**2))
+        side = 1 if dx * (p[1] - a[1]) - dy * (p[0] - a[0]) > 0 else -1
+        best = min(best, (math.dist(p, (a[0] + t * dx, a[1] + t * dy)), before + t * step, side))
+        before += step
+    return best
+
+
+def sidewalks(streets, drawn):
+    """For each block: the share of its left and its right side that has a sidewalk. The corners are left out."""
+    cell = 5  # feet
+    found = [{1: set(), -1: set()} for _ in streets]
+    for feature in drawn["features"]:
+        if "not drawn" in feature["properties"]["status"]:
+            continue
+        own = [i for i, (name, *_) in enumerate(streets) if street_name(name) == feature["properties"]["street"]]
+        path = [feet(*p[:2]) for p in feature["geometry"]["coordinates"]]
+        for at in range(0, int(length(path)), 2):
+            p, _ = along(path, at)
+            distance, where, side, i = min(((*position(streets[i][3], p), i) for i in own), default=(math.inf, 0, 0, 0))
+            if distance < 70:
+                found[i][side].add(int(where / cell))
+    shares = []
+    for (_, _, _, line), cells in zip(streets, found):
+        total = length(line)
+        margin = min(45, total / 4)
+        needed = range(int(margin / cell) + 1, int((total - margin) / cell))
+        shares.append([round(sum(c in cells[side] for c in needed) / max(1, len(needed)), 2) for side in (1, -1)])
+    return shares
 
 
 def polygon_area_and_middle(ring):
@@ -164,9 +152,8 @@ def polygon_area_and_middle(ring):
 def main():
     source = Path(sys.argv[1])
     osm = json.loads((source / "osm.json").read_text())
-    posters = [Poster(path, *MAPS[name]) for name, path in zip(MAPS, sys.argv[2:4])]
-    west, east = (0 - 1227.7) * SCALE + 60, (2399 - 1227.7) * SCALE - 60
-    south, north = (1262.3 - 2280) * SCALE + 60, (1262.3 - 474) * SCALE - 60
+    drawn = json.loads((source / "3-sidewalks-as-drawn-on-posters.geojson").read_text())
+    west, east, south, north = AREA
 
     kept = []
     for name, start, end, line in blocks(osm):
@@ -176,16 +163,8 @@ def main():
     numbers = {n: i + 1 for i, n in enumerate(sorted({n for _, a, b, _ in kept for n in (a, b)}))}
 
     out = []
-    for name, start, end, line in kept:
-        sides = {}
-        for key, side in (("left", 1), ("right", -1)):
-            share, known = coverage(line, side, posters)
-            sides[key] = {"share": None if share is None else round(share, 2), "seen": round(known, 2)}
-        (x, _), _ = along(line, length(line) / 2)
-        for street, a, b in BUILT_LATER:
-            if name == street and a <= degrees(x, 0)[0] <= b:
-                sides = {key: {"share": 1.0, "seen": 1.0, "source": "contract 71-23-SW01"} for key in sides}
-        out.append({"street": name, "from": numbers[start], "to": numbers[end], "length_ft": round(length(line)), **sides,
+    for (name, start, end, line), (left, right) in zip(kept, sidewalks(kept, drawn)):
+        out.append({"street": name, "from": numbers[start], "to": numbers[end], "length_ft": round(length(line)), "left": left, "right": right,
                     "homes_left": 0, "homes_right": 0, "destinations": 0, "line": [degrees(*p) for p in line]})  # fmt: skip
 
     def closest(p, limit):
@@ -225,7 +204,7 @@ def main():
     json.dump(
         {
             "about": "Blocks of Five Points and the Mill District, Huntsville, Alabama. Made by tools/make_network.py, see README.md.",
-            "credit": "Streets © OpenStreetMap contributors (ODbL). Buildings and places: Overture Maps Foundation 2026-12-16. Sidewalks: City of Huntsville map of 2019, read from the posters of dementstreet.com, and contract 71-23-SW01.",
+            "credit": "Streets © OpenStreetMap contributors (ODbL). Buildings and places: Overture Maps Foundation 2026-12-16. Sidewalks: City of Huntsville map of July 2018 and OpenStreetMap, with corrections by a neighbor (December 2026).",
             "blocks": out,
             "homes": homes,
             "destinations": [[*degrees(*p), name, kind, block] for p, name, kind, block in destinations],
