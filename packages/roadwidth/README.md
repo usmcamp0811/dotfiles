@@ -224,6 +224,21 @@ Known errors that have the status `VALID`:
 For a street, use the median of many transects and look at `cross_sections` on the photo in QGIS. The review will not pass with
 this run either, because most random sites have no valid prediction.
 
+### The same place with the city's pavement lines
+
+**Use this source for Huntsville.** The city draws the edges of its streets in its base maps.
+[`dgn8-to-gpkg`](../dgn8-to-gpkg/README.md) copies them from the four drawings of this place:
+
+```sh
+nix run "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#roadwidth" -- collect \
+  --bbox -86.5860 34.7368 -86.5695 34.7478 --output ./widths-city-drawing --pavement-file ./city-pavement.gpkg
+```
+
+With the drawings of 2 December 2026, 6,222 of 6,341 eligible transects on streets are valid (98 percent). At the 618 places that
+are also valid in the city photo, the photo width is 1.4 ft larger (median). 55 percent agree within 2 ft, 71 percent within 3 ft.
+Neither is proven right: nobody measured on the ground, and the city does not state an accuracy. The drawings have no date for each
+street, only the date of the export.
+
 ## Limits
 
 - The network is what the source has. A street that is not in OpenStreetMap is not in the results, and nothing reports it.
