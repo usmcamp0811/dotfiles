@@ -29,6 +29,8 @@ sidewalk-sim --knobs   # all settings: label, unit, range, usual value, and wher
 sidewalk-sim --map     # the streets, homes and shops: data/network.json
 ```
 
+The runs use all processor cores. The answer is the same for any number of cores.
+
 A wrong setting gives `{"error": "..."}`. The first run compiles the model into `~/.julia`; later runs start faster.
 
 In the answer, `low`, `middle` and `high` are the 10th, 50th and 90th percentiles of the runs. A year is `null` when that part of the

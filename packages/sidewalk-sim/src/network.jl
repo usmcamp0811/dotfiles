@@ -23,6 +23,12 @@ end
 const BLOCKS = load_blocks()
 const CORNERS = maximum(max(b.from, b.to) for b in BLOCKS)
 
+const ENDS = [(b.from, b.to) for b in BLOCKS]
+const HAS_SHOP = [b.destinations > 0 for b in BLOCKS]
+
+"For each block, the blocks that meet it at a corner, and itself."
+const NEIGHBORS = [[j for (j, c) in enumerate(BLOCKS) if c.from in (b.from, b.to) || c.to in (b.from, b.to)] for b in BLOCKS]
+
 "For each home, the blocks where a person who leaves it can start to walk. A home on a corner has more than one."
 const HOME_BLOCKS = [Int.(home[4]) for home in NETWORK["homes"]]
 const HOMES = length(HOME_BLOCKS)
@@ -33,22 +39,22 @@ sidewalk. Corners count as passable. A way is as late as its latest block, and e
 """
 function month_of_connection(opened)
     corner = fill(Inf, CORNERS)
-    for (b, month) in zip(BLOCKS, opened)
-        b.destinations > 0 || continue
-        corner[b.from] = min(corner[b.from], month)
-        corner[b.to] = min(corner[b.to], month)
+    for i in findall(HAS_SHOP), c in ENDS[i]
+        corner[c] = min(corner[c], opened[i])
     end
+    open = [i for i in eachindex(ENDS) if isfinite(opened[i])]
     changed = true
     while changed
         changed = false
-        for (b, month) in zip(BLOCKS, opened)
-            way = max(month, min(corner[b.from], corner[b.to]))
-            for c in (b.from, b.to)
-                way < corner[c] && (corner[c] = way; changed = true)
-            end
+        for i in open
+            from, to = ENDS[i]
+            way = max(opened[i], min(corner[from], corner[to]))
+            way < corner[from] && (corner[from] = way; changed = true)
+            way < corner[to] && (corner[to] = way; changed = true)
         end
+        reverse!(open)  # from the other end: a way in the opposite direction then needs fewer rounds
     end
-    return [max(month, min(corner[b.from], corner[b.to])) for (b, month) in zip(BLOCKS, opened)]
+    return [max(month, min(corner[from], corner[to])) for ((from, to), month) in zip(ENDS, opened)]
 end
 
 "The blocks from which a walk along `walkable` blocks reaches a block with a shop."

@@ -34,7 +34,7 @@ in
       mkdir -p $out/share/sidewalk-sim
       cp -r data main.jl src $out/share/sidewalk-sim/
       makeWrapper ${juliaWithPackages}/bin/julia $out/bin/sidewalk-sim \
-        --add-flags "--startup-file=no $out/share/sidewalk-sim/main.jl"
+        --add-flags "--startup-file=no --threads=auto $out/share/sidewalk-sim/main.jl"
     '';
 
     passthru.julia = juliaWithPackages;

@@ -58,22 +58,23 @@ end
 function city_score(p::Project, near_shop, has_sidewalk)
     blocks = BLOCKS[p.blocks]
     near(kind) = any(kind in b.near for b in blocks)
-    corners = Set(c for b in blocks for c in (b.from, b.to))
-    closes_gap = any(open && (b.from in corners || b.to in corners) for (b, open) in zip(BLOCKS, has_sidewalk))
+    closes_gap = any(has_sidewalk[j] for i in p.blocks for j in NEIGHBORS[i])
     price = p.scatter < 0.8 ? 20 : p.scatter < 1.25 ? 10 : 0
     return 25near("school") + 25near("health") + 10near("park") + 10any(near_shop[p.blocks]) + 10closes_gap + price + p.luck
 end
 
-"Homes that can start on these blocks and could not walk before, and homes that get a way to a shop. A home can count for both."
-function homes_helped(blocks, has_sidewalk)
-    after = copy(has_sidewalk)
-    after[blocks] .= true
-    served = homes_on(after) - homes_on(has_sidewalk)
-    joined = homes_on(connected(after)) - homes_on(connected(has_sidewalk))
-    return served + joined
-end
+"Homes that can start on a walkable block, and homes that have a way to a shop. A home can count for both."
+homes_served(walkable) = homes_on(walkable) + homes_on(connected(walkable))
 
-homes_per_dollar(p::Project, has_sidewalk) = homes_helped(p.blocks, has_sidewalk) / (p.feet * p.scatter)
+"For each list of blocks, how many homes it helps: the change of `homes_served` when these blocks get a sidewalk or a walkway."
+function homes_helped(lists, walkable)
+    before = homes_served(walkable)
+    return map(lists) do blocks
+        after = copy(walkable)
+        after[blocks] .= true
+        homes_served(after) - before
+    end
+end
 
 "Takes the next project of the neighborhood from the list, or nothing when all are done."
 function next_project!(waiting, s, rng, near_shop, planned)
@@ -85,7 +86,7 @@ function next_project!(waiting, s, rng, near_shop, planned)
     elseif s.policy == "city_score"
         [city_score(waiting[i], near_shop, planned) for i in choice]
     else
-        [homes_per_dollar(waiting[i], planned) for i in choice]
+        homes_helped([waiting[i].blocks for i in choice], planned) ./ [waiting[i].feet * waiting[i].scatter for i in choice]
     end
     project = popat!(waiting, choice[argmax(value)])
     planned[project.blocks] .= true
@@ -162,7 +163,8 @@ end
             elseif !here && city >= elsewhere.feet * elsewhere.scatter * foot
                 city -= elsewhere.feet * elsewhere.scatter * foot
                 run.citywide_feet += elsewhere.feet
-                @process build(env, crews, run, Int[], elsewhere.feet, rng)
+                # Projects elsewhere matter here only when they keep a limited number of crews busy.
+                s.crews === nothing || @process build(env, crews, run, Int[], elsewhere.feet, rng)
                 elsewhere = (feet = rand(rng, PROJECT_FEET), scatter = rand(rng, PROJECT_SCATTER))
                 here = rand(rng) < chance
                 continue
@@ -191,7 +193,8 @@ function paint_order(first_street)
     gaps = findall(!, has_walkway)
     order = Int[]
     while !isempty(gaps)
-        next = argmax(i -> (BLOCKS[i].street == first_street, homes_helped([i], has_walkway) / missing_feet(BLOCKS[i], 1)), gaps)
+        value = homes_helped([[i] for i in gaps], has_walkway) ./ [missing_feet(BLOCKS[i], 1) for i in gaps]
+        next = gaps[argmax([(BLOCKS[i].street == first_street, v) for (i, v) in zip(gaps, value)])]
         push!(order, next)
         has_walkway[next] = true
         filter!(!=(next), gaps)

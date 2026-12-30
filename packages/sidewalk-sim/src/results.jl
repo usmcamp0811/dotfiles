@@ -33,7 +33,8 @@ Answers one question. The result has only numbers, texts, lists and Dicts, so it
 function simulate(chosen::AbstractDict = Dict{String,Any}())
     s = settings(chosen)
     near_shop = near_shops()
-    futures = [one_run(s, number, near_shop) for number in 1:s.runs]
+    # Each run has its own random numbers, so the answer does not depend on the number of threads.
+    futures = fetch.([Threads.@spawn one_run(s, number, near_shop) for number in 1:s.runs])
     runs = [f.run for f in futures]
 
     possible = homes_on(connected(trues(length(BLOCKS))))

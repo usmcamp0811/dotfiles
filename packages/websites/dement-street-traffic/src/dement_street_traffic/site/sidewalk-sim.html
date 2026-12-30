@@ -323,7 +323,7 @@ function change(n,v,wait){
   busy();clearTimeout(timer);timer=setTimeout(run,wait);
 }
 $('controls').addEventListener('submit',e=>e.preventDefault());
-$('controls').addEventListener('input',e=>{const n=e.target.dataset.k;if(!n)return;const v=e.target.value;change(n,e.target.type==='range'||n==='sides'?+v:v,e.target.type==='range'?600:50)});
+$('controls').addEventListener('input',e=>{const n=e.target.dataset.k;if(!n)return;const v=e.target.value;change(n,e.target.type==='range'||n==='sides'?+v:v,e.target.type==='range'?250:50)});
 $('controls').addEventListener('change',e=>{
   const n=e.target.dataset.t;if(!n)return;const k=K[n],v=parseFloat(e.target.value.replace(/[^\d.]/g,''));
   e.target.blur();if(isNaN(v)){fill();return}
@@ -352,7 +352,7 @@ function busy(){$('page').classList.add('wait');say('Calculating. This can take 
 function done(){$('page').classList.remove('wait');$('msg').className=''}
 async function run(){
   const mine=++asked,k=key(),first=plan();stop?.abort();stop=new AbortController();const signal=stop.signal;
-  const late=setTimeout(()=>signal.aborted||mine!==asked||answers.key===k||say('Still calculating. A very big budget can take 15 seconds.'),6000);
+  const late=setTimeout(()=>signal.aborted||mine!==asked||answers.key===k||say('Still calculating. Some settings take longer.'),6000);
   let next;
   try{
     const a=await ask('run',body(first),signal);if(mine!==asked)return;

@@ -47,7 +47,7 @@ One yearly amount of money, four plans (`plan`):
     GET  /sidewalk-sim/map      the content of map.json
 
 - Send only the settings that the visitor changed. The server uses the usual values for the rest.
-- An answer usually takes 1 to 4 seconds, and up to about 15 with a very big city budget. Wait until the visitor stops moving a
+- An answer usually takes about a second, and longer with a limited number of crews. Wait until the visitor stops moving a
   control, keep the old result visible, and show that a new one is on its way. Ignore an answer that comes after a newer question.
 - For the chart with four plans, ask four times with the same settings and the same `seed`. Ask for the chosen plan first.
 - A wrong setting gives `answer-error.json`. Show its text.
