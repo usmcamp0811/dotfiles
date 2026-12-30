@@ -51,8 +51,8 @@ const ASSUMPTIONS = [
         Assumption("A home is connected", "a sidewalk next to it, or across one street, leads to a block with a shop, restaurant or pharmacy", "", "choice", "The destinations are in data/network.json, from Overture Maps, without places that closed."),
         Assumption("A home on a corner", "counts on each street that meets there", "", "choice", "Also when the sidewalk is around the corner. Shops on a corner count the same way. tools/make_network.py finds the corners."),
         Assumption("One corner", "ends of streets less than 60 feet apart", "", "estimate", "Divided streets, and the traffic circles on Oshaughnessy Avenue."),
-        Assumption("A home", "a building of 650 to 4,500 square feet, at most 130 feet from a street", "", "estimate", "tools/make_network.py. Some sheds and shops count, and apartments do not."),
-        Assumption("Sidewalks of today", "map of the city of 2018, OpenStreetMap, and 23 corrected blocks", "", "estimate", "A sidewalk that was built later and that nobody corrected is missing."),
+        Assumption("A home", "each address in a residential building, at most 130 feet from a street", "", "estimate", "Houses, duplexes, townhomes and row houses. Two apartment buildings count with their number of apartments, 352 and 148. Some sheds and shops count too. tools/make_network.py."),
+        Assumption("Sidewalks of today", "map of the city of 2018, OpenStreetMap, and 29 corrected blocks", "", "estimate", "A sidewalk that was built later and that nobody corrected is missing."),
         Assumption("Shops near a project", QUARTER_MILE, "feet", "measured", "The city's sidewalk score of 2020 uses a quarter of a mile."),
     ],
     "The city" => [

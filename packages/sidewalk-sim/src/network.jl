@@ -31,7 +31,7 @@ const HAS_SHOP = [b.destinations > 0 for b in BLOCKS]
 const NEIGHBORS = [[j for (j, c) in enumerate(BLOCKS) if c.from in (b.from, b.to) || c.to in (b.from, b.to)] for b in BLOCKS]
 
 "For each home, the blocks where a person who leaves it can start to walk. A home on a corner has more than one."
-const HOME_BLOCKS = [Int.(home[4]) for home in NETWORK["homes"]]
+const HOME_BLOCKS = [Int.(home[4]) for home in NETWORK["homes"] for _ in 1:home[5]]  # a building can have several homes
 const HOMES = length(HOME_BLOCKS)
 
 """
@@ -74,8 +74,11 @@ function near_shops()
     return [b.destinations > 0 || min(distance[b.from], distance[b.to]) <= QUARTER_MILE for b in BLOCKS]
 end
 
+"The homes that start on the same blocks, as one entry with their number: many homes have the same blocks."
+const HOME_GROUPS = [(blocks, count(==(blocks), HOME_BLOCKS)) for blocks in unique(HOME_BLOCKS)]
+
 "The number of homes that can start on one of these blocks."
-homes_on(blocks) = count(home -> any(i -> blocks[i], home), HOME_BLOCKS)
+homes_on(blocks) = sum(number for (home, number) in HOME_GROUPS if any(i -> blocks[i], home); init = 0)
 
 "The month of each home, from the months of the blocks: the earliest block where it can start."
 of_homes(months) = [minimum(months[i] for i in home) for home in HOME_BLOCKS]

@@ -19,14 +19,14 @@ end
 @testset "a home on a corner counts on each street there" begin
     network = SidewalkSim.NETWORK
     @test all(home[3] == home[4][1] && allunique(home[4]) for home in network["homes"])
-    @test sum(b.homes for b in BLOCKS) == HOMES
+    @test sum(b.homes for b in BLOCKS) == HOMES == sum(home[5] for home in network["homes"])
     # On the corner of Stevens Avenue and Coleman Street: Coleman has no sidewalk, Stevens has two.
     corner = argmin(home -> hypot(home[1] + 86.57396, home[2] - 34.744688), network["homes"])
     streets(home) = Set(BLOCKS[i].street for i in home[4])
     @test streets(corner) == Set(["Coleman Street Northeast", "Stevens Avenue Northeast"])
     today = connected([is_complete(b, 1) for b in BLOCKS])
     @test !today[corner[3]] && any(today[corner[4]])
-    @test 0.5HOMES < count(home -> length(home[4]) == 1, network["homes"]) < 0.8HOMES
+    @test 0.5 < count(home -> length(home[4]) == 1, network["homes"]) / length(network["homes"]) < 0.8
     # Every block with a gap gets paint once, and never one without a gap.
     for order in values(SidewalkSim.PAINT_ORDER)
         @test sort(order) == [i for (i, b) in enumerate(BLOCKS) if !is_complete(b, 1)]

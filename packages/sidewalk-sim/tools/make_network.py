@@ -44,6 +44,11 @@ QUARTER_MILE = 1320
 ONE_CROSSING = 60  # feet
 NEXT_TO = 130  # feet from the middle of a building to the middle of a street
 BUILDING = 650  # square feet. Smaller ones are sheds.
+HOUSE = 4500  # square feet. Larger ones are homes only with several addresses and no listed business, or as APARTMENTS.
+FROM_WALL = 82  # feet from the wall of an apartment building to the middle of a street
+
+# The number of homes behind one address, where the address data has only one point for all of them. From apartments.com, December 2026.
+APARTMENTS = {("401", "Pratt Avenue"): 352, ("415", "Halsey Avenue"): 148}
 
 
 def feet(lon, lat):
@@ -188,18 +193,19 @@ def crosses(a, b, box, ring):
     return any(left(a, p, q) != left(b, p, q) and left(a, b, p) != left(a, b, q) for p, q in zip(ring, ring[1:]))
 
 
-def streets_around(middle, own, streets, buildings):
+def streets_around(points, own, streets, buildings, limit=NEXT_TO):
     """The blocks where a person who leaves this building can start to walk, the nearest first.
 
-    1. Each street that runs past the lot: at most NEXT_TO feet from the middle of the building, with no other building in between.
+    1. Each street that runs past the lot: at most `limit` feet from one of the `points`, with no other building in between. The point is
+       the middle of the building. A large apartment building has points along its walls.
        A home in the middle of a block has one. A home on a corner has two.
     2. When two of these streets meet, the building is on that corner. Then all blocks that meet there count: at most one street to cross.
     """
     next_to = []
     for i, (_, _, _, line) in enumerate(streets):
-        distance, point = nearest_point(line, middle)
+        (distance, point), start = min((nearest_point(line, p), p) for p in points)
         past = point not in (line[0], line[-1])  # else the street begins or ends before it gets here
-        if distance <= NEXT_TO and past and not any(crosses(middle, point, box, ring) for box, ring in buildings if ring is not own):
+        if distance <= limit and past and not any(crosses(start, point, box, ring) for box, ring in buildings if ring is not own):
             next_to.append((distance, i))
     found = [i for _, i in sorted(next_to)]
     names = defaultdict(set)
@@ -232,8 +238,8 @@ def main():
         out.append({"street": name, "from": numbers[start], "to": numbers[end], "length_ft": round(length(line)), "left": left, "right": right,
                     "homes_left": 0, "homes_right": 0, "destinations": 0, "line": [degrees(*p) for p in line]})  # fmt: skip
 
-    def closest(p, limit):
-        distance, side, i = min((*nearest(line, p), i) for i, (_, _, _, line) in enumerate(kept))
+    def closest(points, limit):
+        distance, side, i = min((*nearest(line, p), i) for i, (_, _, _, line) in enumerate(kept) for p in points)
         return (i, side) if distance <= limit else (None, None)
 
     places = [p for p in json.loads((source / "plc.json").read_text()) if p["confidence"] > 0.6 and p["st"] != "permanently_closed"]
@@ -257,28 +263,42 @@ def main():
     for place in places:
         if place["cat"] in DAILY:
             p = feet(place["lon"], place["lat"])
-            i, _ = closest(p, 250)
+            i, _ = closest([p], 250)
             if i is not None:
                 shops.append(p)
                 if place["name"] in NOT_HERE:
                     continue
                 own = min((ring for _, ring in large), key=lambda ring: 0 if inside(p, ring) else nearest(ring, p)[0])
-                around = [i] + [k for k in streets_around(p, own, kept, large) if k != i]
+                around = [i] + [k for k in streets_around([p], own, kept, large) if k != i]
                 for k in around:
                     out[k]["destinations"] += 1
                 destinations.append((p, place["name"], place["cat"], i + 1, [k + 1 for k in around]))
 
+    addresses = [(feet(a["lon"], a["lat"]), (a["number"], street_name(a["street"]))) for a in json.loads((source / "addr.json").read_text())]
     homes = []
     for building, ring, area, middle in buildings:
-        if not BUILDING <= area <= 4500 or building["subtype"] not in (None, "residential") or building["class"] in ("garage", "apartments"):
+        if area < BUILDING or building["subtype"] not in (None, "residential") or building["class"] == "garage":
             continue
-        if any(math.dist(middle, p) < 45 for p in shops):  # a shop, also when it is closed now
-            continue
-        i, side = closest(middle, NEXT_TO)
-        if i is not None:
-            out[i]["homes_left" if side == 1 else "homes_right"] += 1
-            around = [i] + [k for k in streets_around(middle, ring, kept, large) if k != i]
-            homes.append([*degrees(*middle), i + 1, [k + 1 for k in around]])
+        if building["class"] == "apartments":
+            _, address = min((math.dist(middle, p), address) for p, address in addresses)
+            count = APARTMENTS.get(address, 0)
+            points, limit = [along(ring, at)[0] for at in range(0, int(length(ring)), 10)], FROM_WALL
+        else:
+            # Each address in a building is a home: row houses, townhomes and duplexes. In a building with a business, they can be shops.
+            count = sum(inside(p, ring) for p, _ in addresses)
+            if any(inside(feet(p["lon"], p["lat"]), ring) for p in places):
+                count = 1
+            if area > HOUSE and count < 2:
+                continue
+            count = max(1, count)
+            points, limit = [middle], NEXT_TO
+            if any(math.dist(middle, p) < 45 for p in shops):  # a shop, also when it is closed now
+                continue
+        i, side = closest(points, limit)
+        if i is not None and count:
+            out[i]["homes_left" if side == 1 else "homes_right"] += count
+            around = [i] + [k for k in streets_around(points, ring, kept, large, limit) if k != i]
+            homes.append([*degrees(*middle), i + 1, [k + 1 for k in around], count])
 
     json.dump(
         {

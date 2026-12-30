@@ -69,8 +69,8 @@ The real projects behind these numbers, with links, are in [data/evidence.json](
 | A home is connected | a sidewalk next to it, or across one street, leads to a block with a shop, restaurant or pharmacy | choice | The destinations are in data/network.json, from Overture Maps, without places that closed. |
 | A home on a corner | counts on each street that meets there | choice | Also when the sidewalk is around the corner. Shops on a corner count the same way. tools/make_network.py finds the corners. |
 | One corner | ends of streets less than 60 feet apart | estimate | Divided streets, and the traffic circles on Oshaughnessy Avenue. |
-| A home | a building of 650 to 4,500 square feet, at most 130 feet from a street | estimate | tools/make_network.py. Some sheds and shops count, and apartments do not. |
-| Sidewalks of today | map of the city of 2018, OpenStreetMap, and 23 corrected blocks | estimate | A sidewalk that was built later and that nobody corrected is missing. |
+| A home | each address in a residential building, at most 130 feet from a street | estimate | Houses, duplexes, townhomes and row houses. Two apartment buildings count with their number of apartments, 352 and 148. Some sheds and shops count too. tools/make_network.py. |
+| Sidewalks of today | map of the city of 2018, OpenStreetMap, and 29 corrected blocks | estimate | A sidewalk that was built later and that nobody corrected is missing. |
 | Shops near a project | 1,320 feet | measured | The city's sidewalk score of 2020 uses a quarter of a mile. |
 
 ## The city

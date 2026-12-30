@@ -64,7 +64,8 @@ The `answer-*.json` files are real answers. Use them to design.
 | `answer-dement_first.json` | 300,000 dollars a year, `paint_first`, `first_street` "Dement Street Northeast" |
 | `answer-error.json` | A wrong setting |
 
-The page opens at 300,000 dollars a year with `paint_first`. The visitor must see that nobody has promised this money, and a button
+The page opens at 300,000 dollars a year with `paint_first` and `policy` "homes_per_dollar", so that sidewalks and paint follow the same
+order. The samples have the usual `policy`, "city_score". The visitor must see that nobody has promised this money, and a button
 shows no extra money. Keep the line of `answer-today.json` in the chart as "Today's pace". Without extra money, all four plans are the same.
 
 Put all the requests in one small function, so that it can use the files now and the server later.
@@ -81,7 +82,7 @@ Put all the requests in one small function, so that it can use the files now and
   `extra_total` is their sum. `city_sidewalks` comes from the city's program, and `total` is everything. Use the totals from here with
   their ranges: the middle values of the parts do not add up to the middle of the total.
 - `cost_of_all`, `cost_of_all_walkways`: dollars to build all missing sidewalks, or to paint all gaps once.
-- `today`: the homes now. "All" means `homes_that_can_be_connected`: today that is each of the 884 homes.
+- `today`: the homes now. "All" means `homes_that_can_be_connected`: today that is each of the 1,472 homes.
 - `blocks`: 183 entries in the same order as `blocks` in `map.json`. **Draw the map from `typical`**: the one simulated future that is
   nearest to the middle of all of them, in all years. It agrees with the main line within a few points, for each year of the slider.
   - `typical.sidewalk`: the year of the sidewalk. `typical.any_space`: the year of the first way to walk, sidewalk or paint. If it is
@@ -95,7 +96,8 @@ Put all the requests in one small function, so that it can use the files now and
 - All money is in dollars of 2026.
 
 `map.json`: `blocks[].line` is a list of [longitude, latitude]. `left` and `right` are the parts of each side with a sidewalk today,
-seen along the line. `homes` are [longitude, latitude, number of the nearest block, numbers of all blocks where the home can start].
+seen along the line. `homes` are [longitude, latitude, number of the nearest block, numbers of all blocks where the home can start,
+number of homes in the building].
 `destinations` are [longitude, latitude, name, kind, number of the nearest block, numbers of all its blocks]. Blocks count from 1. A home
 is connected in the year of its earliest block: a home on a corner has more than one.
 

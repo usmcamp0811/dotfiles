@@ -19,9 +19,8 @@ WAITING = 12  # questions at the same time, the one that is calculated included.
 KEPT = 200  # answers of about 100 kB
 FIXED = ("runs", "seed", "years")  # settings that only make the calculation longer or the answers different
 # What the page asks when it opens: its START, for the four plans, and today's pace.
-FIRST_QUESTIONS = ({"neighborhood_fund": 300000, "plan": "paint_first"}, {}) + tuple(
-    {"neighborhood_fund": 300000, "plan": plan} for plan in ("sidewalks", "paint", "split")
-)
+FUND = {"neighborhood_fund": 300000, "policy": "homes_per_dollar"}
+FIRST_QUESTIONS = ({**FUND, "plan": "paint_first"}, {}) + tuple({**FUND, "plan": plan} for plan in ("sidewalks", "paint", "split"))
 
 
 class Unavailable(Exception):

@@ -112,6 +112,7 @@ sidewalks are those of the posters on dementstreet.com:
 | --- | --- |
 | `osm.json` | Overpass: all streets with their nodes, box 34.733,-86.587,34.755,-86.554 |
 | `bld.json`, `plc.json` | Overture buildings and places in the same area, from DuckDB. The script shows the fields. |
+| `addr.json` | Addresses in the same area, from the National Address Database (public domain) by way of Overture: `number`, `street`, `lon`, `lat` |
 | `3-sidewalks-as-drawn-on-posters.geojson` | The export of the posters' map: a line for each stretch, with `street` and `status` |
 
 ```sh
@@ -124,7 +125,10 @@ To correct one block, change the export and run the script again.
 
 - **The sidewalks are mostly from a map of 2018.** Sidewalks that were built later are missing, except on the corrected blocks.
   The sidewalk layer of the city's map server would be better.
-- Homes are buildings of the size of a house, near a street. A few are sheds or shops, and apartments are left out.
+- Homes are buildings of the size of a house, near a street. A few are sheds or shops. A building with several addresses and no listed
+  business has one home for each address, and then it can be larger. That counts duplexes, townhomes and row houses.
+- The address data has one point for a whole apartment building. The number of apartments of the two in this area is in `APARTMENTS` in
+  `tools/make_network.py`, from their listings. They are a third of all homes, so they move the percentages.
 - The price is for each foot of street in the 2023 contract. Stevens Avenue got two sidewalks, so one can be cheaper than that.
 - Curbs, drainage, trees, walls and property that the city must buy are only in the differences between projects.
 - Sidewalks that developers build, or that come with the resurfacing of a street, are not in the model. Both can make it faster.

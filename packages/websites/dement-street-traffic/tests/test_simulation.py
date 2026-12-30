@@ -86,8 +86,8 @@ def test_the_page_opens_with_answers_that_are_ready(client):
     client.simulation.warm_up()
     assert len(client.questions()) == len(FIRST_QUESTIONS)
     page = client.get("/sidewalk-sim").text
-    fund, plan = re.search(r"const START=\{neighborhood_fund:(\d+),plan:'(\w+)'\}", page).groups()
-    assert FIRST_QUESTIONS[0] == {"neighborhood_fund": int(fund), "plan": plan}
+    fund, plan, policy = re.search(r"const START=\{neighborhood_fund:(\d+),plan:'(\w+)',policy:'(\w+)'\}", page).groups()
+    assert FIRST_QUESTIONS[0] == {"neighborhood_fund": int(fund), "plan": plan, "policy": policy}
 
 
 def test_the_page_never_shows_sample_answers():
