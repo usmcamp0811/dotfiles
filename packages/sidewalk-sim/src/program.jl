@@ -9,6 +9,8 @@ const CREW_FEET_PER_MONTH = LogNormal(log(1640), 0.25)
 const PRICE_PER_FOOT = TriangularDist(65, 140, 88)
 # No design by an outside engineer and no concrete. An assumption.
 const QUICK_BUILD_MONTHS = TriangularDist(2, 9, 4)
+# The city gives no crew more than this many projects at once, about two years of work. The money waits instead.
+const PROJECTS_PER_CREW = 24
 # The usual size of a city project. Longer gaps become more than one.
 const LONGEST_PROJECT = 1500.0
 
@@ -26,6 +28,7 @@ mutable struct Run
     walkway::Vector{Float64}  # month when each block has a painted walkway
     spent::Vector{Tuple{Float64,Float64}}  # month, dollars of 2026, for concrete in the neighborhood
     citywide_feet::Float64
+    under_way::Int  # projects in design, waiting for a crew or in construction
 end
 
 is_complete(b::Block, sides) = count(>=(COMPLETE), b.share) >= sides
@@ -98,11 +101,13 @@ end
 
 "Design, wait for a crew, build. An empty list of blocks is a project somewhere else in the city."
 @resumable function build(env::Environment, crews::Resource, run::Run, blocks::Vector{Int}, feet::Float64, rng::AbstractRNG)
+    run.under_way += 1
     @yield timeout(env, rand(rng, DESIGN_MONTHS))
     @yield request(crews)
     @yield timeout(env, feet / rand(rng, CREW_FEET_PER_MONTH))
     @yield release(crews)
     run.sidewalk[blocks] .= min.(run.sidewalk[blocks], now(env))
+    run.under_way -= 1
 end
 
 "Each October the city spends its money on the next projects, here or elsewhere. What is left waits for the next year."
@@ -118,7 +123,9 @@ end
         foot = price * (1 + s.soft_costs / 100)  # dollars of 2026
         city += s.budget * (1 + s.budget_growth / 100)^year / inflation
         fund += s.neighborhood_fund  # already in dollars of 2026
-        while true
+        awards = s.crews === nothing ? typemax(Int) : PROJECTS_PER_CREW * s.crews - run.under_way
+        while awards > 0
+            awards -= 1
             next_here === nothing && (next_here = next_project!(waiting, s, rng, near_shop, planned))
             next_here === nothing && (here = false)
             if next_here !== nothing && fund >= next_here.feet * next_here.scatter * foot
@@ -173,11 +180,11 @@ function one_run(s, number, near_shop)
     rng(part) = StableRNG(1_000_003 * s.seed + 10 * number + part)
     price = something(s.price_per_foot, rand(rng(1), PRICE_PER_FOOT))
     done = [is_complete(b, s.sides) for b in BLOCKS]
-    run = Run([d ? 0.0 : Inf for d in done], fill(Inf, length(BLOCKS)), [], 0.0)
+    run = Run([d ? 0.0 : Inf for d in done], fill(Inf, length(BLOCKS)), [], 0.0, 0)
     waiting = missing_projects(s, rng(2))
     total = sum(p.feet * p.scatter for p in waiting) * price * (1 + s.soft_costs / 100)
     env = Simulation()
-    crews = Resource(env, s.crews)
+    crews = Resource(env, something(s.crews, typemax(Int)))
     @process city_program(env, crews, run, s, waiting, copy(done), near_shop, price, rng(3))
     s.quick_build_fund > 0 && @process quick_build_program(env, run, s, rng(4))
     ConcurrentSim.run(env, 12.0 * s.years)

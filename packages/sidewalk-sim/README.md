@@ -39,7 +39,8 @@ Each run is one possible future. Each October:
 1. The city gets its budget. It pays for projects in the whole city, one after the other. Each has a small chance to be in this
    neighborhood. Money for this neighborhood only (`neighborhood_fund`) goes to the next project here.
 2. A project here is a line of neighboring blocks of one street, at most 1,500 feet. `policy` selects which one is next.
-3. A project needs months of design and bids, then waits for a free crew, then is built.
+3. A project needs months of design and bids, and then it is built. With the knob `crews`, it also waits for a free crew, and the city
+   starts no more projects than the crews can do in about two years.
 
 Money that is not enough for the next project waits for the next year. Painted walkways with posts (`quick_build_fund`) are separate:
 their fund pays the upkeep first, and a block leaves that list when it has its concrete.

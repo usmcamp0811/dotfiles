@@ -25,7 +25,8 @@ const KNOBS = [
     Knob("sides", "Sides of the street", "", 1, [1, 2], "One side is enough to walk. The city's rules for new streets ask for two."),
     Knob("policy", "Which project goes first", "", "city_score", POLICIES, "The city's score of 2020. What it needs and nobody published is random."),
     Knob("first_street", "Street that goes before the others", "", "", ["", "Dement Street Northeast"], "None today."),
-    Knob("crews", "Crews that build sidewalks for the city", "", 1, (1, 10), "The contract of 2023 allows one project at a time."),
+    Knob("crews", "Crews that build sidewalks for the city", "", nothing, (1, 10),
+        "Not set: as many as the money pays for. One contractor does one project at a time (contract of 2023), but the city can sign more contracts."),
     Knob("quick_build_fund", "Money for painted walkways with posts", "dollars a year", 0.0, (0.0, 1e6), "None today."),
     Knob("quick_build_price", "Price of a painted walkway with posts", "dollars a foot", 80.0, (10.0, 600.0),
         "The lane of 26,000 dollars on one block of NE 110th Street, Seattle. Seattle's average is 100,000 to 200,000 dollars a block of 330 feet (2023)."),
@@ -36,7 +37,7 @@ const KNOBS = [
     Knob("seed", "Start of the random numbers", "", 1, (1, 1_000_000), "The same number gives the same results."),
 ]
 
-const MAY_BE_UNSET = ("neighborhood_share", "price_per_foot")
+const MAY_BE_UNSET = ("neighborhood_share", "price_per_foot", "crews")
 
 function check(knob::Knob, value)
     if value === nothing && knob.name in MAY_BE_UNSET
@@ -46,7 +47,7 @@ function check(knob::Knob, value)
         throw(ArgumentError("$(knob.name) must be one of $(join(repr.(knob.range), ", ")), not $(repr(value))"))
     elseif !(value isa Real) || value isa Bool || !(knob.range[1] <= value <= knob.range[2])
         throw(ArgumentError("$(knob.name) must be a number from $(knob.range[1]) to $(knob.range[2]), not $(repr(value))"))
-    elseif knob.default isa Int
+    elseif knob.range[1] isa Int
         isinteger(value) || throw(ArgumentError("$(knob.name) must be a whole number, not $value"))
         return Int(value)
     end

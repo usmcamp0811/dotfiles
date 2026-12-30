@@ -81,6 +81,8 @@ end
     for better in (ask(budget = 5e6), ask(neighborhood_share = 40), ask(neighborhood_fund = 3e5), ask(price_per_foot = 40))
         @test better["home_years_without_sidewalk"]["middle"] < usual["home_years_without_sidewalk"]["middle"]
     end
+    # A single crew cannot spend five million dollars a year.
+    @test ask(budget = 5e6, crews = 1)["citywide_feet_per_year"]["middle"] < 0.6ask(budget = 5e6)["citywide_feet_per_year"]["middle"]
     @test ask(sides = 2)["cost_of_all"]["middle"] > 1.5usual["cost_of_all"]["middle"]
     @test all(diff(middle(usual["homes_connected"])) .>= 0)
     painted = ask(quick_build_fund = 1e5)
