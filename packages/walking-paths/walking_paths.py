@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw painted walking paths on the streets that have no sidewalk, where the measured width leaves room for cars.
+"""Draw painted walking paths on the streets that have no sidewalk. The measured width of the street decides the layout.
 
 Input: the blocks of the sidewalk simulation (network.json) and the widths that roadwidth measured (transects.csv).
-Output: a GeoPackage with one shape for each path, and one line for each block with the result. README.md has the rules.
+Output: a map with one layer for each option, and one with all blocks. README.md has the rules.
 """
 
 import argparse
@@ -15,29 +15,53 @@ import numpy as np
 import pandas
 from shapely.geometry import LineString, Polygon
 
-# Feet. From the FHWA guide "Small Town and Rural Multimodal Networks" (2016), pages 2-4, 2-20 and 5-7.
-PATH_MINIMUM, PATH_PREFERRED = 5, 8
+# Feet. The layouts of https://dementstreet.com, "One-way" and "Barriers". README.md has the source of each number.
+WALKWAY = 6  # 5 to walk, and a row of posts that bend
+WALKWAY_SOLID = 10  # with a barrier that does not bend
+PARKING = 7
 TWO_LANES = 18  # two lanes of 9 feet
-ONE_SHARED_LANE = 12  # two directions share it, and one driver waits
+TAKE_TURNS = 12  # two directions share one lane, and one driver waits
+ONE_LANE = 10
+ONE_LANE_AT_PARKING = 15
+FIRE_TRUCK = 20  # clear width that the city asks for on the routes of fire trucks
 
 SIDEWALK_COMPLETE = 0.9  # the same share as in the sidewalk simulation
 NEAR_BLOCK_FT = 25  # a measurement belongs to a block of the same street when it is this close
 MINIMUM_MEASUREMENTS = 3
+OUTLIER = 1.5  # a place this many times wider than the block is a parking lot or a corner, and is not drawn
 UNCERTAINTY_FT = 2  # the city drawing and the city photo differ by more than this at about half of the places
 
-HAS_SIDEWALK, TWO_WAY, YIELD, NARROW, UNKNOWN = (
-    "has a sidewalk", "path and two lanes", "path and one shared lane", "too narrow", "not measured",
-)  # fmt: skip
-COLORS = {HAS_SIDEWALK: "120,120,120", TWO_WAY: "0,158,115", YIELD: "240,170,0", NARROW: "213,60,40", UNKNOWN: "150,60,170"}
+SOLID, TWO_WAY, TURNS = "walkway with solid barrier, two lanes", "walkway, two lanes", "walkway, cars take turns"
+ONE_WAY_PARKING, ONE_WAY, PARKED = "walkway, parking, one lane", "walkway, one lane", "parking"
+SHARED = "slow street, shared"
+HAS_SIDEWALK, UNKNOWN = "has a sidewalk", "not measured"
+
+# Each option: the smallest width of the street, the layout, and the widths of the walkway and of the parking.
+# The first line that fits counts. Below the last line, people and cars share the whole street.
+OPTIONS = {
+    "keep_two_way": [
+        (WALKWAY_SOLID + FIRE_TRUCK, SOLID, WALKWAY_SOLID, 0),
+        (WALKWAY + TWO_LANES, TWO_WAY, WALKWAY, 0),
+        (WALKWAY + TAKE_TURNS, TURNS, WALKWAY, 0),
+    ],
+    "one_way": [
+        (WALKWAY + PARKING + ONE_LANE_AT_PARKING, ONE_WAY_PARKING, WALKWAY, PARKING),
+        (WALKWAY + ONE_LANE, ONE_WAY, WALKWAY, 0),
+    ],
+}
+COLORS = {
+    "keep_two_way": {SOLID: "0,95,75", TWO_WAY: "0,170,130", TURNS: "245,170,0", SHARED: "225,70,120"},
+    "one_way": {ONE_WAY_PARKING: "0,80,170", ONE_WAY: "40,150,230", PARKED: "150,150,165", SHARED: "225,70,120"},
+    "blocks": {HAS_SIDEWALK: "120,120,120", UNKNOWN: "150,60,170"},
+}
 
 
-def decide(width: float) -> tuple[str, float]:
-    """The result for a street of this width in feet, and the width of the path."""
-    if width >= PATH_MINIMUM + TWO_LANES:
-        return TWO_WAY, min(PATH_PREFERRED, width - TWO_LANES)
-    if width >= PATH_MINIMUM + ONE_SHARED_LANE:
-        return YIELD, PATH_MINIMUM
-    return NARROW, 0
+def decide(option: str, width: float) -> tuple[str, float, float]:
+    """The layout for a street of this width in feet, and the widths of the walkway and of the parking."""
+    for smallest, layout, walkway, parking in OPTIONS[option]:
+        if width >= smallest:
+            return layout, walkway, parking
+    return SHARED, 0, 0
 
 
 def read_blocks(path, crs):
@@ -70,21 +94,21 @@ def compass(direction) -> str:
     return ["east", "north", "west", "south"][round(np.degrees(np.arctan2(direction[1], direction[0])) / 90) % 4]
 
 
-def draw(block, measured, side, width) -> Polygon:
-    """A band of this width along the edge of the pavement, from the first to the last measurement of the block."""
+def draw(block, measured, side, start=0.0, width=None) -> Polygon:
+    """A band along the street, this far from the edge of the pavement. Without a width, it goes to the other edge."""
     order = np.argsort([block.project(point) for point in measured.center])
     left, right = (np.array([(p.x, p.y) for p in measured[name]])[order] for name in ("left", "right"))
     use_left = ((left - right) @ side > 0)[:, None]
     edge, opposite = np.where(use_left, left, right), np.where(use_left, right, left)
-    inner = edge + (opposite - edge) / np.linalg.norm(opposite - edge, axis=1)[:, None] * width
-    return Polygon(np.vstack([edge, inner[::-1]])).buffer(0)
+    across = (opposite - edge) / np.linalg.norm(opposite - edge, axis=1)[:, None]
+    inner = opposite if width is None else edge + across * (start + width)
+    return Polygon(np.vstack([edge + across * start, inner[::-1]])).buffer(0)
 
 
-def plan(blocks, widths):
-    blocks = blocks.assign(
-        walk_left=blocks.left * blocks.length_ft, walk_right=blocks.right * blocks.length_ft
-    )
-    results, paths = [], []
+def plan(blocks, widths) -> dict:
+    """The layers of the map: all blocks, and the shapes of each option."""
+    blocks = blocks.assign(walk_left=blocks.left * blocks.length_ft, walk_right=blocks.right * blocks.length_ft)
+    layers = {"blocks": [], **{option: [] for option in OPTIONS}}
     for street, group in blocks.groupby("street", sort=False):
         side = choose_side(group)
         on_street = widths[widths.street == street]
@@ -92,84 +116,102 @@ def plan(blocks, widths):
             measured = on_street[on_street.distance(block.geometry) < NEAR_BLOCK_FT]
             # The narrow parts decide. One narrow measurement does not.
             narrow = measured.width_ft.quantile(0.1) if len(measured) >= MINIMUM_MEASUREMENTS else np.nan
-            result, path = UNKNOWN, 0
-            if max(block.left, block.right) >= SIDEWALK_COMPLETE:
-                result = HAS_SIDEWALK
-            elif not np.isnan(narrow):
-                result, path = decide(narrow)
             row = {
                 "block": number,
                 "street": street,
-                "result": result,
                 "length_ft": block.length_ft,
+                "homes": block.homes_left + block.homes_right,
                 "street_width_ft": round(measured.width_ft.median(), 1),
                 "narrow_width_ft": round(narrow, 1),
-                "path_width_ft": round(path, 1),
-                "left_for_cars_ft": round(narrow - path, 1),
-                "side": compass(side) if path else None,
-                "homes": block.homes_left + block.homes_right,
-                "measure_first": result in (TWO_WAY, YIELD, NARROW)
-                and len({decide(narrow + change)[0] for change in (-UNCERTAINTY_FT, 0, UNCERTAINTY_FT)}) > 1,
             }
-            results.append(row | {"geometry": block.geometry})
-            if path:
-                paths.append(row | {"geometry": draw(block.geometry, measured, side, path)})
-    return [geopandas.GeoDataFrame(rows, columns=list(results[0]), geometry="geometry", crs=blocks.crs) for rows in (results, paths)]
+            summary = row | {"layout": None, "side": compass(side), **{option: None for option in OPTIONS}}
+            layers["blocks"].append(summary | {"geometry": block.geometry})
+            summary = layers["blocks"][-1]
+            if max(block.left, block.right) >= SIDEWALK_COMPLETE:
+                summary["layout"] = HAS_SIDEWALK
+            elif np.isnan(narrow):
+                summary["layout"] = UNKNOWN
+            else:
+                drawn = measured[measured.width_ft <= OUTLIER * measured.width_ft.median()]
+                for option in OPTIONS:
+                    layout, walkway, parking = decide(option, narrow)
+                    summary[option] = layout
+                    near = {decide(option, narrow + change)[0] for change in (-UNCERTAINTY_FT, 0, UNCERTAINTY_FT)}
+                    left = narrow - walkway - parking
+                    shape = row | {
+                        "layout": layout,
+                        "side": compass(side) if walkway else "both",
+                        "part_width_ft": walkway or round(narrow, 1),
+                        "left_for_cars_ft": round(left, 1),
+                        "fire_truck_width": bool(left >= FIRE_TRUCK),
+                        "measure_first": len(near) > 1,
+                        "geometry": draw(block.geometry, drawn, side, 0, walkway or None),
+                    }
+                    layers[option].append(shape)
+                    if parking:
+                        band = draw(block.geometry, drawn, side, walkway, parking)
+                        layers[option].append(shape | {"layout": PARKED, "part_width_ft": parking, "geometry": band})
+    return {name: geopandas.GeoDataFrame(rows, geometry="geometry", crs=blocks.crs) for name, rows in layers.items() if rows}
 
 
-def style(kind) -> str:
+def style(kind, colors) -> str:
     """Colors for QGIS, which reads them from the file."""
     symbols = {
-        "line": '<layer class="SimpleLine"><Option type="Map"><Option name="line_color" type="QString" value="{},255"/>'
+        "line": '<layer class="SimpleLine"><Option type="Map"><Option name="line_color" type="QString" value="{0},255"/>'
         '<Option name="line_width" type="QString" value="0.7"/></Option></layer>',
-        "fill": '<layer class="SimpleFill"><Option type="Map"><Option name="color" type="QString" value="{},190"/>'
-        '<Option name="outline_color" type="QString" value="255,255,255,255"/>'
-        '<Option name="outline_width" type="QString" value="0.3"/></Option></layer>',
+        "fill": '<layer class="SimpleFill"><Option type="Map"><Option name="color" type="QString" value="{0},190"/>'
+        '<Option name="outline_color" type="QString" value="{0},255"/>'
+        '<Option name="outline_width" type="QString" value="0.5"/></Option></layer>',
     }
-    categories = "".join(f'<category render="true" value="{r}" label="{r}" symbol="{i}"/>' for i, r in enumerate(COLORS))
-    drawn = "".join(f'<symbol type="{kind}" name="{i}">{symbols[kind].format(c)}</symbol>' for i, c in enumerate(COLORS.values()))
+    categories = "".join(f'<category render="true" value="{r}" label="{r}" symbol="{i}"/>' for i, r in enumerate(colors))
+    drawn = "".join(f'<symbol type="{kind}" name="{i}">{symbols[kind].format(c)}</symbol>' for i, c in enumerate(colors.values()))
     return (
-        '<!DOCTYPE qgis><qgis styleCategories="Symbology"><renderer-v2 type="categorizedSymbol" attr="result">'
+        '<!DOCTYPE qgis><qgis styleCategories="Symbology"><renderer-v2 type="categorizedSymbol" attr="layout">'
         f"<categories>{categories}</categories><symbols>{drawn}</symbols></renderer-v2></qgis>"
     )
 
 
-def write(path, results, paths):
+def write(directory, layers):
+    """walking-paths.gpkg for QGIS, a GeoJSON file of each layer for a web page, and blocks.csv."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "walking-paths.gpkg"
     path.unlink(missing_ok=True)
-    results.to_file(path, layer="blocks", driver="GPKG")
-    paths.to_file(path, layer="walking_paths", driver="GPKG")
+    for name, table in layers.items():
+        table.to_file(path, layer=name, driver="GPKG")
+        table.to_crs(4326).to_file(directory / f"{name}.geojson", driver="GeoJSON", COORDINATE_PRECISION=7)
+    layers["blocks"].drop(columns="geometry").to_csv(directory / "blocks.csv", index=False)
     with sqlite3.connect(path) as file:
         file.execute(
             "CREATE TABLE layer_styles (id INTEGER PRIMARY KEY AUTOINCREMENT, f_table_catalog TEXT, f_table_schema TEXT,"
             " f_table_name TEXT, f_geometry_column TEXT, styleName TEXT, styleQML TEXT, styleSLD TEXT, useAsDefault BOOLEAN,"
             " description TEXT, owner TEXT, ui TEXT, update_time DATETIME DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))"
         )
-        for layer, kind in (("blocks", "line"), ("walking_paths", "fill")):
+        for layer in layers:
             file.execute(
                 "INSERT INTO layer_styles (f_table_catalog, f_table_schema, f_table_name, f_geometry_column, styleName, styleQML,"
-                " styleSLD, useAsDefault, description, owner) VALUES ('', '', ?, 'geom', 'result', ?, '', 1, '', '')",
-                (layer, style(kind)),
+                " styleSLD, useAsDefault, description, owner) VALUES ('', '', ?, 'geom', 'layout', ?, '', 1, '', '')",
+                (layer, style("line" if layer == "blocks" else "fill", COLORS[layer])),
             )
         file.execute("INSERT INTO gpkg_contents (table_name, data_type, identifier) VALUES ('layer_styles', 'attributes', 'layer_styles')")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Draw painted walking paths where a street has no sidewalk and is wide enough.")
+    parser = argparse.ArgumentParser(description="Draw painted walking paths on streets that have no sidewalk.")
     parser.add_argument("--widths", required=True, type=Path, metavar="DIR", help="results of roadwidth collect")
     parser.add_argument("--streets", required=True, type=Path, metavar="FILE", help="network.json of the sidewalk simulation")
     parser.add_argument("--crs", default="ESRI:102629", help="projection in feet for the drawing (default: Alabama East)")
-    parser.add_argument("--output", required=True, type=Path, metavar="FILE.gpkg")
+    parser.add_argument("--output", required=True, type=Path, metavar="DIR", help="directory for the results")
     options = parser.parse_args()
 
     blocks, credit = read_blocks(options.streets, options.crs)
-    results, paths = plan(blocks, read_widths(options.widths, options.crs))
-    write(options.output, results, paths)
-    results.drop(columns="geometry").to_csv(options.output.with_suffix(".csv"), index=False)
+    layers = plan(blocks, read_widths(options.widths, options.crs))
+    write(options.output, layers)
+    results = layers["blocks"]
 
-    for result in COLORS:
-        found = results[results.result == result]
-        print(f"{result:26} {len(found):4} blocks {found.length_ft.sum() / 5280:6.1f} miles {found.homes.sum():5} homes")
-    print(f"{results.measure_first.sum()} blocks are within {UNCERTAINTY_FT} ft of another result: measure these on the ground.")
+    for option in ("layout", *OPTIONS):
+        print("today" if option == "layout" else option)
+        for layout, found in results.groupby(option):
+            print(f"  {layout:38} {len(found):4} blocks {found.length_ft.sum() / 5280:5.1f} miles {found.homes.sum():5} homes")
     print(credit)
 
 

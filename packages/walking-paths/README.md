@@ -1,7 +1,8 @@
 # walking-paths
 
-Draws painted walking paths on the streets of Five Points and the Mill District in Huntsville, Alabama that have no sidewalk. It uses
-the measured width of each street to see if a path fits. The result is a map file for QGIS and a table.
+Draws painted walking paths on the streets of Five Points and the Mill District in Huntsville, Alabama that have **no sidewalk**. The
+measured width of each street decides the layout, with the layouts of [dementstreet.com](https://dementstreet.com). The results are
+a map for QGIS, files for a web page, and a table.
 
 It is a first drawing to talk about, not a design. See "Limits".
 
@@ -39,56 +40,77 @@ These steps start from the files of the city and end with the map. Use one new d
      --bbox -86.5860 34.7368 -86.5695 34.7478 --output widths --pavement-file pavement.gpkg
    ```
 
-5. Draw the paths. This writes `walking-paths.gpkg` and `walking-paths.csv`, and replaces them if they exist:
+5. Draw the paths. This replaces the results of an earlier run in the same directory:
 
    ```sh
    nix run --refresh "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#walking-paths" -- \
-     --widths widths --output walking-paths.gpkg
+     --widths widths --output paths
    ```
 
 6. Look at it. [`mrsid-decode`](../packages/mrsid-decode/README.md) makes the photo `five-points.tif` from `3S1W.sid`. The map also
    opens without it:
 
    ```sh
-   nix run nixpkgs#qgis -- five-points.tif walking-paths.gpkg
+   nix run nixpkgs#qgis -- five-points.tif paths/walking-paths.gpkg
    ```
 
-Expected result with the files and the OpenStreetMap streets of December 2026:
+   Add all layers. Then show one option at a time with the check boxes: they lie on top of each other.
 
-| Result | Color | Blocks | Miles |
-| --- | --- | --- | --- |
-| has a sidewalk | gray | 65 | 4.7 |
-| path and two lanes | green | 42 | 3.0 |
-| path and one shared lane | orange | 57 | 4.4 |
-| too narrow | red | 17 | 1.2 |
-| not measured | purple | 2 | 0.05 |
-
-## The rules
-
-The widths come from the guide of the Federal Highway Administration,
-[Small Town and Rural Multimodal Networks](https://www.fhwa.dot.gov/environment/bicycle_pedestrian/publications/small_towns/fhwahep17024_lg.pdf)
-(2016): a pedestrian lane is at least 5 ft and better 8 ft (page 5-7), and two lanes need 18 ft (page 2-20). A yield roadway, where
-two directions share one lane, is 12 to 20 ft (chapter 2). Below 15 ft it needs places to pull over.
-
-| Width of the street | Result |
+| File in `paths/` | Contents |
 | --- | --- |
-| 23 ft or more | A path of 5 to 8 ft. Two lanes stay. |
-| 17 to 23 ft | A path of 5 ft. 12 to 18 ft stay, and drivers wait for each other. |
-| less than 17 ft | No path |
+| `walking-paths.gpkg` | All layers with their colors, for QGIS |
+| `keep_two_way.geojson`, `one_way.geojson` | The shapes of each option, for a web page |
+| `blocks.geojson` | A line for each block, also those with a sidewalk, with the layout of each option |
+| `blocks.csv` | The same as a table |
+
+## The options
+
+A block with a sidewalk on one side gets no path. The other blocks get the first layout that fits.
+
+Option `keep_two_way`: cars go in both directions.
+
+| Width of the street | Layout | Blocks | Miles |
+| --- | --- | --- | --- |
+| 30 ft or more | 10 ft for a walkway and a solid barrier, two lanes | 13 | 1.0 |
+| 24 to 30 ft | 6 ft walkway, two lanes of 9 ft or more | 23 | 1.6 |
+| 18 to 24 ft | 6 ft walkway. 12 to 18 ft stay, and drivers wait for each other. | 57 | 4.4 |
+| less than 18 ft | People and slow cars share the street | 23 | 1.6 |
+
+Option `one_way`: cars go in one direction.
+
+| Width of the street | Layout | Blocks | Miles |
+| --- | --- | --- | --- |
+| 28 ft or more | 6 ft walkway, 7 ft for parking, one lane of 15 ft or more | 20 | 1.4 |
+| 16 to 28 ft | 6 ft walkway, one lane of 10 ft or more | 84 | 6.3 |
+| less than 16 ft | People and slow cars share the street | 12 | 0.9 |
+
+In both, 65 blocks (4.7 miles) have a sidewalk, and 2 very short pieces have no measurement. The counts are for the files and the
+OpenStreetMap streets of December 2026.
+
+| Number | Source |
+| --- | --- |
+| Walkway 6 ft: 5 ft to walk, and bending posts | dementstreet.com, "Barriers" |
+| Solid barrier when 20 ft stay clear, so from 30 ft | dementstreet.com, "Barriers" |
+| Lane 9 ft, parking 7 ft, one lane 15 ft next to parking, one lane about 10 ft | dementstreet.com, "One-way" |
+| 12 ft for two directions that take turns | FHWA, [Small Town and Rural Multimodal Networks](https://www.fhwa.dot.gov/environment/bicycle_pedestrian/publications/small_towns/fhwahep17024_lg.pdf), "Yield Roadway". Below 15 ft it needs places to pull over. |
+| Shared street | A choice of this program for streets where nothing else fits. The site does not describe it. |
 
 - The width of a block is its 10th percentile, so the narrow parts decide.
-- A block has a sidewalk when one side is 90 percent complete. The blocks, homes and sidewalks are those of the
-  [sidewalk simulation](../sidewalk-sim/README.md#the-map-data).
+- The blocks, homes and sidewalks are those of the [sidewalk simulation](../sidewalk-sim/README.md#the-map-data).
 - The path stays on one side for the whole street: the side with more sidewalk today, or else with more homes.
-- `measure_first` is true when 2 ft more or less changes the result.
+- `measure_first` is true when 2 ft more or less changes the layout. `fire_truck_width` is true when 20 ft stay for cars.
 
-To change a rule, change the constants at the start of `walking_paths.py`. `nix build .#walking-paths` runs the tests.
+To change a number or to add an option, change `OPTIONS` and `COLORS` at the start of `walking_paths.py`.
+`nix build .#walking-paths` runs the tests.
 
 ## Limits
 
 - Nobody measured on the ground. The drawing and the photo of the city differ by more than 2 ft at about half of the places.
-- The rules do not know about parked cars, slope, drainage, traffic, speed, garbage trucks or fire trucks. Parking next to a path takes
-  7 to 8 ft more. The city's traffic engineers and the fire department must check each street.
+- Most layouts leave less than the 20 ft that the city asks for on the routes of fire trucks. The fire marshal and the traffic
+  engineers must check each street.
+- `one_way` makes each street one-way without a plan for the directions. Neighbors need a way around, and main streets such as Holmes
+  Avenue probably stay two-way.
+- The rules do not know about cars that park there today, slope, drainage, traffic, speed or garbage trucks.
 - The guide says that a pedestrian lane is temporary and does not replace a sidewalk. It must also be accessible: at most 2 percent
   cross slope.
 - Paths stop before each corner. Crosswalks are not drawn.
