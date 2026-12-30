@@ -1,10 +1,8 @@
 # walking-paths
 
-Draws painted walking paths on the streets of Five Points and the Mill District in Huntsville, Alabama that have **no sidewalk**. The
-measured width of each street decides the layout, with the layouts of [dementstreet.com](https://dementstreet.com). The results are
-a map for QGIS, files for a web page, and a table.
-
-It is a first drawing to talk about, not a design. See "Limits".
+Makes a map to plan painted walkways in Five Points and the Mill District in Huntsville, Alabama. It shows the road as it is today,
+and has a walkway for each side of each block that you can turn on or off. **You decide** which blocks get one: the map shows if it
+fits. It also writes files for a web page.
 
 ## Make the map again
 
@@ -14,7 +12,7 @@ These steps start from the files of the city and end with the map. Use one new d
 
    | File | What it is |
    | --- | --- |
-   | `3s1w25.dgn`, `3s1w36.dgn`, `3s1e30.dgn`, `3s1e31.dgn` | Base Maps, DGN: the edges of the pavement |
+   | `3s1w25.dgn`, `3s1w36.dgn`, `3s1e30.dgn`, `3s1e31.dgn` | Base Maps, DGN: the edges of the pavement, and the sidewalks |
    | `queryrackspace.pdf` | Metadata of the base maps, which explains the layers |
    | `3S1W.sid` | Aerial photo of 2026. Only the background of the map. |
 
@@ -26,11 +24,14 @@ These steps start from the files of the city and end with the map. Use one new d
    sha256sum -c sources.sha256
    ```
 
-3. Copy the edges of the pavement from the drawings ([`dgn8-to-gpkg`](../dgn8-to-gpkg/README.md)):
+3. Copy the edges of the pavement (layer 6) and the sidewalks (layer 10) from the drawings
+   ([`dgn8-to-gpkg`](../dgn8-to-gpkg/README.md)):
 
    ```sh
    nix run --refresh "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#dgn8-to-gpkg" -- \
      3s1w25.dgn 3s1w36.dgn 3s1e30.dgn 3s1e31.dgn --layer 6 --crs ESRI:102629 --output pavement.gpkg
+   nix run --refresh "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#dgn8-to-gpkg" -- \
+     3s1w25.dgn 3s1w36.dgn 3s1e30.dgn 3s1e31.dgn --layer 10 --crs ESRI:102629 --output sidewalks.gpkg
    ```
 
 4. Measure the streets ([`roadwidth`](../roadwidth/README.md)). It downloads the streets of today from OpenStreetMap:
@@ -40,12 +41,14 @@ These steps start from the files of the city and end with the map. Use one new d
      --bbox -86.5860 34.7368 -86.5695 34.7478 --output widths --pavement-file pavement.gpkg
    ```
 
-5. Draw the paths. This replaces the results of an earlier run in the same directory:
+5. Make the map:
 
    ```sh
    nix run --refresh "git+https://gitlab.com/usmcamp0811/dotfiles.git?ref=nixos#walking-paths" -- \
-     --widths widths --output paths
+     --widths widths --pavement pavement.gpkg --sidewalks sidewalks.gpkg --output paths
    ```
+
+   With the files of December 2026 it says `183 blocks. 360 walkways, two for each measured block. 116 are on.`
 
 6. Look at it. [`mrsid-decode`](../packages/mrsid-decode/README.md) makes the photo `five-points.tif` from `3S1W.sid`. The map also
    opens without it:
@@ -54,68 +57,58 @@ These steps start from the files of the city and end with the map. Use one new d
    nix run nixpkgs#qgis -- five-points.tif paths/walking-paths.gpkg
    ```
 
-   Add all layers. Then show one option at a time with the check boxes: they lie on top of each other.
+   Add all layers.
 
-| File in `paths/` | Contents |
+## The layers
+
+Each layer is in `paths/walking-paths.gpkg` for QGIS, and in a `.geojson` file with the same name for a web page.
+
+| Layer | Contents |
 | --- | --- |
-| `walking-paths.gpkg` | All layers with their colors, for QGIS |
-| `keep_two_way.geojson`, `one_way.geojson` | The shapes of each option, for a web page |
-| `blocks.geojson` | A line for each block, also those with a sidewalk, with the layout of each option |
-| `blocks.csv` | The same as a table |
+| `centerlines` | Yellow. The middle of each block, with its width and the share of each side that has a sidewalk today (0 to 1) |
+| `road_edges` | Red. The edges of the pavement in the city's drawing |
+| `sidewalks_today` | Blue. The outlines of sidewalks in the city's drawing. It also has driveways and front walks. |
+| `walkways` | Green when it is on. One shape for each side of each block, along the edge of the road |
 
-## The options
+Fields of `walkways`:
 
-A block with a sidewalk on one side gets no path. The other blocks get the first layout that fits.
-
-Option `keep_two_way`: cars go in both directions.
-
-| Width of the street | Layout | Blocks | Miles |
-| --- | --- | --- | --- |
-| 30 ft or more | 10 ft for a walkway and a solid barrier, two lanes | 13 | 1.0 |
-| 24 to 30 ft | 6 ft walkway, two lanes of 9 ft or more | 23 | 1.6 |
-| 18 to 24 ft | 6 ft walkway. 12 to 18 ft stay, and drivers wait for each other. | 57 | 4.4 |
-| less than 18 ft | People and slow cars share the street | 23 | 1.6 |
-
-Option `one_way`: cars go in one direction.
-
-| Width of the street | Layout | Blocks | Miles |
-| --- | --- | --- | --- |
-| 28 ft or more | 6 ft walkway, 7 ft for parking, one lane of 15 ft or more | 20 | 1.4 |
-| 16 to 28 ft | 6 ft walkway, one lane of 10 ft or more | 84 | 6.3 |
-| less than 16 ft | People and slow cars share the street | 12 | 0.9 |
-
-In both, 65 blocks (4.7 miles) have a sidewalk, and 2 very short pieces have no measurement. The counts are for the files and the
-OpenStreetMap streets of December 2026.
-
-| Number | Source |
+| Field | Meaning |
 | --- | --- |
-| Walkway 6 ft: 5 ft to walk, and bending posts | dementstreet.com, "Barriers" |
-| Solid barrier when 20 ft stay clear, so from 30 ft | dementstreet.com, "Barriers" |
-| Lane 9 ft, parking 7 ft, one lane 15 ft next to parking, one lane about 10 ft | dementstreet.com, "One-way" |
-| 12 ft for two directions that take turns | FHWA, [Small Town and Rural Multimodal Networks](https://www.fhwa.dot.gov/environment/bicycle_pedestrian/publications/small_towns/fhwahep17024_lg.pdf), "Yield Roadway". Below 15 ft it needs places to pull over. |
-| Shared street | A choice of this program for streets where nothing else fits. The site does not describe it. |
+| `block`, `side` | Together they name one walkway, for example block 101, `west`. `block` is the position in `network.json` of the simulation. |
+| `show` | On or off |
+| `walkway_ft` | 6 ft: 5 to walk, and a row of posts. Change it with `--walkway`. |
+| `narrow_width_ft` | The width of the narrow parts of the block (10th percentile) |
+| `left_for_cars_ft` | `narrow_width_ft` less one walkway. With both sides on, take off `walkway_ft` once more. |
+| `sidewalk_today` | The share of this side that has a sidewalk today |
 
-- The width of a block is its 10th percentile, so the narrow parts decide.
-- The blocks, homes and sidewalks are those of the [sidewalk simulation](../sidewalk-sim/README.md#the-map-data).
-- The path stays on one side for the whole street: the side with more sidewalk today, or else with more homes.
-- `measure_first` is true when 2 ft more or less changes the layout. `fire_truck_width` is true when 20 ft stay for cars.
+## Turn a walkway on or off
 
-To change a number or to add an option, change `OPTIONS` and `COLORS` at the start of `walking_paths.py`.
+1. In QGIS, select the layer `walkways` and click the pencil (Toggle Editing).
+2. Zoom in until the walkways that are off show as dashed outlines.
+3. Click a walkway with the Identify tool, open its form, and change `show`.
+4. Save the edits.
+5. Run step 5 again with the same `--output`. It keeps your choices and writes the `.geojson` files with them.
+
+A new map starts with one side on for each block without a sidewalk: the side with more sidewalk today, or else with more homes. That is
+only a start. To begin again, delete the directory `paths`. Changes other than `show`, such as a moved corner, are lost in step 5.
+
+## Which sidewalk data to believe
+
+There are two sources. `sidewalk_today` is from the [sidewalk simulation](../sidewalk-sim/README.md#the-map-data): a city map of 2018,
+OpenStreetMap, and corrections by a neighbor. `sidewalks_today` is the drawing. They were compared on both sides of 180 blocks and
+mostly agree. Where they do not, for example on Stevens Avenue, the simulation has sidewalks that are missing in the drawing. Use the
+simulation to know if there is a sidewalk, and the drawing to see where it is.
+
 `nix build .#walking-paths` runs the tests.
 
 ## Limits
 
+- This is a drawing to talk about, not a design. It does not know about parked cars, slope, drainage, traffic or speed. City engineers
+  must check each street, and the fire marshal too: the city asks for 20 ft of clear width on the routes of fire trucks.
 - Nobody measured on the ground. The drawing and the photo of the city differ by more than 2 ft at about half of the places.
-- Most layouts leave less than the 20 ft that the city asks for on the routes of fire trucks. The fire marshal and the traffic
-  engineers must check each street.
-- `one_way` makes each street one-way without a plan for the directions. Neighbors need a way around, and main streets such as Holmes
-  Avenue probably stay two-way.
-- The rules do not know about cars that park there today, slope, drainage, traffic, speed or garbage trucks.
-- The guide says that a pedestrian lane is temporary and does not replace a sidewalk. It must also be accessible: at most 2 percent
-  cross slope.
-- Paths stop before each corner. Crosswalks are not drawn.
-- On a block with a part of a sidewalk, the path runs along the whole block.
 - The drawing can be some feet away from the photo.
+- Walkways stop before each corner. Crosswalks are not drawn.
+- Three short blocks have no width and no walkway.
 
 ## Before you share it
 

@@ -239,7 +239,7 @@ are also valid in the city photo, the photo width is 1.4 ft larger (median). 55 
 Neither is proven right: nobody measured on the ground, and the city does not state an accuracy. The drawings have no date for each
 street, only the date of the export.
 
-[`walking-paths`](../walking-paths/README.md) uses these widths to draw painted walking paths. Its README has all steps from the
+[`walking-paths`](../walking-paths/README.md) uses these widths to plan painted walkways. Its README has all steps from the
 files of the city to the map.
 
 ## Limits

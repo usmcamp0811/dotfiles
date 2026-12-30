@@ -1,4 +1,4 @@
-# Draws painted walking paths on the streets without a sidewalk, from the measured widths of roadwidth. See README.md.
+# Makes a map to plan painted walkways, one block at a time, from the measured widths of roadwidth. See README.md.
 {
   lib,
   python3,
@@ -27,7 +27,7 @@ python3.pkgs.buildPythonApplication {
   makeWrapperArgs = ["--add-flags" "--streets=${../sidewalk-sim/data/network.json}"];
 
   meta = {
-    description = "Draw painted walking paths on streets that have no sidewalk and are wide enough";
+    description = "Make a map to plan painted walkways, one block at a time";
     mainProgram = "walking-paths";
     platforms = lib.platforms.linux;
   };
