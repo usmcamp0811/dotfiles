@@ -127,8 +127,8 @@ To correct one block, change the export and run the script again.
   The sidewalk layer of the city's map server would be better.
 - Homes are buildings of the size of a house, near a street. A few are sheds or shops. A building with several addresses and no listed
   business has one home for each address, and then it can be larger. That counts duplexes, townhomes and row houses.
-- The address data has one point for a whole apartment building. The number of apartments of the two in this area is in `APARTMENTS` in
-  `tools/make_network.py`, from their listings. They are a third of all homes, so they move the percentages.
+- The two large apartment buildings, with 352 and 148 apartments, are in `apartments` in `data/network.json` and on the page's map. They
+  are not in any total, and they do not change which street goes first.
 - The price is for each foot of street in the 2023 contract. Stevens Avenue got two sidewalks, so one can be cheaper than that.
 - Curbs, drainage, trees, walls and property that the city must buy are only in the differences between projects.
 - Sidewalks that developers build, or that come with the resurfacing of a street, are not in the model. Both can make it faster.

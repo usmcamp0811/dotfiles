@@ -20,6 +20,8 @@ end
     network = SidewalkSim.NETWORK
     @test all(home[3] == home[4][1] && allunique(home[4]) for home in network["homes"])
     @test sum(b.homes for b in BLOCKS) == HOMES == sum(home[5] for home in network["homes"])
+    # The large apartment buildings are on the map, and not in the totals.
+    @test length(network["apartments"]) == 2 && isempty(intersect([h[1:2] for h in network["apartments"]], [h[1:2] for h in network["homes"]]))
     # On the corner of Stevens Avenue and Coleman Street: Coleman has no sidewalk, Stevens has two.
     corner = argmin(home -> hypot(home[1] + 86.57396, home[2] - 34.744688), network["homes"])
     streets(home) = Set(BLOCKS[i].street for i in home[4])

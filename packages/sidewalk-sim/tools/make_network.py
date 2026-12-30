@@ -44,11 +44,12 @@ QUARTER_MILE = 1320
 ONE_CROSSING = 60  # feet
 NEXT_TO = 130  # feet from the middle of a building to the middle of a street
 BUILDING = 650  # square feet. Smaller ones are sheds.
-HOUSE = 4500  # square feet. Larger ones are homes only with several addresses and no listed business, or as APARTMENTS.
+HOUSE = 4500  # square feet. Larger ones are homes only with several addresses and no listed business.
 FROM_WALL = 82  # feet from the wall of an apartment building to the middle of a street
 
-# The number of homes behind one address, where the address data has only one point for all of them. From apartments.com, December 2026.
-APARTMENTS = {("401", "Pratt Avenue"): 352, ("415", "Halsey Avenue"): 148}
+# Large apartment buildings, with their number of apartments from apartments.com, December 2026. They are on the map, but they are not in
+# `homes`: one building would move every percentage, and it would decide which streets come first.
+APARTMENTS = {("401", "Pratt Avenue"): ("Stella at Five Points", 352), ("415", "Halsey Avenue"): ("The Lofts at Dallas Mill", 148)}
 
 
 def feet(lon, lat):
@@ -275,29 +276,32 @@ def main():
                 destinations.append((p, place["name"], place["cat"], i + 1, [k + 1 for k in around]))
 
     addresses = [(feet(a["lon"], a["lat"]), (a["number"], street_name(a["street"]))) for a in json.loads((source / "addr.json").read_text())]
-    homes = []
+    homes, apartments = [], []
     for building, ring, area, middle in buildings:
         if area < BUILDING or building["subtype"] not in (None, "residential") or building["class"] == "garage":
             continue
         if building["class"] == "apartments":
             _, address = min((math.dist(middle, p), address) for p, address in addresses)
-            count = APARTMENTS.get(address, 0)
-            points, limit = [along(ring, at)[0] for at in range(0, int(length(ring)), 10)], FROM_WALL
-        else:
-            # Each address in a building is a home: row houses, townhomes and duplexes. In a building with a business, they can be shops.
-            count = sum(inside(p, ring) for p, _ in addresses)
-            if any(inside(feet(p["lon"], p["lat"]), ring) for p in places):
-                count = 1
-            if area > HOUSE and count < 2:
-                continue
-            count = max(1, count)
-            points, limit = [middle], NEXT_TO
-            if any(math.dist(middle, p) < 45 for p in shops):  # a shop, also when it is closed now
-                continue
-        i, side = closest(points, limit)
-        if i is not None and count:
+            walls = [along(ring, at)[0] for at in range(0, int(length(ring)), 10)]
+            i, _ = closest(walls, FROM_WALL)
+            if i is not None and address in APARTMENTS:
+                name, count = APARTMENTS[address]
+                around = [i] + [k for k in streets_around(walls, ring, kept, large, FROM_WALL) if k != i]
+                apartments.append([*degrees(*middle), i + 1, [k + 1 for k in around], count, name])
+            continue
+        # Each address in a building is a home: row houses, townhomes and duplexes. In a building with a business, they can be shops.
+        count = sum(inside(p, ring) for p, _ in addresses)
+        if any(inside(feet(p["lon"], p["lat"]), ring) for p in places):
+            count = 1
+        if area > HOUSE and count < 2:
+            continue
+        if any(math.dist(middle, p) < 45 for p in shops):  # a shop, also when it is closed now
+            continue
+        count = max(1, count)
+        i, side = closest([middle], NEXT_TO)
+        if i is not None:
             out[i]["homes_left" if side == 1 else "homes_right"] += count
-            around = [i] + [k for k in streets_around(points, ring, kept, large, limit) if k != i]
+            around = [i] + [k for k in streets_around([middle], ring, kept, large) if k != i]
             homes.append([*degrees(*middle), i + 1, [k + 1 for k in around], count])
 
     json.dump(
@@ -306,6 +310,7 @@ def main():
             "credit": "Streets © OpenStreetMap contributors (ODbL). Buildings and places: Overture Maps Foundation 2026-12-16. Sidewalks: City of Huntsville map of July 2018 and OpenStreetMap, with corrections by a neighbor (December 2026).",
             "blocks": out,
             "homes": homes,
+            "apartments": apartments,
             "destinations": [[*degrees(*p), name, kind, block, around] for p, name, kind, block, around in destinations],
         },
         sys.stdout,

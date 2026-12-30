@@ -184,7 +184,7 @@ footer{background:var(--sign);color:#1d1c22;padding:28px var(--pad)}footer h2{fo
 <div id="time"><button type="button" id="play">Play</button><input type="range" id="year" min="0" max="30" value="5" step="1" aria-label="Year on the map"><output id="when" for="year" class="num"></output>
 <p id="now" class="res num"></p></div>
 <ul id="key"></ul>
-<p class="credit"><b>One typical future.</b> The map shows the one simulated future that is nearest to the middle of all 300. It can differ from the percentages by a few points. <span id="credit"></span></p>
+<p class="credit"><b>One typical future.</b> The map shows the one simulated future that is nearest to the middle of all 300. It can differ from the percentages by a few points. <span id="flats"></span> <span id="credit"></span></p>
 </div>
 <form id="controls" aria-label="Settings">
 <h2>Change the plan</h2>
@@ -204,7 +204,7 @@ footer{background:var(--sign);color:#1d1c22;padding:28px var(--pad)}footer h2{fo
 <h3 id="verdict" role="status"></h3><p id="why"></p>
 <div class="pair"><div id="shops"></div><div id="way"><svg id="mini" role="img" aria-label="Map of the route. The steps are in the list below it."></svg><div id="steps"></div></div></div>
 </div>
-<details><summary>How a home counts as connected</summary><ul id="rules"><li>Each address in a house, duplex or townhome is one home. Two large apartment buildings count every apartment: 352 at 401 Pratt Avenue and 148 at 415 Halsey Avenue.</li><li>A street next to the home has a sidewalk along at least 90% of one side of the block, or a painted walkway. A home across the street counts too.</li><li>A home on a corner counts on all the streets that meet there, so a sidewalk around the corner is enough. You cross one street at most.</li><li>From there, an unbroken line of such blocks reaches a block with a shop, a restaurant or a pharmacy.</li><li>Corners always count as passable. Crosswalks and ramps are not in the data.</li><li>There is no limit on distance. The list has the nearest shops first.</li></ul><p>Shops: Overture Maps Foundation, December 2026. A shop can be closed or missing. Addresses: National Address Database, a public record. Your search stays in your browser until you open a link.</p></details>
+<details><summary>How a home counts as connected</summary><ul id="rules"><li>Each address in a house, duplex or townhome is one home. The two large apartment buildings are on the map but not in any total, because they would move the percentages too much.</li><li>A street next to the home has a sidewalk along at least 90% of one side of the block, or a painted walkway. A home across the street counts too.</li><li>A home on a corner counts on all the streets that meet there, so a sidewalk around the corner is enough. You cross one street at most.</li><li>From there, an unbroken line of such blocks reaches a block with a shop, a restaurant or a pharmacy.</li><li>Corners always count as passable. Crosswalks and ramps are not in the data.</li><li>There is no limit on distance. The list has the nearest shops first.</li></ul><p>Shops: Overture Maps Foundation, December 2026. A shop can be closed or missing. Addresses: National Address Database, a public record. Your search stays in your browser until you open a link.</p></details>
 </div></section>
 
 <section class="band dark" id="compare"><div class="in">
@@ -387,7 +387,7 @@ function buildMap(){
     let bits='';for(const k of['left','right'])if(b[k]>0&&!two(k))for(const[a,z]of BACK.part[i+1+k[0]]||[])bits+=D(beside(cut(l,Math.max(m,a*n),Math.min(n-m,z*n)),k==='left'?w:-w).filter(Boolean)).replace(/^M$/,'');
     const cross=c=>[...at[c]].filter(s=>s!==short_(b.street)).map(s=>s.replace(/ (Avenue|Street|Way)$/,''))[0]||'the last corner on this map';
     return{l,side,today,bits,mainSide:b.left>=b.right?'left':'right',name:cross(b.from)+' to '+cross(b.to),mid:cut(l,n/2-1,n/2+1)[0]}});
-  const H=map.homes.map(h=>{const d=BACK.homes[h[0].toFixed(6)+','+h[1].toFixed(6)],[x,y]=xy(h);return[d||`M${x-9|0} ${y-9|0}h18v18h-18z`,h[3].map(i=>i-1)]});
+  const H=[...map.homes,...map.apartments].map(h=>{const d=BACK.homes[h[0].toFixed(6)+','+h[1].toFixed(6)],[x,y]=xy(h);return[d||`M${x-9|0} ${y-9|0}h18v18h-18z`,h[3].map(i=>i-1)]});
   $('map').setAttribute('viewBox',`0 0 ${BACK.w} ${BACK.h}`);
   const label=(s,lon,lat,small)=>{const p=xy([lon,lat]);let best,bd=1e9;map.blocks.forEach((b,i)=>{if(!b.street.startsWith(s))return;const g=geo[i],d=Math.hypot(g.mid[0]-p[0],g.mid[1]-p[1]);if(d<bd){bd=d;best=g}});if(!best)return'';
     const n=long(best.l),[a,b]=[cut(best.l,n/2-2,n/2+2)].map(q=>[q[0],q[q.length-1]])[0];let r=Math.atan2(b[1]-a[1],b[0]-a[0])*57.3;if(r>88)r-=180;if(r<-92)r+=180;
@@ -405,8 +405,8 @@ function buildMap(){
 <path class="w a" d="${geo.map(g=>g.bits+g.today.map(k=>g.side[k]).join('')).join('')}"/><path class="w p0" id="m-case"/><path class="w p" id="m-paint"/><path class="w n" id="m-new"/></g>
 ${label('Rison Avenue',-86.5719,34.746,1)+label('Stevens Avenue',-86.5719,34.7449,1)+label('Humes Avenue',-86.5719,34.7439)+label('Oshaughnessy Avenue',-86.5719,34.7429,1)+label('McCullough Avenue',-86.5735,34.7418,1)+label('Beirne Avenue',-86.5735,34.7408,1)+label('Ward Avenue',-86.5735,34.7397,1)+label('Pratt Avenue',-86.5715,34.7387)+label('Andrew Jackson Way',-86.5767,34.7434)+label('Dement Street',-86.578,34.7424)+label('Schiffman Street',-86.5792,34.7435,1)+label('Meridian Street',-86.5847,34.7436)}
 ${map.destinations.map(d=>{const[x,y]=xy(d);return`<circle class="s" cx="${x|0}" cy="${y|0}"><title>${esc(d[2])}</title></circle>`}).join('')}
-${pin('Dollar General','Dollar General')+pin('Star Super Market - Huntsville','Star Super Market')+pin('Olde Towne Coffee','Olde Towne Coffee',1)+pin("Big Ed's Pizza",'Big Ed’s Pizza',1,1)}`;
-  geo.homes=H;$('credit').textContent=map.credit;
+${map.apartments.map(h=>{const[x,y]=xy(h);return`<g class="lb sm" data-x="${x}" data-y="${Math.max(y-48,45)}" data-r="0"><text dy=".34em" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff" stroke="#0c2f3f" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${h[4]} apartments</text></g>`}).join('')+pin('Dollar General','Dollar General')+pin('Star Super Market - Huntsville','Star Super Market')+pin('Olde Towne Coffee','Olde Towne Coffee',1)+pin("Big Ed's Pizza",'Big Ed’s Pizza',1,1)}`;
+  geo.homes=H;$('flats').textContent='On the map but not in the totals: '+map.apartments.map(h=>`${h[5]} (${h[4]} apartments)`).join(' and ')+'.';$('credit').textContent=map.credit;
   $('street').innerHTML=[...new Set(map.blocks.map(b=>b.street))].sort().map(s=>`<option value="${esc(s)}">${esc(short_(s))}</option>`).join('');$('street').value=street;
   // homes that no plan can connect
   const ever=reach(geo.map(()=>true)),many=l=>l.reduce((s,h)=>s+h[4],0),left=map.homes.filter(h=>!h[3].some(i=>ever[i-1])),st=[...new Set(left.map(h=>short_(map.blocks[h[2]-1].street)))];
@@ -471,8 +471,8 @@ function spot(i,x,y){ // where a point is along a block: feet from its start, an
   return{off:best[0],at:best[1]/d}}
 function nearest(x,y,name){let b=-1,bd=1e9;geo.forEach((g,i)=>{if(name&&short_(map.blocks[i].street)!==name)return;const o=spot(i,x,y).off;if(o<bd){bd=o;b=i}});return[b,bd]}
 function place(h){ // the block of a home: as the simulation counts it, and on the street of its address
-  const k=h.hx!=null&&map.homes.findIndex(m=>{const p=xy(m);return Math.abs(p[0]-h.hx)<1.6&&Math.abs(p[1]-h.hy)<1.6});h.counted=h.hx!=null&&k>=0;
-  const own=nearest(h.x,h.y,h.s);h.own=own[1]<120?own[0]:-1;h.block=h.counted?map.homes[k][2]-1:h.own>=0?h.own:nearest(h.x,h.y)[0];h.starts=h.counted?map.homes[k][3].map(i=>i-1):[h.block];const e=spot(h.block,h.x,h.y);h.past=!h.counted&&e.off>50&&(e.at<.001||e.at>.999)}
+  const k=h.hx!=null&&map.homes.findIndex(m=>{const p=xy(m);return Math.abs(p[0]-h.hx)<1.6&&Math.abs(p[1]-h.hy)<1.6});h.counted=h.hx!=null&&k>=0;h.flat=h.hx!=null&&map.apartments.find(m=>{const p=xy(m);return Math.abs(p[0]-h.hx)<1.6&&Math.abs(p[1]-h.hy)<1.6});
+  const own=nearest(h.x,h.y,h.s);h.own=own[1]<120?own[0]:-1;h.block=h.counted||h.flat?(h.flat||map.homes[k])[2]-1:h.own>=0?h.own:nearest(h.x,h.y)[0];h.starts=h.counted||h.flat?(h.flat||map.homes[k])[3].map(i=>i-1):[h.block];const e=spot(h.block,h.x,h.y);h.past=!h.counted&&!h.flat&&e.off>50&&(e.at<.001||e.at>.999)}
 // The shortest way to every shop, over open blocks only, or over all blocks when open is null. Distances in feet.
 // A home or a shop on a corner has more than one block. A block that only meets it at the corner counts from that corner.
 function ways(starts,x,y,open){
@@ -500,7 +500,7 @@ function check(){
   $('found').hidden=false;document.querySelectorAll('[data-y]').forEach(b=>{const y=+b.dataset.y;b.textContent=y?2026+y+', simulated':'Today';b.setAttribute('aria-pressed',y===i)});
   $('verdict').textContent=`${name}, ${home.label} ${i?'could':'can'} walk to ${yes.size===N?'all '+N:yes.size?yes.size+' of '+N:'none of the '+N} shops on an unbroken way.`.replace(/^October/,'In October');
   const B=map.blocks[home.block],on=short_(B.street),names=[...new Set(home.starts.map(i=>short_(map.blocks[i].street)))],corner=names.length>1,state=i?`This year is one typical future of the plan “${PLANS[plan()][0]}”${val('neighborhood_fund')?' with '+usd(val('neighborhood_fund'))+' a year':', without extra money'}. `:'This uses only sidewalks that are on the map today. ';
-  let more='';if(!home.counted)more=(home.past?' This address is just past the end of the mapped blocks, so the way starts at the nearest one. Check the first steps yourself.':'')+(home.past?' It':' This address')+' is not one of the homes in the count. It can be a business or a building that is missing from the map.';
+  let more='';if(home.flat)more=` This is ${home.flat[5]}, with ${home.flat[4]} apartments. It is on the map but not in the totals, because it would move the percentages too much.`;else if(!home.counted)more=(home.past?' This address is just past the end of the mapped blocks, so the way starts at the nearest one. Check the first steps yourself.':'')+(home.past?' It':' This address')+' is not one of the homes in the count. It can be a business or a building that is missing from the map.';
   else if(corner)more=` It is on a corner, so it counts on ${names.slice(0,-1).join(', ')} and ${names.at(-1)}.`;
   $('why').textContent=state+(home.starts.some(i=>open[i])?'':corner?'None of the streets at its corner has a full sidewalk, so the way stops at the front door. ':`Its block, ${on} from ${geo[home.block].name}, has ${Math.max(B.left,B.right)?`a sidewalk on only ${Math.round(Math.max(B.left,B.right)*100)}% of its better side`:'no sidewalk'}, so the way stops at the front door. `)+more.trim();
   if(target===null||!(yes.has(target)||all.has(target)))target=near(yes)[0]?.[0]??no[0][0];
