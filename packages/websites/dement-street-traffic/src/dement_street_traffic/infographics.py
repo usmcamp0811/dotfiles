@@ -31,6 +31,7 @@ INFOGRAPHICS = (
     Infographic("we-live-on-islands", "We live on islands", "A map of the homes in Five Points and the Mill District with no sidewalk on their street."),
     Infographic(DAILY, "We're already walking here", "One week of people on foot and on bikes, counted by a camera on Dement Street. The numbers are updated every day."),
     Infographic("shops-right-there", "The shops are right there. The sidewalk isn't.", "How a missing sidewalk can cost a neighborhood shop a sale."),
+    Infographic("two-trucks-fit", "Two trucks fit. You don't.", "A map of the streets with no sidewalk that are too narrow for a walkway and two lanes, and one idea for them."),
     Infographic("painted-walkway", WALKWAY, WALKWAY_TEXT),
     Infographic("cost-of-driving", "Around here, you need a car. Here's the bill.", "What one used car costs in a month."),
     Infographic("railway-detour", "2,000 feet to the bakery. A mile to walk there.", "The long way around the railway that cuts the Mill District in half."),
