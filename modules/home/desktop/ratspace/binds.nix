@@ -69,7 +69,7 @@ in {
             (bind "super" "v" "ToggleFloatingPane")
             (bind "" "Tab" "CycleLayout")
             (bind "super" "m" "CycleLayout")
-            (bind "" "f" "TogglePaneFullscreen")
+            (bind "" "f" "TogglePaneMaximized") # added by overlays/flake-inputs/ratspace-maximize.patch
             (bind "shift" "f" "TogglePaneFullscreen")
 
             # Panes

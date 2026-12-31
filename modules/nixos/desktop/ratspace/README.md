@@ -73,4 +73,8 @@ to permit console switching again.
    nix build --no-link --impure --expr '(builtins.getFlake "git+file://${toString ./.}").pkgs.x86_64-linux.nixpkgs.ratspace'
    ```
 
-`overlays/flake-inputs` ignores one upstream test that fails at random. Remove that override when upstream corrects it.
+`overlays/flake-inputs` changes the package in two ways. Check both after an update:
+
+- `ratspace-maximize.patch` adds the `TogglePaneMaximized` action (ALT + F) and a test for it. If it does not apply,
+  rebase it, or bind ALT + F to `TogglePaneFullscreen` and remove it.
+- One upstream test that fails at random is ignored. Remove this when upstream corrects it.

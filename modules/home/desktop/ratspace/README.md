@@ -49,7 +49,8 @@ Tabs are the equivalent of workspaces, and panes of windows.
 | ALT + N / V | Notifications, clipboard history (Ratspace's own) |
 | ALT + H J K L | Focus the pane in that direction |
 | ALT + SHIFT + H J K L | Move the pane |
-| ALT + F, ALT + SHIFT + F | Fullscreen (Ratspace has one type) |
+| ALT + F | Maximize: fill the screen, and the app keeps its tabs and toolbar |
+| ALT + SHIFT + F | Fullscreen, like F11 in a browser |
 | ALT + Tab | Next layout |
 | SUPER + ALT + V | Float or tile the pane |
 | CTRL + ALT + Left / Right | Previous or next tab |

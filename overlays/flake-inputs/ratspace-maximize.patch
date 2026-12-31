@@ -1,0 +1,185 @@
+diff --git a/crates/ratspace/src/compositor/state/focus.rs b/crates/ratspace/src/compositor/state/focus.rs
+index a97050f..cb71f88 100644
+--- a/crates/ratspace/src/compositor/state/focus.rs
++++ b/crates/ratspace/src/compositor/state/focus.rs
+@@ -679,6 +679,7 @@ impl State {
+             && !matches!(
+                 action,
+                 MultiplexerAction::TogglePaneFullscreen
++                    | MultiplexerAction::TogglePaneMaximized
+                     | MultiplexerAction::Copy
+                     | MultiplexerAction::Paste
+                     | MultiplexerAction::ToggleViMode
+@@ -813,11 +814,16 @@ impl State {
+                     self.stop_with_error(error.context("reset space camera"));
+                 }
+             }
+-            Some(MultiplexerAction::TogglePaneFullscreen) => {
+-                let result = if self.fullscreen.is_some() {
++            Some(
++                action @ (MultiplexerAction::TogglePaneFullscreen
++                | MultiplexerAction::TogglePaneMaximized),
++            ) => {
++                let maximized = action == MultiplexerAction::TogglePaneMaximized;
++                let shown = self.fullscreen.as_ref().map(|f| f.maximized);
++                let result = if shown == Some(maximized) {
+                     self.exit_fullscreen()
+                 } else {
+-                    self.enter_fullscreen()
++                    self.enter_fullscreen(maximized)
+                 };
+                 if let Err(error) = result {
+                     self.stop_with_error(error.context("toggle pane fullscreen"));
+diff --git a/crates/ratspace/src/compositor/state/fullscreen.rs b/crates/ratspace/src/compositor/state/fullscreen.rs
+index 0548afa..a0802ca 100644
+--- a/crates/ratspace/src/compositor/state/fullscreen.rs
++++ b/crates/ratspace/src/compositor/state/fullscreen.rs
+@@ -12,6 +12,8 @@ use smithay::{
+ pub(super) struct Fullscreen {
+     pub pane: PaneId,
+     pub app: Option<WlSurface>,
++    /// Fill the output without telling the app, so a browser keeps its tabs and toolbar.
++    pub maximized: bool,
+ }
+ 
+ impl State {
+@@ -27,7 +29,10 @@ impl State {
+             return;
+         }
+         let requested = surface.wl_surface();
+-        let active = self.fullscreen.as_ref().and_then(|f| f.app.as_ref()) == Some(requested);
++        let active = self
++            .fullscreen
++            .as_ref()
++            .is_some_and(|f| !f.maximized && f.app.as_ref() == Some(requested));
+         let focused = self
+             .app_focus
+             .as_ref()
+@@ -42,7 +47,7 @@ impl State {
+             return;
+         }
+         let result = if enable {
+-            self.enter_fullscreen()
++            self.enter_fullscreen(false)
+         } else {
+             self.exit_fullscreen()
+         };
+@@ -51,7 +56,7 @@ impl State {
+         }
+     }
+ 
+-    pub(super) fn enter_fullscreen(&mut self) -> Result<()> {
++    pub(super) fn enter_fullscreen(&mut self, maximized: bool) -> Result<()> {
+         self.exit_fullscreen()?;
+         if self.space.visible {
+             self.finish_space_animations()?;
+@@ -81,7 +86,11 @@ impl State {
+         self.window_fade = None;
+         self.pane_animations.clear();
+         self.pending_pane_geometry = None;
+-        self.fullscreen = Some(Fullscreen { pane, app });
++        self.fullscreen = Some(Fullscreen {
++            pane,
++            app,
++            maximized,
++        });
+         self.resize_terminal()?;
+         self.request_redraw();
+         Ok(())
+@@ -140,7 +149,7 @@ impl State {
+             {
+                 self.desktop.map_element(window.clone(), (0, 0), false);
+                 if let Some(toplevel) = window.toplevel() {
+-                    set_flag(toplevel, true);
++                    set_flag(toplevel, !full.maximized);
+                 }
+                 xdg_shell::resize_toplevel(&window, size, false);
+                 self.desktop.refresh();
+diff --git a/crates/ratspace/src/multiplexer/mod.rs b/crates/ratspace/src/multiplexer/mod.rs
+index 22db57e..1d66dda 100644
+--- a/crates/ratspace/src/multiplexer/mod.rs
++++ b/crates/ratspace/src/multiplexer/mod.rs
+@@ -140,6 +140,8 @@ pub(crate) enum MultiplexerAction {
+     ToggleFloatingPane,
+     /// Fill the output with the focused pane, preserving the layout underneath.
+     TogglePaneFullscreen,
++    /// Fill the output with the focused pane, but let its app keep its normal window controls.
++    TogglePaneMaximized,
+     /// Run a command in a floating pane over the tab, or close it if it's open: the binding's
+     /// `command`, in the active pane's directory. It closes when the command exits.
+     ExecPopup,
+diff --git a/crates/ratspace/tests/headless/client.rs b/crates/ratspace/tests/headless/client.rs
+index 2bb869f..7969eb7 100644
+--- a/crates/ratspace/tests/headless/client.rs
++++ b/crates/ratspace/tests/headless/client.rs
+@@ -108,6 +108,38 @@ pub(super) fn check_initial_size(socket: UnixStream, expected: (i32, i32)) {
+     }
+ }
+ 
++#[allow(dead_code)] // Only session tests drive the viewer keyboard.
++pub(super) fn exercise_maximized(socket: UnixStream, toggle: impl Fn()) {
++    let connection = Connection::from_socket(socket).unwrap();
++    let (registry, mut queue) = registry_queue_init::<Client>(&connection).unwrap();
++    let q = queue.handle();
++    let compositor: wl_compositor::WlCompositor = registry.bind(&q, 1..=1, ()).unwrap();
++    let wm: xdg_wm_base::XdgWmBase = registry.bind(&q, 1..=1, ()).unwrap();
++    let surface = compositor.create_surface(&q, ());
++    let xdg = wm.get_xdg_surface(&surface, &q, ());
++    let window = xdg.get_toplevel(&q, ());
++    surface.commit();
++    let mut client = Client::default();
++    queue.roundtrip(&mut client).unwrap();
++    let tiled = client.window_size;
++    assert_ne!(tiled, (800, 480));
++    toggle();
++    wait_for(&mut queue, &mut client, |c| c.window_size == (800, 480));
++    assert!(!client.fullscreen);
++    // The app can still go fullscreen itself, for example to play a video.
++    window.set_fullscreen(None);
++    wait_for(&mut queue, &mut client, |c| c.fullscreen);
++    window.unset_fullscreen();
++    wait_for(&mut queue, &mut client, |c| {
++        !c.fullscreen && c.window_size == tiled
++    });
++    toggle();
++    wait_for(&mut queue, &mut client, |c| c.window_size == (800, 480));
++    assert!(!client.fullscreen);
++    toggle();
++    wait_for(&mut queue, &mut client, |c| c.window_size == tiled);
++}
++
+ #[allow(dead_code)] // Only session tests drive the viewer keyboard.
+ pub(super) fn exercise_fullscreen(socket: UnixStream, toggle: impl Fn(), resize: impl Fn()) {
+     let connection = Connection::from_socket(socket).unwrap();
+diff --git a/crates/ratspace/tests/sessions/viewer.rs b/crates/ratspace/tests/sessions/viewer.rs
+index 12689f6..3620a96 100644
+--- a/crates/ratspace/tests/sessions/viewer.rs
++++ b/crates/ratspace/tests/sessions/viewer.rs
+@@ -3323,6 +3323,27 @@ fn app_fullscreen_requests_and_shortcuts_restore_the_split_in_both_views() {
+     }
+ }
+ 
++#[test]
++fn maximized_app_fills_the_output_without_the_fullscreen_state() {
++    let home = Home::new();
++    home.config(
++        r#"
++        compositor.animations.enabled = false
++        bar.command = []
++        [bindings.multiplexer]
++        keys = [{ key = "n", action = "NewPane" }, { key = "f", action = "TogglePaneMaximized" }]
++    "#,
++    );
++    let info = home.run(&["open", "work", "--size", "800x480"]);
++    let peer = Viewer::attach(&info);
++    peer.shortcut(57, false); // N
++    until(|| home.run(&["pane", "list"]).as_array().unwrap().len() == 2);
++    client::exercise_maximized(
++        UnixStream::connect(info["wayland_display"].as_str().unwrap()).unwrap(),
++        || peer.shortcut(41, false), // F
++    );
++}
++
+ #[test]
+ fn fullscreen_component_restores_its_size_and_position() {
+     let home = Home::new();

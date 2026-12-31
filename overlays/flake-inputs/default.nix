@@ -21,6 +21,9 @@ in {
   # Ratspace desktop (fmf.desktop.ratspace). One upstream test is ignored: it renames a session that may still
   # be saving, so it fails at random ("session is saving, try again"). All other upstream tests still run.
   ratspace = inputs.ratspace.packages.${system}.ratspace.overrideAttrs (old: {
+    # Adds the TogglePaneMaximized action. Upstream only has fullscreen, which makes browsers hide their tabs.
+    # Drop the patch when upstream has an equivalent.
+    patches = (old.patches or []) ++ [./ratspace-maximize.patch];
     postPatch =
       (old.postPatch or "")
       + ''
