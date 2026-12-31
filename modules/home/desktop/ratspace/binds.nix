@@ -26,6 +26,12 @@ with lib; let
 
   playerctl = getExe pkgs.playerctl;
   volume = change: ["wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" change];
+
+  # A floating terminal that stands in for a Hyprland special workspace. The popup closes on the second press,
+  # but its tmux session keeps running. -A -D moves the session here when it is open on another tab.
+  tmux = getExe pkgs.tmux;
+  scratchpad = with_: name:
+    bind with_ "`" "ExecPopup" // {command = [tmux "-L" "ratspace" "new-session" "-A" "-D" "-s" name];};
 in {
   config = mkIf cfg.enable {
     fmf.desktop.ratspace.settings.bindings = {
@@ -51,9 +57,13 @@ in {
 
             # System
             (exec "super" "l" ["/run/wrappers/bin/physlock"])
-            # Log out. "desktop" is the session that modules/nixos/desktop/ratspace starts; $RATSPACE_SESSION is
-            # not usable because `ratspace reload` removes it.
-            (exec "super|ctrl" "l" ["ratspace" "session" "stop" "desktop"])
+            # Log out, and stop the scratchpads. "desktop" is the session that modules/nixos/desktop/ratspace
+            # starts; $RATSPACE_SESSION is not usable because `ratspace reload` removes it.
+            (exec "super|ctrl" "l" ["sh" "-c" "${tmux} -L ratspace kill-server; ratspace session stop desktop"])
+
+            # Scratchpads (Hyprland special workspaces)
+            (scratchpad "" "inactive")
+            (scratchpad "super" "scratchpad")
 
             # Layout
             (bind "super" "v" "ToggleFloatingPane")

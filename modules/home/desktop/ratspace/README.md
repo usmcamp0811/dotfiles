@@ -69,14 +69,21 @@ Tabs are the equivalent of workspaces, and panes of windows.
 | Previous, play, next | ALT + F4, F5, F6 | Player |
 | Brightness down, up | ALT + F7, F8 | Brightness |
 | Print | ALT + F11 | Window Capture: a screenshot of a pane or app |
+| ALT + ` , SUPER + ` (scratchpads) | ALT + ` , SUPER + ALT + ` | Floating scratchpad terminal, see below |
 
 If the F-keys send media keys, hold Fn too.
+
+### Scratchpads
+
+Each scratchpad is a floating tmux session. The same keys show and hide it. Programs in it keep running while it is
+hidden, and it follows you to other tabs. Log out stops it. Use scratchpads for terminal programs: a graphical app
+that you start there is not kept in the scratchpad. They do not open in the Space view.
 
 ## Not available
 
 Ratspace has no equivalent for these: tab 10, silent moves (SUPER + SHIFT + number), moves to the next or previous
-tab, scratchpads, master-layout controls (ALT + M, Z, U), pseudo-tiling (ALT + P), multiple monitors, the color
-picker, area screenshots, screen recording keys, and the waybar theme switcher.
+tab, moving a window to a scratchpad, master-layout controls (ALT + M, Z, U), pseudo-tiling (ALT + P), multiple
+monitors, the color picker, area screenshots, screen recording keys, and the waybar theme switcher.
 
 ## Ratspace only
 
