@@ -84,7 +84,8 @@ that you start there is not kept in the scratchpad. They do not open in the Spac
 
 Ratspace has no equivalent for these: tab 10, silent moves (SUPER + SHIFT + number), moves to the next or previous
 tab, moving a window to a scratchpad, master-layout controls (ALT + M, Z, U), pseudo-tiling (ALT + P), multiple
-monitors, the color picker, area screenshots, screen recording keys, and the waybar theme switcher.
+monitors, the color picker, area screenshots, screen recording keys, the waybar theme switcher, and a bar that is
+always on (Ratspace does not reserve space for one).
 
 ## Ratspace only
 
@@ -101,4 +102,5 @@ monitors, the color picker, area screenshots, screen recording keys, and the way
 | SUPER + ALT + A, + SHIFT | Go to a pane that needs attention, go back |
 | SUPER + ALT + D | Detach: return to the greeter and keep programs running |
 | SUPER + ALT + = / - / 0 | Font size |
-| Hold ALT + SHIFT | Status bar |
+| Hold ALT + SHIFT | Status bar: tabs, clock, battery, network, load (i3status) |
+| SUPER + ALT + B | Show or hide waybar, when `fmf.desktop.addons.waybar` is enabled. It covers the top of the panes |

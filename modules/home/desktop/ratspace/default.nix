@@ -18,7 +18,7 @@ in {
     '';
   };
 
-  imports = [./binds.nix];
+  imports = [./binds.nix ./waybar.nix];
 
   config = mkIf cfg.enable {
     # The same input behavior as fmf.desktop.hyprland (hyperland/variables.nix).
