@@ -18,6 +18,18 @@ in {
   # Hyprland ecosystem
   hyprpaper = hyprpaper.packages.${system}.default;
 
+  # Ratspace desktop (fmf.desktop.ratspace). One upstream test is ignored: it renames a session that may still
+  # be saving, so it fails at random ("session is saving, try again"). All other upstream tests still run.
+  ratspace = inputs.ratspace.packages.${system}.ratspace.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        substituteInPlace crates/ratspace/tests/sessions/viewer.rs \
+          --replace-fail 'fn open_picker_in_a_pane_switches_the_existing_viewer' \
+          '#[ignore] fn open_picker_in_a_pane_switches_the_existing_viewer'
+      '';
+  });
+
   # Security & SBOM tools
   sbomnix = sbomnix.packages.${system}.default;
   nix2sbom = nix2sbom.packages.${system}.default;

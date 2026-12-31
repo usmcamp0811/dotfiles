@@ -5,6 +5,7 @@
 # Subdirectories
 
 * [apps](apps/) - 1 concept
+* [desktop](desktop/) - 1 concept
 * [hardware](hardware/) - 2 concepts
 * [nfs](nfs/) - 1 concept
 * [router](router/) - Custom NixOS modules for easy router configuration with security hardening.

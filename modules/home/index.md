@@ -9,5 +9,5 @@
 # Subdirectories
 
 * [cli](cli/) - 1 concept
-* [desktop](desktop/) - 1 concept
+* [desktop](desktop/) - 2 concepts
 * [services](services/) - 1 concept

@@ -655,6 +655,14 @@ uv2nix = "uv2nix"
 url = "github:pyproject-nix/pyproject.nix"
 group = "python"
 
+# Ratspace desktop (fmf.desktop.ratspace). Not in nixpkgs, and it needs a newer Rust than nixpkgs has, so
+# it is built with upstream's own locked toolchain. Pinned past v0.5.0: that release has no XKB options,
+# hover focus, clipboard history or XWayland. After a bump, check the ignored test in overlays/flake-inputs.
+[inputs.ratspace]
+url = "github:orhun/ratspace/f2fb06334f9d5c0ea78ee662d95085bc1bcf18d8"
+group = "desktop"
+exclude_follow = ["*"]
+
 [inputs.robotnix]
 # Unmaintained upstream. Keep its tested toolchain inputs, not FMF's nixpkgs.
 url = "github:nix-community/robotnix/08685332dceb41bef8bc9210ce397dc73516567a"

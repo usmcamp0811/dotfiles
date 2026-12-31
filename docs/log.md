@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-30
+* **Ratspace desktop**: new modules `fmf.desktop.ratspace` for [NixOS](../modules/nixos/desktop/ratspace/README.md) (a session in the greeter, `physlock`, screen sharing) and [Home Manager](../modules/home/desktop/ratspace/README.md) (key bindings that follow the Hyprland module), and the pin `ratspace`. Off by default. Not yet run on a real display.
+
 ## 2026-12-28
 * **borg-status**: new command (`packages/scripts/borg-status`, [README](../packages/scripts/borg-status/README.md)) that shows the state of every borgbackup job on a list of hosts in one table, read over SSH without root. Checked with shellcheck and with fake hosts.
 

@@ -80,6 +80,7 @@
     "pyarrow": "github:nixos/nixpkgs/e8b4c13b8d206f4b01e95499aa7425765a79513e",
     "pyproject-build-systems": "github:pyproject-nix/build-system-pkgs",
     "pyproject-nix": "github:pyproject-nix/pyproject.nix",
+    "ratspace": "github:orhun/ratspace/f2fb06334f9d5c0ea78ee662d95085bc1bcf18d8",
     "robotnix": "github:nix-community/robotnix/08685332dceb41bef8bc9210ce397dc73516567a",
     "sbomnix": "github:tiiuae/sbomnix/c0a07db80c1173c4f6a7957c5ea6ec416698fc3e",
     "scientific-fhs": "github:usmcamp0811/scientific-fhs/pass-python-env-in",
@@ -1120,6 +1121,15 @@
     "rev": "d43f0e74444c1f266c640fc49ce6ce6fb69d33c3",
     "narHash": "sha256-NUMabnvaL/0Ah9WM9pBMXEp+dQjMSYjezZ/fNjXouLQ=",
     "lastModified": 1793820880,
+    "public": true
+  },
+  "ratspace": {
+    "type": "github",
+    "owner": "orhun",
+    "repo": "ratspace",
+    "rev": "f2fb06334f9d5c0ea78ee662d95085bc1bcf18d8",
+    "narHash": "sha256-whAOPdl3FPYXgFh+DT5YRsi/6ElXKsDXTBR/1Dy5sjM=",
+    "lastModified": 1798640545,
     "public": true
   },
   "robotnix": {
