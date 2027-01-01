@@ -1,6 +1,6 @@
 {pkgs, lib, ...}:
 # Qwen3.6-35B-A3B UD-Q6_K_XL for Strata: the same repository, revision and engine path as the UD-Q4_K_XL package
-# (strata-model-qwen36-35b-a3b-ud-q4-k-xl), at 6 bits. Size and SHA-256 are Strata v0.2.13.1's setup.py
+# (strata-model-qwen36-35b-a3b-ud-q4-k-xl), at 6 bits. Size and SHA-256 are Strata v0.2.49's setup.py
 # (QWEN36_FILES) and equal the LFS size and oid Hugging Face reports for this revision. Upstream plans 44 GB of RAM.
 pkgs.fetchurl {
   name = "Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf";

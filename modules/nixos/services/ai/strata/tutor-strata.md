@@ -19,8 +19,8 @@ engine, no CUDA and no weights.
 
 ## 1. Pick a model
 
-One server instance serves one model. These are in the catalog (all Qwen3.6-35B-A3B,
-Unsloth MTP GGUFs, 65,536-token context):
+One server instance serves one model. These are the Qwen3.6-35B-A3B entries of the
+catalog (Unsloth MTP GGUFs, 65,536-token context). The [README](README.md) lists the other families:
 
 | `model` id | File size | RAM upstream plans for |
 | --- | ---: | ---: |
@@ -55,8 +55,7 @@ fmf.services.ai.strata = {
 };
 ```
 
-The engine is a CUDA build and has not been built to completion in this repo's
-CI. Build it on the GPU host before you rely on it:
+The engine is a CUDA build and a long compile. Build it before you deploy:
 
 ```bash
 nix build .#strata

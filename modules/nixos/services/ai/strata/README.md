@@ -21,9 +21,9 @@ are unchanged, and the default model and agent assignments are not touched.
 
 ## What Strata can and cannot run
 
-Strata documents three model families: DeepSeek V4.1-Flash, Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. Its engine
-selects a path from the GGUF architecture; it is not a general GGUF runner, and a matching filename does not prove
-compatibility (upstream `docs/AI_SETUP.md`). Against this repository's llama.cpp catalog:
+Strata is not a general GGUF runner: each model family has its own engine path, and a matching filename does not prove
+compatibility. Four families are packaged here: Qwen3.6-35B-A3B, Qwen3.8-Flash-Next, Qwen4-35B-A3B and DeepSeek
+V4.1-Flash-1214. Against this repository's llama.cpp catalog:
 
 | Catalog model | On Strata? | Why |
 | --- | --- | --- |
@@ -32,10 +32,10 @@ compatibility (upstream `docs/AI_SETUP.md`). Against this repository's llama.cpp
 | `qwen3.5-9b` | No | Not a Strata family. Stays on llama.cpp. |
 | `qwen3-coder-30b-a3b` | No | Not a Strata family. Stays on llama.cpp. |
 | `devstral-small-2` | No | Not a Strata family. Stays on llama.cpp. |
-| Qwen3.8-Flash-Next, DeepSeek V4.1-Flash | Supported upstream, **packaged here but never run** | See below. |
+| Qwen3.8-Flash-Next, Qwen4-35B-A3B, DeepSeek V4.1-Flash | Supported upstream, **packaged here but never run** | See below. |
 
-The Qwen3.6 entries of the catalog (`lib.fmf.strataModels`; the Qwen3.8 and DeepSeek entries are in
-`lib/strata-models/default.nix`, 16 models in all):
+The Qwen3.6 entries of the catalog (`lib.fmf.strataModels`; the other entries are in
+`lib/strata-models/default.nix`, 15 models in all):
 
 | Id (what `/v1/models` reports) | File | Size | RAM upstream plans for | Context here |
 | --- | --- | ---: | ---: | ---: |
@@ -44,7 +44,7 @@ The Qwen3.6 entries of the catalog (`lib.fmf.strataModels`; the Qwen3.8 and Deep
 | `qwen3.6-35b-a3b-q8_0` | `Qwen3.6-35B-A3B-Q8_0.gguf` | 37,801,097,504 B | 52 GB | 65,536 |
 
 Revision `5bc3e238d916f48a861bac2f8a1990a0e9b7e98d` for all three. Size and SHA-256 equal those pinned in Strata
-v0.2.13.1's `setup.py` and the LFS size and oid Hugging Face reports for that revision. These are separate Nix store
+v0.2.49's `setup.py` and the LFS size and oid Hugging Face reports for that revision. These are separate Nix store
 files from the llama.cpp one: **each is its own download** (22.9, 32.6 or 37.8 GB), not a reuse, because the formats
 differ. Only the model an instance selects is built into its closure.
 
@@ -53,15 +53,40 @@ module code, but nothing has been run: on a 16 GB card more of their experts liv
 them to be slower than UD-Q4_K_XL, and `memoryMax` (64G on sledge) leaves less headroom for Q8_0. Set one with
 `fmf.services.ai.strata.model = "qwen3.6-35b-a3b-q8_0"` and the same value as the client's `model`.
 
-### Qwen3.8-Flash-Next and DeepSeek V4.1-Flash (packaged, never run)
+### Qwen3.8-Flash-Next, Qwen4 and DeepSeek V4.1-Flash (packaged, never run)
 
-Both are other engine paths, selected by the catalog entry's `family`, and the module writes each one's arguments
-and run config as upstream's `setup.py` does. Qwen3.8 comes as ISTA-DASLab sets (four sizes and a pruned Coder),
-and as Unsloth 4 to 8 bit files; DeepSeek as three 2-bit ISTA-DAS sets (1.75, 2.00 and 2.25 bits per weight). A
-sharded set is read through a directory of symlinks, its pack is a pure derivation, and the Qwen3.8 draft layer is a
-fixed-output fetch. **No Qwen3.8 or DeepSeek set has been run on a GPU from here**; the RAM figures in the catalog
-are upstream's planning numbers. They are large downloads: about 57 to 190 GB for a Qwen3.8 set, and 119 to 153 GB
-for a DeepSeek set plus a 110 GB Engram table (and a 7 GB drafter) that every DeepSeek set shares.
+The catalog entry's `family` selects the engine path. The module writes each one's arguments and run config as
+upstream's `setup.py` does. **None of these has been run on a GPU from here.**
+
+| Family | Engine program | Prepared by a derivation | Download |
+| --- | --- | --- | ---: |
+| `qwen36` | `strata.engine` | tokenizer | 23 to 38 GB |
+| `flashnext` | `strata.engine` | pack, draft layer (5.2 GB fetch) | 57 to 190 GB |
+| `qwen4` | `strata.engineQwen4` (same program, compiled for another model shape) | pack, draft layer (from the GGUF) | 37.3 GB |
+| `deepseek41` | `strata.engineDsv41` | tokenizer | 222.9 GB |
+
+* **Qwen4** (`qwen4-35b-a3b-gsq-rco-iq3_xxs`): the build upstream lists for a 16 GB card. The server recognises a
+  Qwen4 build by the model id, so keep upstream's id. The n-gram table is linked as the model's second shard, which its
+  header says it is; the engine then reads the original files and no second copy of the model is written.
+* **DeepSeek** (`deepseek-v4.1-flash-gsq-rco-iq1_s`): 103.8 GB of model at 1.50 bits per weight, a 110.6 GB Engram
+  table and an 8.5 GB drafter. The experts are about 92 GiB. What does not fit in VRAM and under `memoryMax` is read
+  from the SSD for every token that needs it, so `memoryMax` affects the speed of this model directly.
+
+### Adding or updating a model
+
+1. Add the file sizes, SHA-256 and repository revision to `lib/strata-models/pins.nix` (its header says from where).
+2. Add the entry to `lib/strata-models/default.nix`, next to one of the same family.
+3. Update the expected ids in `checks/strata-config/default.nix` and run the checks under [Validation](#validation).
+
+### Updating Strata
+
+1. Change `rev`, `version` and `hash` in `packages/applications/strata/default.nix`.
+2. Compare the build flags with upstream's `tools/packaging/build_cuda_linux.sh` and `tools/packaging/dsv41/build.py`.
+3. Compare the arguments of each family in this module with the functions named in its comments.
+4. Build `strata.engine`, `strata.engineQwen4` and `strata.engineDsv41`, then run the checks.
+
+To roll back, revert the commit: the previous engine and its model files are fetched or built again if they were
+garbage-collected.
 
 ## One instance, one model
 
@@ -148,9 +173,9 @@ fmf.services.ai.strata = {
   The launcher refuses to start if the key is missing or not 32 to 256 printable characters.
 * **Everything but `/health` requires the key** (`/v1/*`, `/metrics`, `/status`, `/props`, `/slots`). `/health` is
   open and reports status, the served model id, whether a key is required and whether the model is loaded.
-* **Pinned and offline.** The engine is built from Strata commit `628f749…` (tag v0.2.13.1) with CUDA 13.0 and the
-  llama.cpp commit upstream's `setup.py` pins (`3cf0325…`). The server runs with `--offline` and nothing downloads at
-  start. The tokenizer is extracted from the GGUF's metadata by a Nix derivation, not at service start.
+* **Pinned and offline.** The engines are built from Strata commit `3a78c82…` (tag v0.2.49) with CUDA 13.0. The server
+  runs with `--offline` and nothing downloads at start. Tokenizers and packs are made from the GGUF by Nix derivations,
+  not at service start.
 * **State vs artifacts.** Weights and the engine are store paths. Mutable state is `/var/lib/strata`
   (`tmp`, `cache`, `config`, `state`, `engine.log`), owned by the `strata` user.
 * **Unit.** Dedicated `strata` user in `video` and `render`; `Restart=on-failure` with a 30 s back-off and at most
@@ -256,7 +281,7 @@ nix build .#checks.x86_64-linux.strata-config     # module/unit/run-config/crede
 nix build .#checks.x86_64-linux.strata-opencode   # provider JSON, preserved providers, no weights on clients (eval only)
 nix build .#checks.x86_64-linux.strata-vm         # real pinned server under the real unit, mock engine: auth, streaming, failure modes
 nix build .#checks.x86_64-linux.strata-router-vm  # router, model units and polkit, mock engine: switching, stop failures, keys
-nix build .#strata.engine                         # the CUDA engine (long; use the farm)
+nix build .#strata.engine .#strata.engineQwen4 .#strata.engineDsv41   # the CUDA engines (long; use the farm)
 # on the GPU host, after deploying (not run by CI):
 strata-status
 opencode --model strata/qwen3.6-35b-a3b-ud-q4_k_xl run "reply with OK"
@@ -268,12 +293,11 @@ handling, authentication and the API shape, not inference or GPU use.
 ## Known limitations
 
 * No inference, CUDA initialisation, GPU use, RAM use or tool-call behaviour of the real engine has been exercised by
-  this repository's tests; those need the GPU host. The engine's derivation evaluates, but at the time of writing it
-  had **not been built to completion**: the farm builds of the CUDA 13.0 toolkit pieces failed on gRPC transfer
-  errors when driven from a microVM. Build it on the GPU host (`nix build .#strata`) before relying on it.
-* One model per instance; Qwen3.8-Flash-Next is not packaged (above).
+  this repository's tests; those need the GPU host. The three engines build on the farm and start without a GPU
+  (`--version`), nothing more.
+* One model per instance; the router switches between instances.
 * Upstream pins exact Python package versions in `requirements.txt`; this package uses nixpkgs' versions.
-* `STRATA_PORTABLE=ON` (AVX2 baseline for ggml-cpu) is used so the farm build does not target the farm machine's CPU.
+* `STRATA_PORTABLE=ON` (AVX2 baseline) is used so the farm build does not target the farm machine's CPU.
   A `-march=native` build on the host itself could be faster for CPU-side experts: `portable = false`, unmeasured.
 * The CPU-expert, CCD and thread settings are the engine's defaults; none is benchmarked here.
 * `/health` is unauthenticated and discloses the model id and load state to anyone who can reach the proxy.

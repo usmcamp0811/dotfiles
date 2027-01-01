@@ -50,31 +50,27 @@
     extraEngineArgs = pick "extraEngineArgs" cfg.extraEngineArgs;
     extraConfig = cfg.extraConfig // (over.extraConfig or {});
 
-    # Three engine paths, selected by the catalog entry (lib/strata-models). Each one's arguments and run-config keys
-    # are what Strata v0.2.13.1 writes for it: strata_control/setup_config.py (config_for, dsv41_config_for) and
-    # setup.py (install_own_path for qwen36).
+    # Four engine paths, selected by the catalog entry (lib/strata-models). Each one's arguments and run-config keys are
+    # what Strata v0.2.49 writes for it: terminal/strata_control/setup_config.py (config_for) and terminal/setup.py
+    # (install_own_path for qwen36, install_dsv41, install_qwen4_gguf).
     isQwen36 = model.family == "qwen36";
     isFlash = model.family == "flashnext";
+    isQwen4 = model.family == "qwen4";
     isDeepseek = model.family == "deepseek41";
 
     # A sharded model is read through a directory of symlinks under the sibling file names (packages/applications/strata).
     farm = cfg.package.farmFor id model;
-    # What setup.py's "preparing the model for Strata" step builds, as a pure derivation: Flash-Next's pack
-    # (tools/iq_pack.py), DeepSeek's pack (tools/dsv41/pack_gguf.py). Qwen3.6 only needs a tokenizer, from the GGUF.
-    pack =
-      if isFlash
-      then cfg.package.packFlashNext id model
-      else if isDeepseek
-      then cfg.package.packDeepseek id model
-      else null;
+    # What setup.py's "preparing the model for Strata" step builds (tools/iq_pack.py), as a pure derivation. Qwen3.6 and
+    # DeepSeek are read from the GGUF directly and only need a tokenizer.
+    pack = cfg.package.packFor id model;
     tokenizerDir =
-      if isQwen36
-      then "${cfg.package.tokenizerFor model.package}/tokenizer"
-      else "${pack}/tokenizer";
+      if isFlash || isQwen4
+      then "${pack}/tokenizer"
+      else "${cfg.package.tokenizerFor model.package}/tokenizer";
 
-    # `mtp` means a count of draft tokens for qwen36 (`--mtp N`). Flash-Next takes a folder with the draft layer's
-    # weights instead, so there it is only on or off: 0 is off (setup.py's `--mtp off`: `"mtp": false` in the run
-    # config, which removes --mtp and --spec-min-p and keeps --spec). DeepSeek has no MTP draft layer.
+    # `mtp` means a count of draft tokens for qwen36 (`--mtp N`). Flash-Next and Qwen4 take a folder with the draft
+    # layer's weights instead, so there it is only on or off: 0 is off (setup.py's `--mtp off`: `"mtp": false` in the run
+    # config). DeepSeek has no MTP draft layer.
     mtpSetting = pick "mtp" (
       if cfg.mtp == null
       then (model.mtp or 1)
@@ -137,25 +133,47 @@
       ++ lib.optionals (cfg.vramReserveMiB != null) ["--vram-reserve-mib" (toString cfg.vramReserveMiB)]
       ++ poolWorkersArgs;
 
-    # DeepSeek (dsv41_config_for): the pack and the context, `--eos 1`, no pictures (the pack is made without the
-    # picture reader), the DSpark drafter chosen by the engine (`--dspark auto`, never `off`: that still loads it) with
-    # upstream's confidence floor for the ISTA-DAS sets, and --profile-readonly because the pack is in the store.
-    # `--reserve-mib` is this engine's name for the VRAM left free.
-    deepseekArgs =
+    # Qwen4 (qwen4_family.gguf_engine_args for a 16 GB NVIDIA card). `--kv-resident` is written from 64K up: the KV cache
+    # lives in RAM and the 32K positions the attention reads stay in VRAM. The draft layer is not an argument: the server
+    # adds `--mtp` and its `--spec` from the `qwen4_mtp` keys of the run config.
+    qwen4Args =
       [
         "--pack"
         "${pack}"
+        "--native"
+        "${farm}/${model.native}"
+        "--ple-gguf"
+        "${farm}/${model.ple}"
+        "--expert-profile"
+        "${cfg.package.root}/data/${model.profile}"
+        "--expert-cache"
+        "auto"
+        "--prefill"
+        "4096"
+      ]
+      ++ lib.optionals (cfg.vramReserveMiB != null) ["--vram-reserve-mib" (toString cfg.vramReserveMiB)]
+      ++ ["--kv" "int8" "--spec" "2" "--max-context" (toString contextSize)]
+      ++ lib.optionals (contextSize >= 65536) ["--kv-resident" "32768"]
+      ++ poolWorkersArgs;
+
+    # DeepSeek (dsv41_fit.launch_plan): the first shard (the engine finds the others beside it), the Engram table, the
+    # DSpark drafter chosen by the engine, no pictures. `--reserve-mib` is this engine's name for the VRAM left free.
+    deepseekArgs =
+      [
+        "--model"
+        "${farm}/${model.native}"
         "--max-context"
         (toString contextSize)
         "--eos"
         "1"
-        "--vision"
-        "off"
+        "--engram"
+        "${model.engram}"
+        "--dspark-gguf"
+        "${model.dspark}"
         "--dspark"
         "auto"
-        "--dspark-conf"
-        "0.65"
-        "--profile-readonly"
+        "--vision"
+        "off"
       ]
       ++ lib.optionals (cfg.vramReserveMiB != null) ["--reserve-mib" (toString cfg.vramReserveMiB)];
 
@@ -165,20 +183,24 @@
         then qwen36Args
         else if isFlash
         then flashArgs
+        else if isQwen4
+        then qwen4Args
         else deepseekArgs
       )
       ++ extraEngineArgs;
 
     # Unsloth files: upstream's unsloth_default_env. The K-quant MMQ prompt kernels for UD-Q5_K_XL and UD-Q6_K_XL, and
-    # STRATA_ROUTE_TAIL_SKIP=0 where every expert is in RAM (the skip costs accuracy there); the RAM-budget mode keeps it.
+    # STRATA_ROUTE_TAIL_SKIP=0 always (the skip costs accuracy).
     runEnv = lib.optionalAttrs (isFlash && model.recipe == "unsloth") (
       lib.optionalAttrs model.mmqKq {STRATA_MMQ_KQ = "1";}
-      // lib.optionalAttrs (residentBudgetGiB == null) {STRATA_ROUTE_TAIL_SKIP = "0";}
+      // {STRATA_ROUTE_TAIL_SKIP = "0";}
     );
 
     engineExe =
       if isDeepseek
       then cfg.package.enginePathDsv41
+      else if isQwen4
+      then cfg.package.enginePathQwen4
       else cfg.package.enginePath;
 
     # The run config (strata-<model>.json in upstream). The API key is deliberately NOT in it: this file is in the
@@ -194,11 +216,27 @@
         lib_dirs = ["/run/opengl-driver/lib"];
         inherit port host;
       }
-      # qwen36 and DeepSeek write the GGUF architecture; Flash-Next writes none (the server defaults to qwen4exp).
+      # Every family but Flash-Next names its architecture (the server defaults to qwen4exp).
       // lib.optionalAttrs (model ? arch) {inherit (model) arch;}
-      // lib.optionalAttrs (isFlash && !draftOn) {mtp = false;}
+      // lib.optionalAttrs ((isFlash || isQwen4) && !draftOn) {mtp = false;}
+      // lib.optionalAttrs (isQwen4 && draftOn) {
+        drafting = "auto";
+        qwen4_mtp = "${cfg.package.mtpRtQwen4 id model}";
+        qwen4_mtp_mode = "auto";
+        qwen4_mtp_spec = 3;
+      }
+      # upstream's defaults for these two (effort_keys, SAMPLING_DEFAULTS); `extraConfig` overrides them
+      // lib.optionalAttrs isQwen4 {effort = "high";}
+      // lib.optionalAttrs isDeepseek {
+        drafting = "auto";
+        sampling = {
+          temperature = 1.0;
+          top_p = 1.0;
+        };
+        ui_vision_enabled = false;
+      }
       // lib.optionalAttrs (runEnv != {}) {env = runEnv;}
-      # 300+ GB are read from the files at the first start: DeepSeek's start can take a long time (upstream: 3600).
+      # About 100 GB of experts are read at the start: DeepSeek can take long to become ready.
       // lib.optionalAttrs isDeepseek {engine_ready_s = 3600;}
       # The mock engine needs neither the engine binary nor a tokenizer (the server falls back to a byte tokenizer):
       # a VM test then does not have to build or fetch the real ones.
@@ -578,8 +616,8 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
       default = null;
       description = ''
         Qwen3.6: draft tokens per step (`--mtp`); null uses the catalog value (2). 0 turns drafting off.
-        Qwen3.8 Flash Next: the draft layer is a folder of weights, so this is on or off only; 0 turns it off
-        (about 1 GB of VRAM and 5 GB of store saved, slower decoding), anything else leaves it on.
+        Qwen3.8 Flash Next and Qwen4: the draft layer is a folder of weights, so this is on or off only; 0 turns it
+        off (about 1 GB of VRAM saved, slower decoding), anything else leaves it on.
         DeepSeek: no draft layer; ignored.
       '';
     };
@@ -590,8 +628,7 @@ in (import ../../../../../lib/module/service-renames.nix {inherit lib;}) {
         Qwen3.8 Flash Next from Unsloth only (`--resident-budget-gib`): GiB of experts kept in RAM, the most used
         first; the rest are read from the GGUF on the SSD. null keeps every expert in RAM, which is what setup.py
         writes where the experts and 16 GB beside them fit the machine. Upstream's rule for the budget when they do
-        not is the RAM in GiB less 24, which is the case for Q8_0 on 128 GB (its experts are 128.3 GB). Setting it
-        also stops the module writing `STRATA_ROUTE_TAIL_SKIP=0`, as setup.py does for the budget mode.
+        not is the RAM in GiB less 24, which is the case for Q8_0 on 128 GB (its experts are 128.3 GB).
       '';
     };
     parallel = mkOption {

@@ -7,7 +7,7 @@
   # one `fmf.services.ai.strata.model` selects. The attribute name below is the id Strata itself reports in /v1/models
   # (the run config's model_name; upstream's convention is "<family name>-<size lowercased>").
   #
-  # Only families Strata documents are listed: DeepSeek V4.1-Flash, Qwen3.8-Flash-Next and Qwen3.6-35B-A3B. The
+  # Only families Strata documents are listed: DeepSeek V4.1-Flash, Qwen3.8-Flash-Next, Qwen4 and Qwen3.6-35B-A3B. The
   # llama.cpp catalog's other models (gpt-oss-20b, qwen3.5-9b, qwen3-coder-30b-a3b, devstral-small-2) are not in any
   # of those families and stay on llama.cpp. The llama.cpp qwen3.6 file (UD-IQ3_S, plain GGUF repo) is not a Strata
   # artifact either: see packages/models/strata-model-qwen36-35b-a3b-ud-q4-k-xl.
@@ -22,7 +22,7 @@
     # (packages/applications/strata `farmFor`) gives each model its own file names back.
     # LICENSE: the Qwen3.8 repositories disagree (the base model's card says qwen-community-1.0, ISTA's GGUF cards say
     # apache-2.0), so those files are marked unfree rather than claiming redistribution rights, as the Devstral package
-    # is. Both DeepSeek repositories say MIT.
+    # is. The DeepSeek repository says MIT and the Qwen4 one apache-2.0.
     fetch = repo: sub: file: let
       pin = pins.files.${file};
       rev = pins.revisions.${repo};
@@ -41,8 +41,10 @@
           description = "${file} from ${repo}, for Strata";
           homepage = "https://huggingface.co/${repo}";
           license =
-            if lib.hasPrefix "ISTA-DASLab/DeepSeek" repo || lib.hasPrefix "unsloth/DeepSeek" repo
+            if lib.hasPrefix "ISTA-DASLab/DeepSeek" repo
             then lib.licenses.mit
+            else if lib.hasPrefix "ISTA-DASLab/Qwen4" repo
+            then lib.licenses.asl20
             else lib.licenses.unfree;
           platforms = lib.platforms.all;
         };
@@ -146,51 +148,67 @@
       }))
     unslothSizes;
 
-    # DeepSeek V4.1-Flash-1017, ISTA-DAS's official 2-bit sets (the four-shard layout upstream pins). It has its own
-    # engine binary and pack recipe (setup.py install_dsv41, `dsv41_pack_cmd`): the pack is built from the four shards,
-    # the shared Engram table (110.6 GB, the same file in every set), the DSpark drafter and the five-megabyte
-    # metadata shard of Unsloth's UD-Q8_K_XL, which carries the Engram's hash parameters. The id is ours: upstream names
-    # every set "deepseek-v4.1-flash". ramGB is upstream's planning figure; what does not fit in RAM and VRAM is read
-    # from the SSD, so a 12 GB card with 46 to 64 GB of RAM ran these at about 5 to 11 tokens/s.
-    # contextSize: upstream's default is 131072. 65536 is used here to match the other entries; the engine says what a
-    # context needs before it allocates and refuses one that cannot fit.
-    dsvRepo = "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF";
-    dsvUnslothRepo = "unsloth/DeepSeek-V4.1-Flash-1017-GGUF";
-    mkDeepseek = {
-      bpw,
-      quant,
-      profile,
-      ramGB,
-    }: let
-      shardNames = map (i: "DeepSeek-V4.1-Flash-1017-GSQ-RCO-${quant}-0000${shard i}-of-00004.gguf") (numbered 4);
-      drvs = map (n: fetch dsvRepo "" n) shardNames;
-      engramName = "DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf";
-      dsparkName = "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf";
-    in {
-      package = builtins.head drvs;
-      family = "deepseek41";
-      recipe = "ista";
-      arch = "deepseek41";
-      name = "DeepSeek V4.1 Flash (ISTA-DAS ${bpw} bpw, Strata)";
-      files = lib.zipListsWith (name: path: {inherit name path;}) shardNames drvs;
-      engram = fetch dsvRepo "" engramName;
-      dspark = fetch dsvUnslothRepo "" dsparkName;
-      meta = fetch dsvUnslothRepo "UD-Q8_K_XL" "DeepSeek-V4.1-Flash-1017-UD-Q8_K_XL-00001-of-00009.gguf";
-      inherit profile ramGB;
-      contextSize = 65536;
-      maxOutputTokens = 2048;
-      fileBytes = sizeOf (shardNames ++ [engramName dsparkName]);
-    };
+    # DeepSeek V4.1-Flash-1214 (ISTA-DASLab). It has its own engine binary, which reads the GGUF shards directly: there is
+    # no pack. Beside them it reads the Engram table (110.6 GB, from the SSD) and the DSpark drafter. The id is upstream's
+    # (strata_control/dsv41_family.py TAG plus the build). IQ1_S is 1.50 bits per weight, the smallest build in the
+    # repository. Its experts are about 92 GiB: what does not fit in VRAM and the unit's memory is read from the SSD.
+    # ramGB is only that expert size, not a minimum.
+    # contextSize: 65536 matches the other entries; the engine refuses a context that cannot fit.
+    dsvRepo = "ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF";
+    dsvShards = map (i: "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-0000${shard i}-of-00005.gguf") (numbered 5);
+    dsvEngram = "DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf";
+    dsvDspark = "dspark-DeepSeek-V4.1-Flash-1214-MXFP4.gguf";
     deepseek = {
-      "deepseek-v4.1-flash-1.75bpw" = mkDeepseek {bpw = "1.75"; quant = "IQ1_M"; profile = "profile-2.00.bin"; ramGB = 34;};
-      "deepseek-v4.1-flash-2.00bpw" = mkDeepseek {bpw = "2.00"; quant = "IQ2_XXS"; profile = "profile-2.00.bin"; ramGB = 40;};
-      "deepseek-v4.1-flash-2.25bpw" = mkDeepseek {bpw = "2.25"; quant = "IQ2_XS"; profile = "profile-2.25.bin"; ramGB = 44;};
+      "deepseek-v4.1-flash-gsq-rco-iq1_s" = rec {
+        package = (builtins.head files).path;
+        family = "deepseek41";
+        arch = "deepseek41";
+        name = "DeepSeek V4.1 Flash 1214 (IQ1_S, Strata)";
+        files = map (name: {inherit name; path = fetch dsvRepo "" name;}) dsvShards;
+        native = builtins.head dsvShards;
+        engram = fetch dsvRepo "" dsvEngram;
+        dspark = fetch dsvRepo "" dsvDspark;
+        ramGB = 92;
+        contextSize = 65536;
+        maxOutputTokens = 2048;
+        fileBytes = sizeOf (dsvShards ++ [dsvEngram dsvDspark]);
+      };
+    };
+
+    # Qwen4-35B-A3B (ISTA-DASLab). The server recognises the build by the id, so the id must stay upstream's
+    # (strata_control/qwen4_family.py model_key). IQ3_XXS is the build upstream lists for a 16 GB card.
+    # The n-gram table is published as a file of its own, but its header says shard 2 of 2 of this model. Linked under
+    # that sibling name, the engine and iq_pack.py read the original files directly (`--direct-native`); without it
+    # upstream first writes a second copy of shard 1.
+    qwen4Repo = "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF";
+    qwen4Shard = i: "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-0000${shard i}-of-00002.gguf";
+    qwen4Ple = "Qwen4-35B-A3B-ngram-Q8_0.gguf";
+    qwen4 = {
+      "qwen4-35b-a3b-gsq-rco-iq3_xxs" = rec {
+        package = (builtins.head files).path;
+        family = "qwen4";
+        arch = "qwen4exp_q4_lite";
+        name = "Qwen4 35B A3B (IQ3_XXS, Strata)";
+        files = [
+          {name = qwen4Shard 1; path = fetch qwen4Repo "" (qwen4Shard 1);}
+          {name = qwen4Shard 2; path = fetch qwen4Repo "ngram" qwen4Ple;}
+        ];
+        native = qwen4Shard 1;
+        ple = qwen4Shard 2;
+        packArgs = ["--compat-bf16" "--direct-native"];
+        profile = "qwen4_strp_ranks.bin";
+        # 64K like the other entries (upstream's default is 128K)
+        contextSize = 65536;
+        maxOutputTokens = 2048;
+        fileBytes = sizeOf [(qwen4Shard 1) qwen4Ple];
+      };
     };
   in
     ista
     // coder
     // unsloth
     // deepseek
+    // qwen4
     // {
     "qwen3.6-35b-a3b-ud-q4_k_xl" = {
       package = pkgs.fmf.strata-model-qwen36-35b-a3b-ud-q4-k-xl;

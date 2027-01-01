@@ -42,6 +42,8 @@ in
           requiredBy = ["strata.service"];
           before = ["strata.service"];
           serviceConfig.Type = "oneshot";
+          # written once: a later start of strata must find the key the test left (or removed)
+          serviceConfig.RemainAfterExit = true;
           script = ''
             umask 077
             printf '%s' '${key}' > /run/strata-test-key
@@ -95,7 +97,10 @@ in
       pid = server.succeed("systemctl show -p MainPID --value strata.service").strip()
       server.fail(f"grep -a '${key}' /proc/{pid}/cmdline")
       server.fail("systemctl show strata.service | grep -a '${key}'")
-      server.fail("grep -rl '${key}' /nix/store 2>/dev/null")
+      # (only the service's own files: the script that writes the key for this test is in the store too)
+      files = "find /nix/store -maxdepth 1 \\( -name '*-strata-*' -o -name '*unit-strata*' \\) ! -name '*test*'"
+      assert "strata-start-" in server.succeed(files)
+      server.fail(f"{files} -print0 | xargs -0 grep -rlF '${key}'")
 
       # service user, state directory and permissions
       assert server.succeed("stat -c '%U:%a' /var/lib/strata").strip() == "strata:750"
@@ -103,12 +108,15 @@ in
 
       # failure behaviour: no or malformed credentials must stop it from starting, never serve unauthenticated
       server.succeed("systemctl stop strata.service")
+      # (`systemctl start` itself returns 0: the unit is Type=simple, so the result is in the journal)
       server.succeed("rm -f /run/strata-test-key")
-      server.fail("systemctl start strata.service")
-      server.succeed("journalctl -u strata.service --no-pager | grep 'missing or unreadable'")
+      server.execute("systemctl start strata.service")
+      server.wait_until_succeeds("journalctl -u strata.service --no-pager | grep 'status=243/CREDENTIALS'")
+      server.fail(f"curl -fsS {url}/health")
+      server.succeed("systemctl stop strata.service")
       server.succeed("printf short > /run/strata-test-key")
-      server.fail("systemctl start strata.service")
-      server.succeed("journalctl -u strata.service --no-pager | grep 'must be 32-256 printable'")
+      server.execute("systemctl start strata.service")
+      server.wait_until_succeeds("journalctl -u strata.service --no-pager | grep 'must be 32-256 printable'")
       server.fail(f"curl -fsS {url}/health")
     '';
   }

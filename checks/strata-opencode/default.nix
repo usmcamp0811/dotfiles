@@ -81,7 +81,7 @@
   };
   # a client of the other engine paths: only the id and the limits, and no store path of any shard
   flashId = "qwen3.8-flash-next-q2_0";
-  dsvId = "deepseek-v4.1-flash-2.00bpw";
+  dsvId = "deepseek-v4.1-flash-gsq-rco-iq1_s";
   otherModel = id:
     homeWith {
       fmf.tools.agentic-ai.strata = {

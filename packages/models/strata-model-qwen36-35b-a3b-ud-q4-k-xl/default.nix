@@ -3,7 +3,7 @@
 # llama-model-qwen36-35b-a3b-ud-iq3-s: Strata's qwen36 engine path reads Unsloth's *MTP* GGUFs (the file
 # carries the MTP draft block it speculates with), from a different repository, and documents only
 # UD-Q4_K_XL, UD-Q6_K_XL and Q8_0 for this family (docs/QWEN36.md, docs/MODELS.md). UD-IQ3_S is not among them.
-# Revision, size and SHA-256 are the ones in Strata v0.2.13.1's setup.py (QWEN36_FILES); the revision is this
+# Revision, size and SHA-256 are the ones in Strata v0.2.49's setup.py (QWEN36_FILES); the revision is this
 # repository's current commit and its LFS hash was checked equal to that pin.
 pkgs.fetchurl {
   name = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";

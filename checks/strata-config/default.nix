@@ -6,13 +6,14 @@
     (pkgs.writeShellScriptBin "strata-server" "exit 0")
     // {
       enginePath = "/fake/libexec/strata/strata";
+      enginePathQwen4 = "/fake/libexec/strata-qwen4/strata";
       enginePathDsv41 = "/fake/libexec/strata/strata-dsv41";
       tokenizerFor = _: pkgs.writeTextDir "tokenizer/vocab.json" "{}";
       # the sharded families: a farm, a pack and the draft layer's folder, as paths the module only interpolates
       farmFor = id: _: "/fake/farm/${id}";
-      packFlashNext = _: _: fakePack;
-      packDeepseek = _: _: fakePack;
+      packFor = _: _: fakePack;
       mtpRt = "/fake/mtp-rt";
+      mtpRtQwen4 = _: _: "/fake/mtp-rt-qwen4";
       root = "/fake/root";
     };
   fakeModel = pkgs.writeText "fake-qwen36.gguf" "not-real-model-weights";
@@ -91,11 +92,13 @@
   flashIq4xs = rcOf (withModel "qwen3.8-flash-next-unsloth-ud-iq4_xs" {});
   flashQ5 = rcOf (withModel "qwen3.8-flash-next-unsloth-ud-q5_k_xl" {});
   flashQ8Budget = rcOf (withModel "qwen3.8-flash-next-unsloth-q8_0" {fmf.services.ai.strata.residentBudgetGiB = 104;});
-  dsv200 = rcOf (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.ai.strata.poolWorkers = lib.mkForce null;});
-  dsv200Unit = (withModel "deepseek-v4.1-flash-2.00bpw" {fmf.services.ai.strata.poolWorkers = lib.mkForce null;}).config.systemd.services.strata;
+  dsvRc = rcOf (withModel dsv {fmf.services.ai.strata.poolWorkers = lib.mkForce null;});
+  qwen4 = rcOf (withModel qwen4Id {});
+  qwen4NoDraft = rcOf (withModel qwen4Id {fmf.services.ai.strata.mtp = 0;});
+  qwen4Short = rcOf (withModel qwen4Id {fmf.services.ai.strata.contextSize = 32768;});
   expertVramOnFlash = withModel istaId {fmf.services.ai.strata.expertVramGiB = 10;};
   budgetOnIsta = withModel istaId {fmf.services.ai.strata.residentBudgetGiB = 100;};
-  poolOnDeepseek = withModel "deepseek-v4.1-flash-2.00bpw" {};
+  poolOnDeepseek = withModel dsv {};
   # sizes in tenths of a GB, rounded: the figure upstream's setup.py (MODELS, "download_gb") gives for the same files
   gb10 = n: builtins.floor (n / 1.0e8 + 0.5);
   size = id: catalog.${id}.fileBytes;
@@ -107,7 +110,8 @@
   # --- the model router: one unit per model behind one public unit ---
   q4 = "qwen3.6-35b-a3b-ud-q4_k_xl";
   q8 = "qwen3.6-35b-a3b-q8_0";
-  dsv = "deepseek-v4.1-flash-2.00bpw";
+  dsv = "deepseek-v4.1-flash-gsq-rco-iq1_s";
+  qwen4Id = "qwen4-35b-a3b-gsq-rco-iq3_xxs";
   routed = evalWith {
     fmf.services.ai.strata = {
       poolWorkers = lib.mkForce null; # --pool-workers is not an option of the DeepSeek engine
@@ -134,9 +138,7 @@
 in
   # --- catalog: only Strata-supported models, one served id, accurate limits ---
   assert builtins.attrNames catalog == [
-    "deepseek-v4.1-flash-1.75bpw"
-    "deepseek-v4.1-flash-2.00bpw"
-    "deepseek-v4.1-flash-2.25bpw"
+    "deepseek-v4.1-flash-gsq-rco-iq1_s"
     "qwen3.6-35b-a3b-q8_0"
     "qwen3.6-35b-a3b-ud-q4_k_xl"
     "qwen3.6-35b-a3b-ud-q6_k_xl"
@@ -150,9 +152,10 @@ in
     "qwen3.8-flash-next-unsloth-ud-q4_k_xl"
     "qwen3.8-flash-next-unsloth-ud-q5_k_xl"
     "qwen3.8-flash-next-unsloth-ud-q6_k_xl"
+    "qwen4-35b-a3b-gsq-rco-iq3_xxs"
   ];
   assert lib.all (m: m.maxOutputTokens == 2048 && m.contextSize > 8192 && m.name != "") (builtins.attrValues catalog);
-  # three engine paths, by family; only qwen36 and DeepSeek write a GGUF architecture
+  # four engine paths, by family; only Flash-Next writes no architecture
   assert lib.mapAttrs (_: m: m.family) (lib.filterAttrs (n: _: lib.hasPrefix "qwen3.8" n) catalog) == lib.genAttrs (builtins.filter (lib.hasPrefix "qwen3.8") (builtins.attrNames catalog)) (_: "flashnext");
   assert lib.all (m: m.family == "deepseek41" && m.arch == "deepseek41") (builtins.attrValues (lib.filterAttrs (n: _: lib.hasPrefix "deepseek" n) catalog));
   assert lib.all (m: !(m ? arch)) (builtins.attrValues (lib.filterAttrs (n: _: lib.hasPrefix "qwen3.8" n) catalog));
@@ -176,12 +179,12 @@ in
   assert catalog."qwen3.8-flash-next-iq3_s".ple == "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf";
   assert catalog."qwen3.8-flash-next-unsloth-ud-q4_k_xl".ple == null; # more than two shards: the engine finds the table
   assert builtins.length catalog."qwen3.8-flash-next-unsloth-q8_0".files == 6;
-  assert builtins.length catalog."deepseek-v4.1-flash-2.25bpw".files == 4;
-  # the draft layer and the Engram are shared, not per set
-  assert catalog."deepseek-v4.1-flash-1.75bpw".engram.outPath == catalog."deepseek-v4.1-flash-2.25bpw".engram.outPath;
-  assert (pt catalog."deepseek-v4.1-flash-2.00bpw".engram).size == 110595290816;
-  # every set of the 2.00 bpw and 1.75 bpw kind uses upstream's profile-2.00.bin; 2.25 has its own
-  assert catalog."deepseek-v4.1-flash-1.75bpw".profile == "profile-2.00.bin" && catalog."deepseek-v4.1-flash-2.25bpw".profile == "profile-2.25.bin";
+  # DeepSeek: five shards under their own names, 223 GB with the Engram table and the drafter
+  assert map (f: f.name) catalog.${dsv}.files == map (i: "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-0000${toString i}-of-00005.gguf") [1 2 3 4 5];
+  assert (pt catalog.${dsv}.engram).size == 110595290720 && gb10 (size dsv) == 2229;
+  # Qwen4: the n-gram table is published under another name and linked as the model's shard 2
+  assert map (f: f.name) catalog.${qwen4Id}.files == ["Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf" "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf"];
+  assert (pt (builtins.elemAt catalog.${qwen4Id}.files 1).path).file == "Qwen4-35B-A3B-ngram-Q8_0.gguf" && gb10 (size qwen4Id) == 373;
   # Qwen3.6: every entry is on the qwen36 engine path, from the one pinned repository, with its own file size
   assert lib.all (m: m.arch == "qwen35moe" && m.contextSize == 65536) (builtins.attrValues (lib.filterAttrs (_: m: m.family == "qwen36") catalog));
   assert (pt catalog."qwen3.6-35b-a3b-ud-q6_k_xl".package).size == 32611711264;
@@ -268,17 +271,31 @@ in
   # Unsloth: three shards need no --ple-gguf; all-in-RAM writes STRATA_ROUTE_TAIL_SKIP=0; Q5 adds the K-quant kernels
   assert !(builtins.elem "--ple-gguf" flashIq4xs.args) && flashIq4xs.env == {STRATA_ROUTE_TAIL_SKIP = "0";};
   assert flashQ5.env == {STRATA_MMQ_KQ = "1"; STRATA_ROUTE_TAIL_SKIP = "0";};
-  # a RAM budget replaces all-in-RAM: the flag is written and the env switch is not (Q8_0 has no K-quant kernels either)
-  assert builtins.elem "--resident-budget-gib" flashQ8Budget.args && builtins.elem "104" flashQ8Budget.args && !(flashQ8Budget ? env);
+  # a RAM budget replaces all-in-RAM: the flag is written (Q8_0 has no K-quant kernels)
+  assert builtins.elem "--resident-budget-gib" flashQ8Budget.args && builtins.elem "104" flashQ8Budget.args && flashQ8Budget.env == {STRATA_ROUTE_TAIL_SKIP = "0";};
   assert !(builtins.elem "--resident-budget-gib" flashQ5.args);
-  # --- DeepSeek: its own engine, the pack and the context, never writing back to a pack in the store ---
-  assert dsv200.args == [
-    "--pack" "${fakePack}" "--max-context" "65536" "--eos" "1" "--vision" "off"
-    "--dspark" "auto" "--dspark-conf" "0.65" "--profile-readonly" "--reserve-mib" "1536"
+  # --- DeepSeek: its own engine, which reads the GGUF directly (dsv41_fit.launch_plan) ---
+  assert dsvRc.args == [
+    "--model" "/fake/farm/${dsv}/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00001-of-00005.gguf"
+    "--max-context" "65536" "--eos" "1"
+    "--engram" "${catalog.${dsv}.engram}" "--dspark-gguf" "${catalog.${dsv}.dspark}"
+    "--dspark" "auto" "--vision" "off" "--reserve-mib" "1536"
   ];
-  assert dsv200.exe == "/fake/libexec/strata/strata-dsv41" && dsv200.arch == "deepseek41" && dsv200.engine_ready_s == 3600;
-  assert dsv200.tokenizer == "${fakePack}/tokenizer" && !(dsv200 ? env) && !(dsv200 ? mtp);
-  assert dsv200Unit.serviceConfig.User == "strata";
+  assert dsvRc.exe == "/fake/libexec/strata/strata-dsv41" && dsvRc.arch == "deepseek41" && dsvRc.engine_ready_s == 3600;
+  assert dsvRc.ui_vision_enabled == false && dsvRc.sampling == {temperature = 1.0; top_p = 1.0;} && !(dsvRc ? env) && !(dsvRc ? mtp);
+  # --- Qwen4: the q4_lite engine and the arguments of qwen4_family.gguf_engine_args; the draft layer is run-config keys ---
+  assert qwen4.args == [
+    "--pack" "${fakePack}"
+    "--native" "/fake/farm/${qwen4Id}/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf"
+    "--ple-gguf" "/fake/farm/${qwen4Id}/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf"
+    "--expert-profile" "/fake/root/data/qwen4_strp_ranks.bin"
+    "--expert-cache" "auto" "--prefill" "4096" "--vram-reserve-mib" "1536"
+    "--kv" "int8" "--spec" "2" "--max-context" "65536" "--kv-resident" "32768" "--pool-workers" "12"
+  ];
+  assert qwen4.exe == "/fake/libexec/strata-qwen4/strata" && qwen4.arch == "qwen4exp_q4_lite" && qwen4.model_name == qwen4Id;
+  assert qwen4.qwen4_mtp == "/fake/mtp-rt-qwen4" && qwen4.qwen4_mtp_spec == 3 && qwen4.tokenizer == "${fakePack}/tokenizer" && !(qwen4 ? mtp);
+  assert qwen4NoDraft.mtp == false && !(qwen4NoDraft ? qwen4_mtp);
+  assert !(builtins.elem "--kv-resident" qwen4Short.args); # KV streaming starts at 64K
   # the Qwen3.6 engine's own run config is untouched by all of this
   assert !(runConfig ? engine_ready_s) && !(runConfig ? env) && !(runConfig ? mtp);
   # --- options that name a flag only one engine has are refused for the others ---

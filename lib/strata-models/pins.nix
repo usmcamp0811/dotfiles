@@ -1,34 +1,30 @@
-# GENERATED from Strata v0.2.13.1's setup.py (ISTA_FILES, CODER_FILES, UNSLOTH_SHARDS, UNSLOTH_IQ4_XS_SHARDS,
-# UNSLOTH_BIG_SHARDS, DSV41_ISTA_FILES, DSV41_FILES) and HF_REVISIONS. Do not edit by hand.
+# Size and SHA-256 of every file, from Strata's own tables (terminal/setup.py and terminal/strata_control/*_family.py at
+# v0.2.49) and, for DeepSeek, the Hugging Face API. To add or update a file, compare both sources:
+#   curl -s "https://huggingface.co/api/models/<repo>/tree/<revision>?recursive=true"   (.size and .lfs.oid)
 #
-# Every entry was checked against the Hugging Face Hub at its pinned revision: a HEAD request on the resolve URL
-# returned x-linked-size and x-linked-etag equal to `size` and `sha256` below (50 files, 0 mismatches). Nothing here
-# was downloaded in full. Picture readers (mmproj) are not listed: no text-only instance uses them.
+# DeepSeek: upstream downloads from `main`; the revision here is the `main` of 2027-01-01.
+# Coder: upstream has moved to a newer revision with another shard 1 (bba88856); this is still the 2026-10 one.
+# Picture readers (mmproj) are not listed: no text-only instance uses them.
 {
   revisions = {
     "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF" = "ed59f92082b1e93c0e96d60a8b11aab089b52f09";
     "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF" = "5348543e0147355ac9cbcb031184a3546350988e";
     "unsloth/Qwen3.8-Flash-Next-GGUF" = "38bb39ee97821de2c9009abb7e93950eec396e66";
-    "unsloth/DeepSeek-V4.1-Flash-1017-GGUF" = "8a6ec9cf118e785a362ea94ee123c61c70553be6";
-    "ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF" = "cb02422c900df489cea5833e8a92171224059b3c";
+    "ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF" = "02631ea947c2548e52b520d72a8fe63d43804bf5";
+    "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF" = "57c1c9fe6aeb68330d48cbe970f17e514896ba88";
   };
 
   # file name -> size in bytes and SHA-256 (hex)
   files = {
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00004.gguf" = { size = 39358830464; sha256 = "6e3f0d5ff53d00428ec32c079db9e8255cb410ccaa435e5342aaa8a47fe1339d"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00002-of-00004.gguf" = { size = 39176113248; sha256 = "34d68c99fdae9948f9f0af0dafe308e805ce0a78d2c48641b24cc57242fdc0af"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00003-of-00004.gguf" = { size = 39997334720; sha256 = "a08468c83955e0c4d3a9eb3f7b86c45b7bbac55d99c4640039a296a8a4b327ea"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00004-of-00004.gguf" = { size = 2188841824; sha256 = "b05f26a92325aa6845cebcb3ec1f93d2e65ebf89bdc3f805695960d2f0681832"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00001-of-00004.gguf" = { size = 39535776992; sha256 = "4c65307992ab586c527ca1f6f64062aa96a33b23c02b7fed103f45f75e854798"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00002-of-00004.gguf" = { size = 39494617536; sha256 = "933461a974fcccee741bf2f9798201e72ab4aa3f8a952be56f849896ca6ea30e"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00003-of-00004.gguf" = { size = 39423838496; sha256 = "bbf91fa346a85ebaf32dd4fd5c456b534d780d381e54f46ac90783a481373240"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XS-00004-of-00004.gguf" = { size = 36771591232; sha256 = "e5b2f8781fab688cd4bc3bc7a69651b5dbb90ed94965657c6bead8bb4774f3cf"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00001-of-00004.gguf" = { size = 39075714624; sha256 = "d46efb67ccffd8fb5d7f18b423896381b9e06d8491e161c370ddf3b05b07e050"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00002-of-00004.gguf" = { size = 39388449504; sha256 = "cec1b2c3da429dc768b8bb9bc4dc4403d81f74d34db660a6a34ee3e555bf2c70"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00003-of-00004.gguf" = { size = 39246891616; sha256 = "9d9c2140fcb134a0b9a74dedd0e5167e68077af6d08ce7f856bce112f0a35dd3"; };
-    "DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS-00004-of-00004.gguf" = { size = 20527837312; sha256 = "9b790a2297ed3cdede379fc984f4a52bb95f3b23724c797af11d1fa6a69db059"; };
-    "DeepSeek-V4.1-Flash-1017-UD-Q8_K_XL-00001-of-00009.gguf" = { size = 5780589; sha256 = "cc15d470afcb030558bbc4d8e2ccd840182e2e95de1a95198138efe63a5fd99f"; };
-    "DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf" = { size = 110595290816; sha256 = "eb19f30d368d393784e1fc54fdfaffc427ebb2110bf3762fdf5a8fbb9a2d740a"; };
+    "DeepSeek-V4.1-Flash-1214-Engram-IQ4_NL.gguf" = { size = 110595290720; sha256 = "ddac0174e07f396ddf1933e651b6e595681cadee1bb8719179ccae79fd3c214a"; };
+    "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00001-of-00005.gguf" = { size = 5779749; sha256 = "ff517301221edbf118db71da53ac416d99e2b0de1222eab9d75d633e1b44e3f2"; };
+    "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00002-of-00005.gguf" = { size = 20674880256; sha256 = "57b587cdfea6fcb396cd8935a9accc7d696a062d7cf8c90e1861d28b364a806e"; };
+    "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00003-of-00005.gguf" = { size = 19119145088; sha256 = "5579211f9f7efe8cbdeac62a7ddf322b614a2600f0dffb8a740be216036e30fe"; };
+    "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00004-of-00005.gguf" = { size = 39443632000; sha256 = "888a290b3c3462187c3bd5ea44bc19c90c54f9e8decd8ebe8dad27ce1ec2e564"; };
+    "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_S-00005-of-00005.gguf" = { size = 24596993728; sha256 = "d7b32ac2e780d6fe4ccd9785c41d380df6c7b003d7d737f4f72c301152a15db8"; };
+    "dspark-DeepSeek-V4.1-Flash-1214-MXFP4.gguf" = { size = 8506280032; sha256 = "f8ce47f0f921eadd18993bfbbefb90d8382b47fc18e2379a487473035adb9bdd"; };
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf" = { size = 15537914144; sha256 = "6c9edd5ee7913f23bb57160408b0f9c7acf9d92354b84dcaba7bdbc0a0e5b033"; };
+    "Qwen4-35B-A3B-ngram-Q8_0.gguf" = { size = 21760487616; sha256 = "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e"; };
     "Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00001-of-00002.gguf" = { size = 29608446496; sha256 = "e11083ba855e7666b48ea3f2db6a9c3a20c18751a012cc24f948de91b7087fad"; };
     "Qwen3.8-Flash-Next-GSQ-RCO-IQ1_M-00002-of-00002.gguf" = { size = 28800138432; sha256 = "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"; };
     "Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf" = { size = 39225954592; sha256 = "92cee27ae5bbadcd732416a0f7a7f0acc092399dbbe8f5a5efa707c2ec0a49d7"; };
@@ -64,6 +60,5 @@
     "Qwen3.8-Flash-Next-UD-Q6_K_XL-00004-of-00006.gguf" = { size = 49814108512; sha256 = "0ea4b599880a5a52fcd9c188ba1443f646c69c96571904ddbd6a79246a01a997"; };
     "Qwen3.8-Flash-Next-UD-Q6_K_XL-00005-of-00006.gguf" = { size = 49419317344; sha256 = "9948e81ae8368144b135a7403d8c0f2cf9a6c2f9f692313865855b2832e696c9"; };
     "Qwen3.8-Flash-Next-UD-Q6_K_XL-00006-of-00006.gguf" = { size = 14838313984; sha256 = "e4ae255234f42b18012f6d6eec5bf615b57479b7e0a0233c47436a321ffeec3f"; };
-    "dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf" = { size = 7976914240; sha256 = "6ba6ac1b331c540691a209e7fc97dec2a24e295acb1e755c84c7d24a4373927a"; };
   };
 }
