@@ -30,7 +30,7 @@ DAILY = "already-walking-here"
 # In the order of the page.
 INFOGRAPHICS = (
     Infographic("we-live-on-islands", "We live on islands", "A map of the homes in Five Points and the Mill District with no sidewalk on their street."),
-    Infographic("what-happened-to-walking", "Our neighborhood was built for walking. What happened?", "100 years around Dement Street, and why streets that worked then need to change today.", height=12052),
+    Infographic("what-happened-to-walking", "Our neighborhood was built for walking. What happened?", "100 years around Dement Street, and why streets that worked then need to change today."),
     Infographic(DAILY, "We're already walking here", "One week of people on foot and on bikes, counted by a camera on Dement Street. The numbers are updated every day."),
     Infographic("shops-right-there", "The shops are right there. The sidewalk isn't.", "How a missing sidewalk can cost a neighborhood shop a sale."),
     Infographic("two-trucks-fit", "Two trucks fit. You don't.", "A map of the streets with no sidewalk that are too narrow for a walkway and two lanes, and one idea for them."),
@@ -46,6 +46,8 @@ INFOGRAPHICS = (
     Infographic("painted-walkway-orange-door", WALKWAY, WALKWAY_TEXT, "By the orange door"),
     Infographic("painted-walkway-oshaughnessy-crossing", WALKWAY, WALKWAY_TEXT, "Crossing at Oshaughnessy"),
     Infographic("painted-walkway-red-truck", WALKWAY, WALKWAY_TEXT, "Meeting a red truck"),
+    Infographic("painted-walkway-townhomes", WALKWAY, WALKWAY_TEXT.replace("posts", "low bumps"), "In front of the townhomes"),
+    Infographic("painted-walkway-yoga-studio", WALKWAY, WALKWAY_TEXT.replace("posts", "stripes at parking"), "By the yoga studio"),
 )
 
 
