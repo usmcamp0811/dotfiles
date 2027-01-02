@@ -45,13 +45,13 @@ nav{position:sticky;top:0;z-index:1;display:flex;gap:4px;background:#1d1c22;colo
 nav a{padding:13px 10px 9px;min-height:44px;text-decoration:none}nav a:first-child{margin-right:auto}nav a:hover{text-decoration:underline}
 nav :focus-visible{outline-color:#ffd13b;outline-offset:-3px}
 /* The small picture shows until the large one is there. */
-.poster{max-width:1600px;margin:auto;aspect-ratio:2400/3710;background-size:cover}
+.poster{max-width:1600px;margin:auto;background:0 0/100% auto no-repeat}
 </style>
 </head>
 {% if shown %}
 <body class="one">
 <nav aria-label="Infographics"><a href="{{ url_for('infographics') }}">All infographics</a><a href="{{ page(previous) }}" rel="prev">Previous</a><a href="{{ page(next) }}" rel="next">Next</a></nav>
-<main><h1 hidden>{{ shown.title }}</h1><img class="poster" src="/img/infographic-{{ shown.slug }}.webp" width="2400" height="3710" style="background-image:url({{ small(shown) }})" alt="Poster: {{ title }}{{ '' if title.endswith('.') else '.' }} {{ description }}"></main>
+<main><h1 hidden>{{ shown.title }}</h1><img class="poster" src="/img/infographic-{{ shown.slug }}.webp" width="2400" height="{{ shown.height }}" style="background-image:url({{ small(shown) }})" alt="Poster: {{ title }}{{ '' if title.endswith('.') else '.' }} {{ description }}"></main>
 <script>
 addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;

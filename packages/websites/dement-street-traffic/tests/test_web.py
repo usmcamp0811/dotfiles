@@ -157,8 +157,8 @@ def test_every_infographic_has_its_own_page_and_link_preview():
         assert Image.open(io.BytesIO(preview.data)).size == (1200, 630)
         for link in set(re.findall(r'(?:src|href)="(/[^"]*)"', html)) - {"/"}:
             assert client.get(link).status_code == 200, link
-    for slug in listed:
-        for name, size in ((f"infographic-{slug}.webp", (2400, 3710)), (f"infographic-{slug}-small.webp", (600, 928))):
+    for poster in INFOGRAPHICS:
+        for name, size in ((f"infographic-{poster.slug}.webp", (2400, poster.height)), (f"infographic-{poster.slug}-small.webp", (600, 928))):
             picture = client.get(f"/img/{name}")
             assert picture.mimetype == "image/webp" and Image.open(io.BytesIO(picture.data)).size == size
     assert client.get("/infographics/unknown").status_code == client.get("/infographics/unknown.jpg").status_code == 404

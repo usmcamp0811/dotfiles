@@ -113,6 +113,7 @@ nix run nixpkgs#chromium -- /tmp/poster.html
 To add a poster:
 
 1. Put two WebP pictures in `site/img/`: `infographic-<slug>.webp` (2400 x 3710) and `infographic-<slug>-small.webp` (600 x 928).
+   A taller poster has its `height` in `infographics.py`, and its small picture is only the top.
 2. Add a line to `INFOGRAPHICS` in `infographics.py`. The page shows the posters in that order. A poster with a `place` goes in the
    second group, for photos of the painted walkway.
 3. Run the tests. They fail if a picture is missing or has another size.
